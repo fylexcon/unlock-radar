@@ -1,0 +1,37 @@
+﻿import type { Market, RadarEvent } from "./types";
+
+export const STREAMFLOW = "strmRqUCoQUgGUan5YhzUZa6KqdzwX5L6FpUxfmKg5m";
+export const NEET = {
+  symbol: "NEET",
+  mint: "Ce2gx9KGXJ6C9Mp5b5x1sn9Mg87JwEbrQby4Zqo3pump",
+  escrow: "6BAe3es9sNWi3t7xmL7M4Evo66oVqf6r55ntghweLPhX",
+  scheduledAt: "2026-05-31T07:00:00.000Z",
+  amount: "25642128.226968",
+  recipient: "Au1GUWfcadx7jMzhsg6gHGUgViYJrnPfL1vbdqnvLK4i",
+  decimals: 6,
+};
+export const DOGE = {
+  symbol: "doge-head-coin",
+  mint: "DCHLn5uLCDjPcmyxqeV3EFA1hAT518RR3u7gQe8iUiYQ",
+  escrow: "9RrqCZDTX3ZE7zSb3kqJNCSAddi84H9x1EgsLL3S27PD",
+  scheduledAt: "2026-12-25T09:50:00.000Z",
+  amount: "501160.999999999",
+};
+export const WATCHLIST = [DOGE, NEET];
+
+export function eventFromSchedule(schedule: Omit<RadarEvent, "id">): RadarEvent {
+  const { symbol, mint, escrow, scheduledAt, amount } = schedule;
+  return { id: `${escrow}:${scheduledAt}`, symbol, mint, escrow, scheduledAt, amount };
+}
+
+export function assessMarket(amount: string, input: Omit<Market, "warning" | "estimatedUsd">): Market {
+  const estimatedUsd = Number(amount) * input.priceUsd;
+  return {
+    ...input,
+    estimatedUsd,
+    warning: estimatedUsd >= 1000 && (
+      (input.reserveUsd > 0 && estimatedUsd >= input.reserveUsd / 2) ||
+      (input.volumeUsd > 0 && estimatedUsd >= input.volumeUsd)
+    ),
+  };
+}

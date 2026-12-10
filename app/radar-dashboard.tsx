@@ -1,0 +1,836 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { Feed, RadarEvent } from "../lib/feed";
+import {
+  formatAge,
+  formatDurationBetween,
+  formatPercentShare,
+  formatPriceUsd,
+  formatRatio,
+  formatShortUtc,
+  formatTokenAmount,
+  formatUsd,
+  formatUtcTimestamp,
+  shortenAddress,
+  solscanAccountUrl,
+  solscanTokenUrl,
+  solscanTxUrl,
+} from "./format";
+
+type ViewMode = "live" | "replay";
+
+type ReplayStep = {
+  id: string;
+  at: string;
+  clockMs: number;
+  label: string;
+  description: string;
+  symbol: string;
+  stage: "schedule" | "withdrawal" | "movement";
+};
+
+function buildReplaySteps(events: RadarEvent[]): ReplayStep[] {
+  const raw: ReplayStep[] = [];
+  for (const event of events) {
+    const schedMs = Date.parse(event.scheduledAt);
+    if (!Number.isNaN(schedMs)) {
+      raw.push({
+        id: `${event.id}:schedule`,
+        at: event.scheduledAt,
+        clockMs: schedMs,
+        label: "1. Cliff Scheduled",
+        description: `${event.symbol} escrow cliff unlocked; awaiting on-chain withdrawal.`,
+        symbol: event.symbol,
+        stage: "schedule",
+      });
+    }
+    if (event.withdrawal) {
+      const wMs = Date.parse(event.withdrawal.at);
+      if (!Number.isNaN(wMs)) {
+        const delta = formatDurationBetween(event.scheduledAt, event.withdrawal.at);
+        raw.push({
+          id: `${event.id}:withdrawal`,
+          at: event.withdrawal.at,
+          clockMs: wMs,
+          label: "2. Withdrawal Confirmed",
+          description: `Streamflow claim credited recipient token account${delta ? ` (${delta} after cliff)` : ""}.`,
+          symbol: event.symbol,
+          stage: "withdrawal",
+        });
+      }
+    }
+    if (event.movement) {
+      const mMs = Date.parse(event.movement.at);
+      if (!Number.isNaN(mMs)) {
+        const delta = event.withdrawal
+          ? formatDurationBetween(event.withdrawal.at, event.movement.at)
+          : null;
+        const share = event.withdrawal
+          ? formatPercentShare(event.movement.amount, event.withdrawal.amount)
+          : null;
+        raw.push({
+          id: `${event.id}:movement`,
+          at: event.movement.at,
+          clockMs: mMs,
+          label: event.movement.kind === "new_lock" ? "3. Relock Confirmed" : "3. Transfer Confirmed",
+          description:
+            event.movement.kind === "new_lock"
+              ? `Funded new Streamflow escrow${share ? ` (${share} of claim)` : ""}${delta ? ` ${delta} later` : ""}.`
+              : `Same-mint debit transferred from recipient account${delta ? ` ${delta} later` : ""}.`,
+          symbol: event.symbol,
+          stage: "movement",
+        });
+      }
+    }
+  }
+
+  raw.sort((a, b) => {
+    if (a.clockMs !== b.clockMs) return a.clockMs - b.clockMs;
+    const order = { schedule: 0, withdrawal: 1, movement: 2 };
+    return order[a.stage] - order[b.stage];
+  });
+
+  return raw.map((step, index) => ({
+    ...step,
+    label:
+      step.stage === "schedule"
+        ? `${index + 1}. Cliff Scheduled`
+        : step.stage === "withdrawal"
+          ? `${index + 1}. Withdrawal Confirmed`
+          : `${index + 1}. ${step.label.replace(/^\d+\.\s*/, "")}`,
+  }));
+}
+
+function projectEventAtClock(event: RadarEvent, clockMs: number): RadarEvent {
+  const withdrawalVisible =
+    event.withdrawal && Date.parse(event.withdrawal.at) <= clockMs ? event.withdrawal : undefined;
+  const movementVisible =
+    withdrawalVisible && event.movement && Date.parse(event.movement.at) <= clockMs
+      ? event.movement
+      : undefined;
+
+  let evidenceState: RadarEvent["evidenceState"];
+  if (movementVisible) {
+    evidenceState = event.evidenceState ?? "checked";
+  } else {
+    evidenceState = "awaiting";
+  }
+
+  return {
+    ...event,
+    withdrawal: withdrawalVisible,
+    movement: movementVisible,
+    evidenceState,
+  };
+}
+
+function deriveStatusBadge(
+  event: RadarEvent,
+  referenceIso: string,
+): { label: string; tone: "emerald" | "amber" | "sky" | "slate" } {
+  if (event.movement) {
+    return event.movement.kind === "new_lock"
+      ? { label: "Relocked · New Escrow", tone: "emerald" }
+      : { label: "Post-Claim Transfer", tone: "amber" };
+  }
+  if (event.withdrawal) {
+    if (event.evidenceState === "unavailable") {
+      return { label: "Withdrawn · Follow-Up Unavailable", tone: "amber" };
+    }
+    if (event.evidenceState === "checked") {
+      return { label: "Withdrawn · No Debit Observed", tone: "sky" };
+    }
+    return { label: "Withdrawn · Awaiting Follow-Up", tone: "sky" };
+  }
+  if (event.evidenceState === "unavailable") {
+    return { label: "History Unavailable", tone: "amber" };
+  }
+  const refMs = Date.parse(referenceIso);
+  const schedMs = Date.parse(event.scheduledAt);
+  if (!Number.isNaN(refMs) && !Number.isNaN(schedMs) && schedMs > refMs) {
+    return { label: "Scheduled Cliff", tone: "slate" };
+  }
+  return { label: "Cliff Reached · Awaiting Claim", tone: "sky" };
+}
+
+function EventCard({
+  event,
+  referenceIso,
+  isReplay,
+}: {
+  event: RadarEvent;
+  referenceIso: string;
+  isReplay: boolean;
+}) {
+  const status = deriveStatusBadge(event, referenceIso);
+  const market = event.market;
+  const reserveRatio = market ? formatRatio(market.estimatedUsd, market.reserveUsd) : null;
+  const volumeRatio = market ? formatRatio(market.estimatedUsd, market.volumeUsd) : null;
+
+  const hitsReserve = Boolean(
+    market && market.reserveUsd > 0 && market.estimatedUsd >= market.reserveUsd / 2,
+  );
+  const hitsVolume = Boolean(
+    market && market.volumeUsd > 0 && market.estimatedUsd >= market.volumeUsd,
+  );
+
+  const withdrawalDelta = event.withdrawal
+    ? formatDurationBetween(event.scheduledAt, event.withdrawal.at)
+    : null;
+  const movementDelta =
+    event.withdrawal && event.movement
+      ? formatDurationBetween(event.withdrawal.at, event.movement.at)
+      : null;
+  const relockShare =
+    event.withdrawal && event.movement
+      ? formatPercentShare(event.movement.amount, event.withdrawal.amount)
+      : null;
+
+  const cardClass = event.movement?.kind === "new_lock"
+    ? "event-card event-card-relock"
+    : market?.warning
+      ? "event-card event-card-warning"
+      : "event-card";
+
+  const cliffInFuture = Date.parse(event.scheduledAt) > Date.parse(referenceIso);
+
+  return (
+    <article className={cardClass}>
+      <div className="event-head">
+        <div className="event-identity">
+          <div className="event-title-row">
+            <h2 className="event-symbol">{event.symbol}</h2>
+            {market?.warning ? (
+              <span className="badge badge-amber">
+                <span className="dot dot-amber" />
+                Market Warning
+              </span>
+            ) : null}
+            <span className={`badge badge-${status.tone}`}>{status.label}</span>
+          </div>
+          <div className="event-links">
+            <span>
+              Escrow:{" "}
+              <a
+                className="solscan-link mono"
+                href={solscanAccountUrl(event.escrow)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={event.escrow}
+              >
+                {shortenAddress(event.escrow)} ↗
+              </a>
+            </span>
+            <span>·</span>
+            <span>
+              Mint:{" "}
+              <a
+                className="solscan-link mono"
+                href={solscanTokenUrl(event.mint)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={event.mint}
+              >
+                {shortenAddress(event.mint)} ↗
+              </a>
+            </span>
+          </div>
+        </div>
+
+        <div className="event-schedule-summary">
+          <div className="event-amount mono" title={`${event.amount} ${event.symbol}`}>
+            {formatTokenAmount(event.amount)} {event.symbol}
+          </div>
+          <div className="event-cliff-time mono">
+            Cliff: {formatUtcTimestamp(event.scheduledAt)} ({formatAge(event.scheduledAt, referenceIso)})
+          </div>
+        </div>
+      </div>
+
+      {market ? (
+        <div className="market-strip">
+          <div className="market-head">
+            <span className="market-label">CoinGecko On-Chain Market Context</span>
+            <span className="mono banner-meta">
+              Snapshot: {formatUtcTimestamp(market.at)} ({formatAge(market.at, referenceIso)})
+            </span>
+          </div>
+
+          <div className="market-grid">
+            <div className={`metric-cell ${market.warning ? "metric-cell-alert" : ""}`}>
+              <span className="metric-name">Est. Unlock Value</span>
+              <span className="metric-val mono">{formatUsd(market.estimatedUsd)}</span>
+              <span className="metric-note">
+                {market.estimatedUsd >= 1000 ? "Above $1,000 floor" : "Below $1,000 floor"}
+              </span>
+            </div>
+
+            <div className="metric-cell">
+              <span className="metric-name">Token Price</span>
+              <span className="metric-val mono">{formatPriceUsd(market.priceUsd)}</span>
+              <span className="metric-note">Spot at snapshot</span>
+            </div>
+
+            <div className={`metric-cell ${hitsReserve && market.warning ? "metric-cell-alert" : ""}`}>
+              <span className="metric-name">Aggregate DEX Reserves</span>
+              <span className="metric-val mono">{formatUsd(market.reserveUsd)}</span>
+              <span className={`metric-note mono ${hitsReserve && market.warning ? "metric-note-warn" : ""}`}>
+                {reserveRatio ? `${reserveRatio} of reserves (limit ≥ 0.50×)` : "Reserves reported as $0"}
+              </span>
+            </div>
+
+            <div className={`metric-cell ${hitsVolume && market.warning ? "metric-cell-alert" : ""}`}>
+              <span className="metric-name">24h Reported Volume</span>
+              <span className="metric-val mono">{formatUsd(market.volumeUsd)}</span>
+              <span className={`metric-note mono ${hitsVolume && market.warning ? "metric-note-warn" : ""}`}>
+                {volumeRatio ? `${volumeRatio} of 24h turnover (limit ≥ 1.00×)` : "24h volume reported as $0"}
+              </span>
+            </div>
+          </div>
+
+          {market.warning ? (
+            <div className="warning-reason">
+              <strong>Policy Trigger:</strong>
+              <span>
+                Estimated value {formatUsd(market.estimatedUsd)} ≥ $1,000
+                {hitsReserve && reserveRatio ? ` · ${reserveRatio} DEX reserves (≥ 0.50×)` : ""}
+                {hitsVolume && volumeRatio ? ` · ${volumeRatio} 24h volume (≥ 1.00×)` : ""}.
+                Scale indicator only — not a price forecast.
+              </span>
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <div className="market-missing">
+          <span>
+            {isReplay
+              ? "No contemporaneous CoinGecko snapshot attached — historical replay is never priced with current spot data."
+              : "CoinGecko market snapshot unavailable — omitted rather than estimated or zero-filled."}
+          </span>
+          <span className="badge badge-slate">Unpriced</span>
+        </div>
+      )}
+
+      <div className="stages-grid">
+        {/* Stage 1: Schedule */}
+        <section className="stage-box stage-box-confirmed">
+          <div className="stage-top">
+            <span className="stage-num">Stage 1 · Schedule</span>
+            <span className="badge badge-sky">Streamflow</span>
+          </div>
+          <div className="stage-main mono" title={event.amount}>
+            {formatTokenAmount(event.amount)} {event.symbol}
+          </div>
+          <div className="stage-rows">
+            <div className="stage-row">
+              <span className="stage-key">Cliff Time</span>
+              <span className="stage-val mono">{formatShortUtc(event.scheduledAt)}</span>
+            </div>
+            <div className="stage-row">
+              <span className="stage-key">Escrow</span>
+              <a
+                className="solscan-link mono"
+                href={solscanAccountUrl(event.escrow)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={event.escrow}
+              >
+                {shortenAddress(event.escrow)} ↗
+              </a>
+            </div>
+            <div className="stage-row">
+              <span className="stage-key">Event ID</span>
+              <span className="stage-val mono" title={event.id}>
+                {shortenAddress(event.escrow, 4, 4)}:{event.scheduledAt.slice(0, 10)}
+              </span>
+            </div>
+          </div>
+          <a
+            className="receipt-btn"
+            href={solscanAccountUrl(event.escrow)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>Inspect Escrow on Solscan</span>
+            <span className="mono">{shortenAddress(event.escrow, 4, 4)} ↗</span>
+          </a>
+        </section>
+
+        {/* Stage 2: Withdrawal */}
+        <section
+          className={
+            event.withdrawal
+              ? "stage-box stage-box-confirmed"
+              : event.evidenceState === "unavailable"
+                ? "stage-box stage-box-unavailable"
+                : "stage-box"
+          }
+        >
+          <div className="stage-top">
+            <span className="stage-num">Stage 2 · Withdrawal</span>
+            {event.withdrawal ? (
+              <span className="badge badge-sky">Confirmed Tx</span>
+            ) : event.evidenceState === "unavailable" ? (
+              <span className="badge badge-amber">Unavailable</span>
+            ) : (
+              <span className="badge badge-slate">Awaiting</span>
+            )}
+          </div>
+
+          {event.withdrawal ? (
+            <>
+              <div className="stage-main mono" title={event.withdrawal.amount}>
+                {formatTokenAmount(event.withdrawal.amount)} {event.symbol}
+              </div>
+              <div className="stage-rows">
+                <div className="stage-row">
+                  <span className="stage-key">Block Time</span>
+                  <span className="stage-val mono">
+                    {formatShortUtc(event.withdrawal.at)}
+                    {withdrawalDelta ? ` (${withdrawalDelta})` : ""}
+                  </span>
+                </div>
+                <div className="stage-row">
+                  <span className="stage-key">Recipient ATA</span>
+                  <a
+                    className="solscan-link mono"
+                    href={solscanAccountUrl(event.withdrawal.tokenAccount)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={event.withdrawal.tokenAccount}
+                  >
+                    {shortenAddress(event.withdrawal.tokenAccount)} ↗
+                  </a>
+                </div>
+              </div>
+              <a
+                className="receipt-btn"
+                href={solscanTxUrl(event.withdrawal.signature)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={event.withdrawal.signature}
+              >
+                <span>Withdrawal Receipt</span>
+                <span className="mono">{shortenAddress(event.withdrawal.signature, 6, 4)} ↗</span>
+              </a>
+            </>
+          ) : (
+            <p className="stage-empty">
+              {event.evidenceState === "unavailable"
+                ? "Confirmed transaction history could not be fetched from RPC. Claim status remains unknown."
+                : cliffInFuture
+                  ? "Cliff has not arrived yet. Monitoring begins automatically once the schedule timestamp passes."
+                  : "Cliff reached; no confirmed Streamflow withdrawal receipt has been observed at this clock."}
+            </p>
+          )}
+        </section>
+
+        {/* Stage 3: Post-Withdrawal Movement / Relock */}
+        <section
+          className={
+            event.movement
+              ? event.movement.kind === "new_lock"
+                ? "stage-box stage-box-relock"
+                : "stage-box stage-box-transfer"
+              : event.evidenceState === "unavailable"
+                ? "stage-box stage-box-unavailable"
+                : "stage-box"
+          }
+        >
+          <div className="stage-top">
+            <span className="stage-num">Stage 3 · Post-Claim</span>
+            {event.movement ? (
+              event.movement.kind === "new_lock" ? (
+                <span className="badge badge-emerald">New Lock</span>
+              ) : (
+                <span className="badge badge-amber">Transfer</span>
+              )
+            ) : event.evidenceState === "unavailable" ? (
+              <span className="badge badge-amber">Unknown</span>
+            ) : (
+              <span className="badge badge-slate">
+                {event.withdrawal ? "Monitoring" : "Pending Claim"}
+              </span>
+            )}
+          </div>
+
+          {event.movement ? (
+            <>
+              <div className="stage-main mono" title={event.movement.amount}>
+                {formatTokenAmount(event.movement.amount)} {event.symbol}
+              </div>
+              <div className="stage-rows">
+                <div className="stage-row">
+                  <span className="stage-key">Outcome</span>
+                  <span className="stage-val">
+                    {event.movement.kind === "new_lock"
+                      ? `New Streamflow Escrow${relockShare ? ` (${relockShare})` : ""}`
+                      : `Same-Mint Debit${relockShare ? ` (${relockShare})` : ""}`}
+                  </span>
+                </div>
+                <div className="stage-row">
+                  <span className="stage-key">Block Time</span>
+                  <span className="stage-val mono">
+                    {formatShortUtc(event.movement.at)}
+                    {movementDelta ? ` (${movementDelta})` : ""}
+                  </span>
+                </div>
+                <div className="stage-row">
+                  <span className="stage-key">
+                    {event.movement.kind === "new_lock" ? "New Escrow" : "Destination"}
+                  </span>
+                  <a
+                    className="solscan-link mono"
+                    href={solscanAccountUrl(event.movement.destination)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={event.movement.destination}
+                  >
+                    {shortenAddress(event.movement.destination)} ↗
+                  </a>
+                </div>
+              </div>
+              <a
+                className={
+                  event.movement.kind === "new_lock"
+                    ? "receipt-btn receipt-btn-emerald"
+                    : "receipt-btn"
+                }
+                href={solscanTxUrl(event.movement.signature)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={event.movement.signature}
+              >
+                <span>
+                  {event.movement.kind === "new_lock" ? "Relock Tx Receipt" : "Transfer Tx Receipt"}
+                </span>
+                <span className="mono">{shortenAddress(event.movement.signature, 6, 4)} ↗</span>
+              </a>
+            </>
+          ) : (
+            <p className="stage-empty">
+              {event.evidenceState === "unavailable"
+                ? "Transaction history unavailable. Post-withdrawal intent, sales, and relocks remain unknown."
+                : event.withdrawal && event.evidenceState === "checked"
+                  ? "Recipient token account checked; no matching same-mint debit with instruction and balance agreement yet."
+                  : event.withdrawal
+                    ? "Withdrawal confirmed. Watching the recipient token account for the next verified same-mint debit."
+                    : "Follow-up activates after a confirmed withdrawal establishes the recipient token account."}
+            </p>
+          )}
+        </section>
+      </div>
+    </article>
+  );
+}
+
+export function RadarDashboard({
+  liveFeed,
+  replayFeed,
+  initialMode,
+  renderedAt,
+}: {
+  liveFeed: Feed;
+  replayFeed: Feed;
+  initialMode: ViewMode;
+  renderedAt: string;
+}) {
+  const [viewMode, setViewMode] = useState<ViewMode>(initialMode);
+  const replaySteps = useMemo(() => buildReplaySteps(replayFeed.events), [replayFeed.events]);
+  const [stepIndex, setStepIndex] = useState<number>(0);
+
+  const clampedStepIndex = Math.min(stepIndex, Math.max(0, replaySteps.length - 1));
+  const currentStep = replaySteps[clampedStepIndex];
+
+  const activeEvents = useMemo(() => {
+    if (viewMode === "live") return liveFeed.events;
+    if (!currentStep) return replayFeed.events;
+    return replayFeed.events.map((event) => projectEventAtClock(event, currentStep.clockMs));
+  }, [viewMode, liveFeed.events, replayFeed.events, currentStep]);
+
+  const referenceIso =
+    viewMode === "replay"
+      ? (currentStep?.at ?? replayFeed.checkedAt)
+      : renderedAt;
+
+  const warningCount = activeEvents.filter((event) => event.market?.warning).length;
+  const receiptCount = activeEvents.reduce(
+    (sum, event) => sum + (event.withdrawal ? 1 : 0) + (event.movement ? 1 : 0),
+    0,
+  );
+
+  function switchMode(nextMode: ViewMode) {
+    setViewMode(nextMode);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("mode", nextMode);
+      window.history.replaceState(null, "", url.toString());
+    }
+  }
+
+  return (
+    <main className="shell">
+      <header className="topbar">
+        <div className="brand">
+          <div className="brand-mark" aria-hidden="true">
+            <span className="brand-dot" />
+          </div>
+          <div>
+            <h1 className="brand-title">Unlock Radar</h1>
+            <p className="brand-subtitle">
+              Solana Streamflow Cliff Warnings &amp; Transaction-Backed Post-Claim Evidence
+            </p>
+          </div>
+        </div>
+
+        <div className="topbar-controls">
+          <div className="mode-toggle" role="tablist" aria-label="Feed mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === "live"}
+              className={`mode-btn ${viewMode === "live" ? "active" : ""}`}
+              onClick={() => switchMode("live")}
+            >
+              <span
+                className={`dot ${liveFeed.mode === "live" ? "dot-emerald" : "dot-amber"}`}
+              />
+              <span>{liveFeed.mode === "live" ? "Live Feed" : "Live (Cached)"}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === "replay"}
+              className={`mode-btn ${viewMode === "replay" ? "active" : ""}`}
+              onClick={() => switchMode("replay")}
+            >
+              <span className="dot dot-sky" />
+              <span>Recorded Replay</span>
+            </button>
+          </div>
+
+          {viewMode === "live" ? (
+            <span className={`badge ${liveFeed.mode === "live" ? "badge-emerald" : "badge-amber"}`}>
+              <span className={`dot ${liveFeed.mode === "live" ? "dot-emerald" : "dot-amber"}`} />
+              {liveFeed.mode === "live" ? "Live Snapshot" : "Cached Fallback"}
+            </span>
+          ) : (
+            <span className="badge badge-sky">
+              <span className="dot dot-sky" />
+              Replay Clock · 0 API Calls
+            </span>
+          )}
+        </div>
+      </header>
+
+      {/* Mode Banner */}
+      {viewMode === "live" && liveFeed.mode === "cached" ? (
+        <section className="banner banner-amber" aria-live="polite">
+          <div className="banner-text">
+            <span className="badge badge-amber">Stale / Cached Fallback</span>
+            <span>
+              Showing the last timestamped snapshot from{" "}
+              <strong className="mono">{formatUtcTimestamp(liveFeed.checkedAt)}</strong> (
+              {formatAge(liveFeed.checkedAt, renderedAt)}). No live figures are fabricated when
+              scheduled storage or upstream APIs are unavailable.
+            </span>
+          </div>
+          <button
+            type="button"
+            className="inline-action"
+            onClick={() => switchMode("replay")}
+          >
+            Step Through NEET Replay →
+          </button>
+        </section>
+      ) : viewMode === "live" ? (
+        <section className="banner banner-emerald" aria-live="polite">
+          <div className="banner-text">
+            <span className="badge badge-emerald">Live Scheduled Run</span>
+            <span>
+              Last verified refresh:{" "}
+              <strong className="mono">{formatUtcTimestamp(liveFeed.checkedAt)}</strong> (
+              {formatAge(liveFeed.checkedAt, renderedAt)}). Scheduled worker cadence delays are
+              shown verbatim via source timestamps.
+            </span>
+          </div>
+          <button
+            type="button"
+            className="inline-action"
+            onClick={() => switchMode("replay")}
+          >
+            Open NEET Replay →
+          </button>
+        </section>
+      ) : null}
+
+      {/* KPI Strip */}
+      <section className="kpi-grid" aria-label="Feed summary">
+        <div className="kpi-card">
+          <span className="kpi-label">
+            {viewMode === "replay" ? "Simulated Replay Clock" : "Last Verified Snapshot"}
+          </span>
+          <span className="kpi-value mono">
+            {viewMode === "replay"
+              ? formatShortUtc(currentStep?.at ?? replayFeed.checkedAt)
+              : formatShortUtc(liveFeed.checkedAt)}
+          </span>
+          <span className="kpi-sub">
+            {viewMode === "replay"
+              ? `Step ${clampedStepIndex + 1} of ${Math.max(1, replaySteps.length)} · Recorded NEET bundle`
+              : `${liveFeed.mode === "live" ? "Fresh snapshot" : "Cached snapshot"} · ${formatAge(liveFeed.checkedAt, renderedAt)}`}
+          </span>
+        </div>
+
+        <div className="kpi-card">
+          <span className="kpi-label">Watched Escrows</span>
+          <span className="kpi-value mono">{activeEvents.length}</span>
+          <span className="kpi-sub">Explicit Streamflow watchlist</span>
+        </div>
+
+        <div className="kpi-card">
+          <span className="kpi-label">Active Market Warnings</span>
+          <span className="kpi-value mono">{warningCount}</span>
+          <span className="kpi-sub">≥ $1k &amp; ≥ 0.5× reserves or ≥ 1× vol</span>
+        </div>
+
+        <div className="kpi-card">
+          <span className="kpi-label">Verified Tx Receipts</span>
+          <span className="kpi-value mono">{receiptCount}</span>
+          <span className="kpi-sub">Instruction + balance delta matched</span>
+        </div>
+      </section>
+
+      {/* Replay Step Controls */}
+      {viewMode === "replay" && replaySteps.length > 0 ? (
+        <section className="replay-panel" aria-label="Replay clock controls">
+          <div className="replay-header">
+            <div className="replay-title-group">
+              <span className="replay-heading">Deterministic Evidence Replay</span>
+              <span className="replay-clock mono">
+                Clock: {formatUtcTimestamp(currentStep.at)}
+              </span>
+            </div>
+
+            <div className="replay-nav">
+              <button
+                type="button"
+                className="ctrl-btn"
+                onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
+                disabled={clampedStepIndex === 0}
+              >
+                ← Prev
+              </button>
+              <button
+                type="button"
+                className="ctrl-btn ctrl-btn-primary"
+                onClick={() =>
+                  setStepIndex((i) => Math.min(replaySteps.length - 1, i + 1))
+                }
+                disabled={clampedStepIndex >= replaySteps.length - 1}
+              >
+                Next Step →
+              </button>
+              <button
+                type="button"
+                className="ctrl-btn"
+                onClick={() => setStepIndex(0)}
+                disabled={clampedStepIndex === 0}
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <div className="replay-steps">
+            {replaySteps.map((step, index) => {
+              const isCurrent = index === clampedStepIndex;
+              const isReached = index < clampedStepIndex;
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  aria-current={isCurrent ? "step" : undefined}
+                  className={`step-pill ${isCurrent ? "current" : isReached ? "reached" : ""}`}
+                  onClick={() => setStepIndex(index)}
+                >
+                  <div className="step-pill-top">
+                    <span>{step.label}</span>
+                    <span
+                      className={`dot ${
+                        isCurrent ? "dot-sky" : isReached ? "dot-emerald" : "dot-slate"
+                      }`}
+                    />
+                  </div>
+                  <div className="step-pill-time mono">{formatShortUtc(step.at)}</div>
+                  <div className="step-pill-desc">{step.description}</div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {/* Evidence Feed */}
+      <section className="feed-list" aria-label="Unlock evidence feed">
+        {activeEvents.length > 0 ? (
+          activeEvents.map((event) => (
+            <EventCard
+              key={event.id}
+              event={event}
+              referenceIso={referenceIso}
+              isReplay={viewMode === "replay"}
+            />
+          ))
+        ) : (
+          <div className="empty-card">
+            <strong>No events available in the current feed snapshot.</strong>
+            <span className="banner-meta">
+              Switch to Recorded Replay to inspect verified historical Streamflow receipts offline.
+            </span>
+            <button
+              type="button"
+              className="inline-action"
+              onClick={() => switchMode("replay")}
+            >
+              Open Recorded Replay
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* Policy & Verification Footer */}
+      <footer className="policy-grid" aria-label="Methodology and alert policy">
+        <div className="policy-card">
+          <h3 className="policy-title">Warning Threshold Policy</h3>
+          <p className="policy-copy">
+            Flags a warning only when CoinGecko estimated unlock value is at least{" "}
+            <strong className="mono">$1,000</strong> and reaches either{" "}
+            <strong className="mono">≥ 50%</strong> of aggregate DEX reserves or{" "}
+            <strong className="mono">≥ 1.0×</strong> reported 24-hour turnover. Ratios are scale
+            indicators, not price predictions.
+          </p>
+        </div>
+
+        <div className="policy-card">
+          <h3 className="policy-title">Receipt Verification Standard</h3>
+          <p className="policy-copy">
+            Same-mint withdrawals and post-claim debits are recorded only when parsed SPL token
+            instructions agree with exact pre/post token balance deltas. A relock label requires a
+            verified Streamflow <span className="mono">create</span> escrow deposit.
+          </p>
+        </div>
+
+        <div className="policy-card">
+          <h3 className="policy-title">Explicit Unknown Boundaries</h3>
+          <p className="policy-copy">
+            Missing RPC history, stale snapshots, wallet-wide transfers outside the recipient token
+            account, and unverified sales remain explicitly labeled unknown or unavailable — never
+            filled with synthetic values.
+          </p>
+        </div>
+      </footer>
+    </main>
+  );
+}

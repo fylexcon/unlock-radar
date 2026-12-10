@@ -1,0 +1,51 @@
+﻿name: Refresh Unlock Radar
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: radar-feed-production
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+      SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Load previous feed
+        if: env.SUPABASE_URL == ''
+        shell: bash
+        run: |
+          mkdir -p .radar
+          if git fetch origin refs/heads/radar-feed; then
+            git show FETCH_HEAD:feed.json > .radar/feed.json
+            git worktree add --detach "$RUNNER_TEMP/radar-publish" FETCH_HEAD
+          else
+            git worktree add --detach "$RUNNER_TEMP/radar-publish" HEAD
+            git -C "$RUNNER_TEMP/radar-publish" switch --orphan radar-output
+          fi
+      - run: npm run refresh
+      - name: Publish public feed
+        if: env.SUPABASE_URL == ''
+        shell: bash
+        run: |
+          cp .radar/feed.json "$RUNNER_TEMP/radar-publish/feed.json"
+          git -C "$RUNNER_TEMP/radar-publish" add feed.json
+          git -C "$RUNNER_TEMP/radar-publish" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh public radar snapshot"
+          git -C "$RUNNER_TEMP/radar-publish" push origin HEAD:refs/heads/radar-feed

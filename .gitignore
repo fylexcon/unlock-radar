@@ -6,3 +6,15 @@
 exports/
 *.telegram-export.json
 __pycache__/
+
+# Next.js / Node
+node_modules/
+.next/
+out/
+next-env.d.ts
+.vercel/
+.vercel
+*.tsbuildinfo
+.radar/
+.env*
+!.env.example
