@@ -223,7 +223,12 @@ def analyze_export(path):
         mint_and_claim += bool(mints and claims)
     first = msgs[0]["date"] if msgs else None
     last = msgs[-1]["date"] if msgs else None
-    print(json.dumps({"text_messages": n, "from": first, "to": last, "with_mint": mint_posts,
+    days = max((datetime.fromisoformat(last) - datetime.fromisoformat(first)).total_seconds() / 86400, 1) if msgs else 1
+    share = mint_and_claim / n if n else 0
+    gate = "KEEP" if share >= 0.02 and mint_and_claim / days >= 1 else ("DEAD" if share < 0.005 or mint_and_claim / days < 1 / 7 else "MARGINAL")
+    print(json.dumps({"gate": gate, "share_mint_and_claim": round(share, 4),
+                      "mint_and_claim_per_day": round(mint_and_claim / days, 2), "days": round(days, 1),
+                      "text_messages": n, "from": first, "to": last, "with_mint": mint_posts,
                       "with_claim": claim_posts, "with_mint_and_claim": mint_and_claim,
                       "claim_types": types.most_common()}, indent=1))
 

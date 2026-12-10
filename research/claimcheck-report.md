@@ -45,5 +45,12 @@ Impact: phase 4 data checks, phase 6 local dev against live APIs, and the final 
 ## 6. What decides keep vs kill
 **One test:** claim density in a real active group. If people almost never post checkable claims next to a mint, the idea is dead. If, say, a few percent of messages carry a mint plus a checkable claim, it lives as a narrowed product (groups + forward-to-check).
 
+### Density gate (fixed 10 Dec ~10:10 TR, before seeing any export)
+Measured on one active crypto group export (Selim's choice), counting text messages with **a Solana mint and at least one checkable claim** (English + Turkish patterns):
+- **KEEP:** >= 2% of text messages **and** >= 1 such message per day.
+- **DEAD:** < 0.5% of text messages **or** < 1 per week.
+- **MARGINAL** (in between): treat as dead for this hackathon unless the claim types are the high-value ones (safety claims).
+Selim chose option A (keep, narrowed, gated by this test) via HEAD on 10 Dec. The backup is "Copycat Guard as a Claim Check mode"; Call Auditor was dropped (overlaps Analytics' "Priced In").
+
 ## 7. Sections not yet done (blocked on the decision)
 3-minute demo plan, product path / first 10 users, scoring against the five criteria, the lighter backup check, and the GPT review. These wait for Selim's keep/reopen decision, so we don't spend time on a dead idea.

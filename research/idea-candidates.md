@@ -76,7 +76,7 @@ Source mix: A 9 (1, 2, 6-11, 13), B 7 (3, 12, 14, 24, 25 + parts of 1, 2), C 6 (
 | 4. Copycat Guard | "Your group's bouncer for fake tickers." | Admin sets real mint -> bot scans posts for same-symbol mints -> warns with liquidity/age/holders and CoinGecko listing evidence | `/search/pools`, `/tokens/{mint}/info`, `/coins/{platform}/contract/{mint}` | Mint reads; admin signs to register their mint | "Lookalike mints of top-50 Solana tokens: count" | Entrants already audit tickers; narrow alone | None |
 | 5. Listing-readiness agent | "Prove you're the team, see what CoinGecko data says about you." | Sign with update authority -> agent compiles pool/volume/holder evidence and gaps | pools, info, holders_chart, OHLCV | Signature from update-authority wallet | "Teams helped" (no baseline) | Weak pain evidence; unclear buyers | None |
 
-**My pick: 1 (Claim Check) as main, 2 (Call Auditor) as backup.** Idea 4 becomes a mode inside idea 1 if time allows.
+**Selim's pick (10 Dec, via HEAD): 1 (Claim Check) main; backup = Copycat Guard as a Claim Check mode. Call Auditor dropped (overlaps Analytics' "Priced In").** My original proposal was 1 main, 2 backup. Idea 4 becomes a mode inside idea 1 if time allows.
 
 Why 1:
 - **Lens fit:** it acts on its own, on text it wasn't asked about, and every verdict is a data lookup. That matches both halves of "acts reliably on its own" and "answers grounded in data".
