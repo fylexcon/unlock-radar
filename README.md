@@ -3,7 +3,7 @@
 Unlock Radar is an autonomous Solana Streamflow cliff monitor built for the **AI Agents with CoinGecko Data** track of the December 2026 Long Tail hackathon. Before an upcoming cliff, it prices the scheduled release against CoinGecko on-chain DEX reserves and 24-hour turnover to issue an advance market warning. After a cliff passes, its scheduled worker tracks finalized Solana transactions from the escrow withdrawal to the recipient token account's first subsequent debit and records verified receipts without duplicating prior states.
 
 **Examples:**
-- **Upcoming warning (`doge-head-coin`):** Escrow [`9RrqCZ…27PD`](https://solscan.io/account/9RrqCZDTX3ZE7zSb3kqJNCSAddi84H9x1EgsLL3S27PD) schedules `501,161` tokens for `2026-12-25 09:50 UTC`. In the `2026-12-10 10:35 UTC` live run, CoinGecko priced the release at `$579,528` (`$1.1564/token`) against `$204,623` in aggregate DEX reserves (`2.83×`) and `$88.02` in 24-hour volume (`6,584×`). [Bundled snapshot](fixtures/doge-market.json)
+- **Upcoming warning (`doge-head-coin`):** Escrow [`9RrqCZ…27PD`](https://solscan.io/account/9RrqCZDTX3ZE7zSb3kqJNCSAddi84H9x1EgsLL3S27PD) schedules `501,161` tokens for `2026-12-25 09:50 UTC`. In the `2026-12-10 10:35 UTC` live run, CoinGecko priced the release at `$579,528` (`$1.1564/token`) against `$204,623` in aggregate DEX reserves (`2.83×`) and `$88.02` in 24-hour volume (`6,584×`). [Separate bundled fallback](fixtures/doge-market.json)
 - **Post-claim follow-up (`NEET`):** Escrow [`6BAe3e…LPhX`](https://solscan.io/account/6BAe3es9sNWi3t7xmL7M4Evo66oVqf6r55ntghweLPhX) released `25,642,128.23` NEET at `2026-05-31 07:00:16 UTC`. Almost eleven hours later (`17:56:21 UTC`), the first outgoing transaction from the recipient token account deposited `20,014,555.45` NEET (equivalent to `78.05%` of the claimed amount) into a new Streamflow escrow. [Withdrawal tx](https://solscan.io/tx/3C7rAsf2noPPgFqmdm6tMJsAu7Uwb7Ah9kdH2mQzpLQBhAfxGMv65nGZh54pX4hL2BK5JGRAyCjY5wyT6YBvhcgp) · [Relock tx](https://solscan.io/tx/2i38b7A8mFcBrkhHkqeAUeSZbrZEMAcZY3WbwEzidLnrvcgF7nccj8tJJGkFnAw6WCM3L2xf9XkHLybp8qkFvTg2) · [Recorded fixtures](fixtures/neet-transactions.json)
 
 **Live app:** [unlockradar-app.vercel.app](https://unlockradar-app.vercel.app/) · **Repository:** [github.com/fylexcon/unlock-radar](https://github.com/fylexcon/unlock-radar) · **Demo video:** to be added once recorded.  
@@ -14,7 +14,10 @@ Built from scratch during the Long Tail hackathon (from 1 Dec 2026).
 
 ![Unlock Radar landing page with an active market warning](docs/screenshots/v2/landing-1440.png)
 
-[Mobile landing](docs/screenshots/v2/landing-375.png) · [Desktop live monitor](docs/screenshots/v2/live-1440.png) · [Mobile live monitor](docs/screenshots/v2/live-375.png) · [Desktop replay](docs/screenshots/v2/replay-1440.png) · [Mobile replay](docs/screenshots/v2/replay-375.png)
+![NEET replay with the verified withdrawal and new escrow deposit](docs/screenshots/v2/replay-1440.png)
+
+[Live monitor on mobile](docs/screenshots/v2/live-375.png)
+
 ## Run locally
 
 Use Node.js 24 and npm. From a fresh clone, run:
