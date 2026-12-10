@@ -13,7 +13,7 @@ import { formatShortUtc, formatRatio, formatTokenAmount, formatUsd, formatPercen
 export const dynamic = "force-dynamic";
 
 const steps = [
-  ["Watch the schedule", "An hourly worker follows a fixed watchlist of Streamflow escrows on Solana."],
+  ["Watch the schedule", "A scheduled worker follows a fixed watchlist of Streamflow escrows on Solana."],
   ["Verify on-chain", "Each cliff is checked against finalized Solana accounts. Receipts are matched to token balance changes."],
   ["Flag large unlocks", "CoinGecko DEX reserves and 24-hour volume put the size of each upcoming release in context."],
 ];
@@ -23,7 +23,7 @@ const questions = [
   ["What is a token unlock?", "A token unlock makes previously locked tokens available to claim. A cliff is a scheduled release at a specific time."],
   ["What triggers a market warning?", "An upcoming verified unlock qualifies when its estimated value is at least $1,000 and reaches at least 50% of aggregate DEX reserves or one times reported 24-hour volume. These ratios describe the scale of a release, not a price forecast."],
   ["Where does the data come from?", "Schedules, withdrawals and transfers come from finalized Solana mainnet data read over Helius JSON-RPC. Token price, aggregate DEX reserves and 24-hour volume come from the CoinGecko Pro on-chain API."],
-  ["How often is the feed checked?", "A GitHub Actions worker is scheduled hourly at :17 UTC. GitHub can delay or skip scheduled runs, so the radar always shows the time of the last successful check and labels a snapshot older than three hours as cached."],
+  ["How often is the feed checked?", "A GitHub Actions worker is scheduled hourly at :47 UTC. GitHub can delay or skip scheduled runs, so the radar always shows the time of the last successful check and labels a snapshot older than three hours as cached."],
   ["What can a receipt prove?", "A receipt proves a withdrawal and the first same-mint debit from the recipient token account. A relock needs a matching Streamflow escrow deposit. If transaction history is incomplete, the outcome stays unknown."],
   ["What are the limits?", "Coverage is a small, fixed Streamflow watchlist, not every Solana token. Jupiter Lock and other vesting programs are not tracked yet. Sales through a different wallet or token account are not detected. Missing market data is shown as unavailable, never filled in."],
   ["Is this financial advice?", "No. Unlock Radar shows public data and simple ratios. It does not predict prices or recommend trades. Verify every receipt on Solscan before acting."],
@@ -144,7 +144,7 @@ export default async function HomePage({ searchParams }: {
         <section className="landing-section feedback-section wrap" id="alerts">
           <div>
             <h2>Get unlock alerts.</h2>
-            <p>Get an email when the radar flags a large upcoming unlock, plus occasional product updates. No spam, and every email has an unsubscribe link.</p>
+            <p>Join the list for future unlock alerts and occasional product updates.</p>
           </div>
           <SubscribeForm enabled={subscribeEnabled()} />
         </section>

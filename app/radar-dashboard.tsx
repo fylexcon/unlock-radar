@@ -788,7 +788,7 @@ export function RadarDashboard({
           <div className="telemetry-item">
             <div className="telemetry-top">
               <span className="telemetry-label">Refresh schedule</span>
-              <span className="badge badge-emerald">Hourly :17 UTC</span>
+              <span className="badge badge-emerald">Scheduled :47 UTC</span>
             </div>
             <div className="telemetry-val mono">
               {run

@@ -4,7 +4,7 @@ Unlock Radar is an autonomous Solana Streamflow cliff monitor built for the **AI
 
 **Examples:**
 - **Upcoming warning (`doge-head-coin`):** Escrow [`9RrqCZ…27PD`](https://solscan.io/account/9RrqCZDTX3ZE7zSb3kqJNCSAddi84H9x1EgsLL3S27PD) schedules `501,161` tokens for `2026-12-25 09:50 UTC`. In the `2026-12-10 10:35 UTC` live run, CoinGecko priced the release at `$579,528` (`$1.1564/token`) against `$204,623` in aggregate DEX reserves (`2.83×`) and `$88.02` in 24-hour volume (`6,584×`). [Bundled snapshot](fixtures/doge-market.json)
-- **Post-claim follow-up (`NEET`):** Escrow [`6BAe3e…LPhX`](https://solscan.io/account/6BAe3es9sNWi3t7xmL7M4Evo66oVqf6r55ntghweLPhX) released `25,642,128.23` NEET at `2026-05-31 07:00:16 UTC`. Almost eleven hours later (`17:56:21 UTC`), the first outgoing transaction from the recipient token account deposited `20,014,555.45` NEET (`78.05%` of the claim) into a new Streamflow escrow. [Withdrawal tx](https://solscan.io/tx/3C7rAsf2noPPgFqmdm6tMJsAu7Uwb7Ah9kdH2mQzpLQBhAfxGMv65nGZh54pX4hL2BK5JGRAyCjY5wyT6YBvhcgp) · [Relock tx](https://solscan.io/tx/2i38b7A8mFcBrkhHkqeAUeSZbrZEMAcZY3WbwEzidLnrvcgF7nccj8tJJGkFnAw6WCM3L2xf9XkHLybp8qkFvTg2) · [Recorded fixtures](fixtures/neet-transactions.json)
+- **Post-claim follow-up (`NEET`):** Escrow [`6BAe3e…LPhX`](https://solscan.io/account/6BAe3es9sNWi3t7xmL7M4Evo66oVqf6r55ntghweLPhX) released `25,642,128.23` NEET at `2026-05-31 07:00:16 UTC`. Almost eleven hours later (`17:56:21 UTC`), the first outgoing transaction from the recipient token account deposited `20,014,555.45` NEET (equivalent to `78.05%` of the claimed amount) into a new Streamflow escrow. [Withdrawal tx](https://solscan.io/tx/3C7rAsf2noPPgFqmdm6tMJsAu7Uwb7Ah9kdH2mQzpLQBhAfxGMv65nGZh54pX4hL2BK5JGRAyCjY5wyT6YBvhcgp) · [Relock tx](https://solscan.io/tx/2i38b7A8mFcBrkhHkqeAUeSZbrZEMAcZY3WbwEzidLnrvcgF7nccj8tJJGkFnAw6WCM3L2xf9XkHLybp8qkFvTg2) · [Recorded fixtures](fixtures/neet-transactions.json)
 
 **Live app:** [unlockradar-app.vercel.app](https://unlockradar-app.vercel.app/) · **Repository:** [github.com/fylexcon/unlock-radar](https://github.com/fylexcon/unlock-radar) · **Demo video:** to be added once recorded.  
 **Pages:** [Landing](https://unlockradar-app.vercel.app/) · [Live radar](https://unlockradar-app.vercel.app/app?mode=live) · [NEET replay](https://unlockradar-app.vercel.app/app?mode=replay) · [Methodology](https://unlockradar-app.vercel.app/methodology) · [Status](https://unlockradar-app.vercel.app/status) · [Changelog](https://unlockradar-app.vercel.app/changelog)  
@@ -12,17 +12,17 @@ Built from scratch during the Long Tail hackathon (from 1 Dec 2026).
 
 ## Screenshots
 
-![Unlock Radar landing page with an active market warning](docs/screenshots/redesign/landing-1440.png)
+![Unlock Radar landing page with an active market warning](docs/screenshots/v2/landing-1440.png)
 
-[Mobile landing](docs/screenshots/redesign/landing-375.png) · [Desktop live monitor](docs/screenshots/redesign/live-1440.png) · [Mobile live monitor](docs/screenshots/redesign/live-375.png) · [Desktop replay](docs/screenshots/redesign/replay-1440.png) · [Mobile replay](docs/screenshots/redesign/replay-375.png)
+[Mobile landing](docs/screenshots/v2/landing-375.png) · [Desktop live monitor](docs/screenshots/v2/live-1440.png) · [Mobile live monitor](docs/screenshots/v2/live-375.png) · [Desktop replay](docs/screenshots/v2/replay-1440.png) · [Mobile replay](docs/screenshots/v2/replay-375.png)
 ## Run locally
 
 Use Node.js 24 and npm. From a fresh clone, run:
 
 ```bash
 npm ci
-npm test
 npm run build
+npm test
 npm start
 ```
 
@@ -57,4 +57,4 @@ The engine reads live Solana mainnet finalized state in two stages (`lib/refresh
 
 ## Autonomous schedule and duplicate suppression
 
-The scheduled worker in [.github/workflows/radar.yml](.github/workflows/radar.yml) runs hourly at `:17 UTC` (`17 * * * *`, offset from top-of-hour traffic) without a browser session. State transitions are keyed by `(escrow:cliff, state)` in `mergeUpdates` (`lib/state.ts`) and `public.radar_event_updates` (`supabase/schema.sql`), so rerunning the worker logs `newUpdates: 0` and suppresses duplicate feed entries while updating run telemetry (`Run #`, Solana RPC health, CoinGecko health, and source timestamps).
+The scheduled worker in [.github/workflows/radar.yml](.github/workflows/radar.yml) is configured for `:47 UTC` each hour (`47 * * * *`). GitHub can delay or skip scheduled runs. The [status page](https://unlockradar-app.vercel.app/status) shows when the last successful refresh completed. State transitions are keyed by `(escrow:cliff, state)` in `mergeUpdates` (`lib/state.ts`) and `public.radar_event_updates` (`supabase/schema.sql`), so rerunning the worker logs `newUpdates: 0` and suppresses duplicate feed entries while updating run telemetry (`Run #`, Solana RPC health, CoinGecko health, and source timestamps).

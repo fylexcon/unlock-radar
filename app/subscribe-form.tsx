@@ -74,7 +74,7 @@ export function SubscribeForm({ enabled }: { enabled: boolean }) {
           placeholder="you@example.com"
         />
         <button className="button button-small" type="submit" disabled={phase === "sending"}>
-          {phase === "sending" ? "Adding…" : "Get alerts"}
+          {phase === "sending" ? "Adding…" : "Join the list"}
         </button>
       </div>
       <label className="consent">

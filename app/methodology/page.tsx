@@ -56,7 +56,7 @@ export default function MethodologyPage() {
           <ul>
             <li>Coverage is a fixed Streamflow watchlist, not all of Solana. Jupiter Lock is not tracked yet.</li>
             <li>Moves from other wallets or token accounts owned by the same person are not followed.</li>
-            <li>The worker runs hourly on GitHub Actions, which can delay scheduled runs. The radar always shows the time of the last check.</li>
+            <li>The worker is scheduled hourly on GitHub Actions, which can delay or skip runs. The radar always shows the time of the last check.</li>
             <li>Market figures come from one CoinGecko snapshot per run and can lag fast markets.</li>
           </ul>
           <p className="doc-note"><strong>Not financial advice.</strong> Verify every receipt on Solscan.</p>

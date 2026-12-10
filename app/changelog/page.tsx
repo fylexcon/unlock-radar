@@ -22,7 +22,7 @@ const entries: { date: string; title: string; items: string[] }[] = [
     "The worker's secrets are limited to the refresh step, and its actions are pinned.",
   ] },
   { date: "10 Dec 2026", title: "Scheduled worker and source health", items: [
-    "An hourly worker checks the watchlist and records each event state once.",
+    "A scheduled worker checks the watchlist and records each event state once.",
     "The monitor shows source health, coverage and the age of every snapshot.",
   ] },
   { date: "10 Dec 2026", title: "First release", items: [
