@@ -1,0 +1,107 @@
+{
+  "mode": "live",
+  "checkedAt": "2026-12-10T09:03:14.960Z",
+  "lastAttemptAt": "2026-12-10T09:03:14.960Z",
+  "events": [
+    {
+      "id": "9RrqCZDTX3ZE7zSb3kqJNCSAddi84H9x1EgsLL3S27PD:2026-12-25T09:50:00.000Z",
+      "symbol": "doge-head-coin",
+      "mint": "DCHLn5uLCDjPcmyxqeV3EFA1hAT518RR3u7gQe8iUiYQ",
+      "escrow": "9RrqCZDTX3ZE7zSb3kqJNCSAddi84H9x1EgsLL3S27PD",
+      "scheduledAt": "2026-12-25T09:50:00.000Z",
+      "amount": "501160.999999999",
+      "market": {
+        "at": "2026-12-10T09:03:14.960Z",
+        "priceUsd": 1.1998246754,
+        "reserveUsd": 213352.12624211272,
+        "volumeUsd": 113.3486249777,
+        "estimatedUsd": 601305.3341481382,
+        "warning": true
+      },
+      "marketState": "fresh",
+      "evidenceState": "awaiting"
+    },
+    {
+      "id": "6BAe3es9sNWi3t7xmL7M4Evo66oVqf6r55ntghweLPhX:2026-05-31T07:00:00.000Z",
+      "symbol": "NEET",
+      "mint": "Ce2gx9KGXJ6C9Mp5b5x1sn9Mg87JwEbrQby4Zqo3pump",
+      "escrow": "6BAe3es9sNWi3t7xmL7M4Evo66oVqf6r55ntghweLPhX",
+      "scheduledAt": "2026-05-31T07:00:00.000Z",
+      "amount": "25642128.226968",
+      "marketState": "missing",
+      "withdrawal": {
+        "signature": "3C7rAsf2noPPgFqmdm6tMJsAu7Uwb7Ah9kdH2mQzpLQBhAfxGMv65nGZh54pX4hL2BK5JGRAyCjY5wyT6YBvhcgp",
+        "at": "2026-05-31T07:00:16.000Z",
+        "amount": "25642128.226969",
+        "tokenAccount": "5sYvsCFdNxUxbWYxqbQt9zA9p8NAAcLndJ4sffeHduQC"
+      },
+      "movement": {
+        "signature": "2i38b7A8mFcBrkhHkqeAUeSZbrZEMAcZY3WbwEzidLnrvcgF7nccj8tJJGkFnAw6WCM3L2xf9XkHLybp8qkFvTg2",
+        "at": "2026-05-31T17:56:21.000Z",
+        "amount": "20014555.44972",
+        "kind": "new_lock",
+        "destination": "5UUvAsz4HK2G9TDztJs8rk1n3v8ER533wdpEtinspheC"
+      },
+      "evidenceState": "checked"
+    }
+  ],
+  "updates": [
+    {
+      "id": "9RrqCZDTX3ZE7zSb3kqJNCSAddi84H9x1EgsLL3S27PD:2026-12-25T09:50:00.000Z:warning",
+      "eventId": "9RrqCZDTX3ZE7zSb3kqJNCSAddi84H9x1EgsLL3S27PD:2026-12-25T09:50:00.000Z",
+      "symbol": "doge-head-coin",
+      "state": "warning",
+      "at": "2026-12-10T09:03:14.960Z",
+      "summary": "Advance warning: 501,160.99 doge-head-coin ($601,305) vs $213,352 DEX reserves and $113 24h volume.",
+      "recordedAt": "2026-12-10T09:03:14.960Z"
+    },
+    {
+      "id": "6BAe3es9sNWi3t7xmL7M4Evo66oVqf6r55ntghweLPhX:2026-05-31T07:00:00.000Z:new_lock",
+      "eventId": "6BAe3es9sNWi3t7xmL7M4Evo66oVqf6r55ntghweLPhX:2026-05-31T07:00:00.000Z",
+      "symbol": "NEET",
+      "state": "new_lock",
+      "at": "2026-05-31T17:56:21.000Z",
+      "txSignature": "2i38b7A8mFcBrkhHkqeAUeSZbrZEMAcZY3WbwEzidLnrvcgF7nccj8tJJGkFnAw6WCM3L2xf9XkHLybp8qkFvTg2",
+      "summary": "Recipient funded a new Streamflow escrow with 20,014,555.44 NEET (78.05% of claim) +10h 56m later.",
+      "recordedAt": "2026-12-10T09:03:14.960Z"
+    },
+    {
+      "id": "6BAe3es9sNWi3t7xmL7M4Evo66oVqf6r55ntghweLPhX:2026-05-31T07:00:00.000Z:withdrawn",
+      "eventId": "6BAe3es9sNWi3t7xmL7M4Evo66oVqf6r55ntghweLPhX:2026-05-31T07:00:00.000Z",
+      "symbol": "NEET",
+      "state": "withdrawn",
+      "at": "2026-05-31T07:00:16.000Z",
+      "txSignature": "3C7rAsf2noPPgFqmdm6tMJsAu7Uwb7Ah9kdH2mQzpLQBhAfxGMv65nGZh54pX4hL2BK5JGRAyCjY5wyT6YBvhcgp",
+      "summary": "Confirmed Streamflow withdrawal of 25,642,128.22 NEET (+16s after cliff).",
+      "recordedAt": "2026-12-10T09:03:14.960Z"
+    },
+    {
+      "id": "6BAe3es9sNWi3t7xmL7M4Evo66oVqf6r55ntghweLPhX:2026-05-31T07:00:00.000Z:scheduled",
+      "eventId": "6BAe3es9sNWi3t7xmL7M4Evo66oVqf6r55ntghweLPhX:2026-05-31T07:00:00.000Z",
+      "symbol": "NEET",
+      "state": "scheduled",
+      "at": "2026-05-31T07:00:00.000Z",
+      "summary": "Streamflow cliff scheduled for 25,642,128.22 NEET.",
+      "recordedAt": "2026-12-10T09:03:14.960Z"
+    }
+  ],
+  "run": {
+    "runNumber": 1,
+    "checkedAt": "2026-12-10T09:03:14.960Z",
+    "newUpdates": 4,
+    "suppressedDuplicates": 0,
+    "watchlistTotal": 2,
+    "schedulesLoaded": 2,
+    "upcomingPriced": 1,
+    "solana": {
+      "status": "ok",
+      "lastOkAt": "2026-12-10T09:03:14.960Z",
+      "lastCheckedAt": "2026-12-10T09:03:14.960Z"
+    },
+    "coingecko": {
+      "status": "ok",
+      "lastOkAt": "2026-12-10T09:03:14.960Z",
+      "lastCheckedAt": "2026-12-10T09:03:14.960Z"
+    }
+  }
+}
