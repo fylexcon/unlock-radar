@@ -1,0 +1,293 @@
+import type { EventStateKey, Feed, RadarEvent, RadarUpdate } from "./types";
+
+export type ReplayStep = {
+  id: string;
+  at: string;
+  clockMs: number;
+  label: string;
+  description: string;
+  symbol: string;
+  stage: "schedule" | "withdrawal" | "movement";
+};
+
+const STATE_PRIORITY: Record<EventStateKey, number> = {
+  new_lock: 4,
+  transfer: 4,
+  withdrawn: 3,
+  warning: 2,
+  scheduled: 1,
+};
+
+function formatDuration(fromIso: string, toIso: string): string | null {
+  const from = Date.parse(fromIso);
+  const to = Date.parse(toIso);
+  if (Number.isNaN(from) || Number.isNaN(to)) return null;
+  const diffSec = Math.round((to - from) / 1000);
+  const sign = diffSec < 0 ? "-" : "+";
+  const abs = Math.abs(diffSec);
+  if (abs < 60) return `${sign}${abs}s`;
+  const days = Math.floor(abs / 86400);
+  const hours = Math.floor((abs % 86400) / 3600);
+  const minutes = Math.floor((abs % 3600) / 60);
+  const seconds = abs % 60;
+  if (days > 0) return `${sign}${days}d ${hours}h`;
+  if (hours > 0) return `${sign}${hours}h ${minutes}m`;
+  return `${sign}${minutes}m ${seconds}s`;
+}
+
+function formatShare(part: string, total: string): string | null {
+  const p = Number(part);
+  const t = Number(total);
+  if (!Number.isFinite(p) || !Number.isFinite(t) || t <= 0) return null;
+  return `${((p / t) * 100).toFixed(2)}%`;
+}
+
+function formatRoundedUsd(value: number): string {
+  if (!Number.isFinite(value)) return "$0";
+  return `$${Math.round(value).toLocaleString("en-US")}`;
+}
+
+function formatCompactAmount(raw: string): string {
+  const [whole, frac] = raw.split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  if (!frac) return grouped;
+  const trimmed = frac.slice(0, 2).replace(/0+$/, "");
+  return trimmed ? `${grouped}.${trimmed}` : grouped;
+}
+
+export function buildReplaySteps(events: RadarEvent[]): ReplayStep[] {
+  const raw: ReplayStep[] = [];
+  for (const event of events) {
+    const schedMs = Date.parse(event.scheduledAt);
+    if (!Number.isNaN(schedMs)) {
+      raw.push({
+        id: `${event.id}:schedule`,
+        at: event.scheduledAt,
+        clockMs: schedMs,
+        label: "1. Cliff Scheduled",
+        description: `${event.symbol} escrow cliff unlocked; awaiting on-chain withdrawal.`,
+        symbol: event.symbol,
+        stage: "schedule",
+      });
+    }
+    if (event.withdrawal) {
+      const wMs = Date.parse(event.withdrawal.at);
+      if (!Number.isNaN(wMs)) {
+        const delta = formatDuration(event.scheduledAt, event.withdrawal.at);
+        raw.push({
+          id: `${event.id}:withdrawal`,
+          at: event.withdrawal.at,
+          clockMs: wMs,
+          label: "2. Withdrawal Confirmed",
+          description: `Streamflow claim credited recipient token account${delta ? ` (${delta} after cliff)` : ""}.`,
+          symbol: event.symbol,
+          stage: "withdrawal",
+        });
+      }
+    }
+    if (event.movement) {
+      const mMs = Date.parse(event.movement.at);
+      if (!Number.isNaN(mMs)) {
+        const delta = event.withdrawal ? formatDuration(event.withdrawal.at, event.movement.at) : null;
+        const share = event.withdrawal ? formatShare(event.movement.amount, event.withdrawal.amount) : null;
+        raw.push({
+          id: `${event.id}:movement`,
+          at: event.movement.at,
+          clockMs: mMs,
+          label: event.movement.kind === "new_lock" ? "3. Relock Confirmed" : "3. Transfer Confirmed",
+          description:
+            event.movement.kind === "new_lock"
+              ? `Funded new Streamflow escrow${share ? ` (${share} of claim)` : ""}${delta ? ` ${delta} later` : ""}.`
+              : `Same-mint debit transferred from recipient account${delta ? ` ${delta} later` : ""}.`,
+          symbol: event.symbol,
+          stage: "movement",
+        });
+      }
+    }
+  }
+
+  raw.sort((a, b) => {
+    if (a.clockMs !== b.clockMs) return a.clockMs - b.clockMs;
+    const order = { schedule: 0, withdrawal: 1, movement: 2 };
+    return order[a.stage] - order[b.stage];
+  });
+
+  return raw.map((step, index) => ({
+    ...step,
+    label:
+      step.stage === "schedule"
+        ? `${index + 1}. Cliff Scheduled`
+        : step.stage === "withdrawal"
+          ? `${index + 1}. Withdrawal Confirmed`
+          : `${index + 1}. ${step.label.replace(/^\d+\.\s*/, "")}`,
+  }));
+}
+
+export function deriveEventBadge(
+  event: RadarEvent,
+  referenceIso: string,
+): { label: string; tone: "emerald" | "amber" | "sky" | "slate" } {
+  if (event.movement) {
+    return event.movement.kind === "new_lock"
+      ? { label: "Relocked · New Escrow", tone: "emerald" }
+      : { label: "Post-Claim Transfer", tone: "amber" };
+  }
+  if (event.withdrawal) {
+    if (event.evidenceState === "unavailable") {
+      return { label: "Withdrawn · Follow-Up Unavailable", tone: "amber" };
+    }
+    if (event.evidenceState === "checked") {
+      return { label: "Withdrawn · No Debit Observed", tone: "sky" };
+    }
+    return { label: "Withdrawn · Awaiting Follow-Up", tone: "sky" };
+  }
+  if (event.evidenceState === "unavailable") {
+    return { label: "History Unavailable", tone: "amber" };
+  }
+  const refMs = Date.parse(referenceIso);
+  const schedMs = Date.parse(event.scheduledAt);
+  if (!Number.isNaN(refMs) && !Number.isNaN(schedMs) && schedMs > refMs) {
+    return { label: "Scheduled Cliff", tone: "slate" };
+  }
+  return { label: "Cliff Reached · Awaiting Claim", tone: "sky" };
+}
+
+export function deriveEventUpdates(
+  event: RadarEvent,
+  nowIso: string,
+): Omit<RadarUpdate, "recordedAt">[] {
+  const candidates: Omit<RadarUpdate, "recordedAt">[] = [];
+  const nowMs = Date.parse(nowIso);
+  const schedMs = Date.parse(event.scheduledAt);
+  const cliffReached = !Number.isNaN(nowMs) && !Number.isNaN(schedMs) && schedMs <= nowMs;
+
+  if (!cliffReached) {
+    if (event.market?.warning) {
+      candidates.push({
+        id: `${event.id}:warning`,
+        eventId: event.id,
+        symbol: event.symbol,
+        state: "warning",
+        at: event.market.at,
+        summary: `Advance warning: ${formatCompactAmount(event.amount)} ${event.symbol} (${formatRoundedUsd(event.market.estimatedUsd)}) vs ${formatRoundedUsd(event.market.reserveUsd)} DEX reserves and ${formatRoundedUsd(event.market.volumeUsd)} 24h volume.`,
+      });
+    } else {
+      candidates.push({
+        id: `${event.id}:scheduled`,
+        eventId: event.id,
+        symbol: event.symbol,
+        state: "scheduled",
+        at: event.scheduledAt,
+        summary: `Streamflow cliff scheduled for ${formatCompactAmount(event.amount)} ${event.symbol} at ${event.scheduledAt.slice(0, 16).replace("T", " ")} UTC.`,
+      });
+    }
+  } else {
+    candidates.push({
+      id: `${event.id}:scheduled`,
+      eventId: event.id,
+      symbol: event.symbol,
+      state: "scheduled",
+      at: event.scheduledAt,
+      summary: `Streamflow cliff scheduled for ${formatCompactAmount(event.amount)} ${event.symbol}.`,
+    });
+  }
+
+  if (event.withdrawal) {
+    const delta = formatDuration(event.scheduledAt, event.withdrawal.at);
+    candidates.push({
+      id: `${event.id}:withdrawn`,
+      eventId: event.id,
+      symbol: event.symbol,
+      state: "withdrawn",
+      at: event.withdrawal.at,
+      txSignature: event.withdrawal.signature,
+      summary: `Confirmed Streamflow withdrawal of ${formatCompactAmount(event.withdrawal.amount)} ${event.symbol}${delta ? ` (${delta} after cliff)` : ""}.`,
+    });
+  }
+
+  if (event.movement) {
+    const delta = event.withdrawal ? formatDuration(event.withdrawal.at, event.movement.at) : null;
+    const share = event.withdrawal ? formatShare(event.movement.amount, event.withdrawal.amount) : null;
+    candidates.push({
+      id: `${event.id}:${event.movement.kind}`,
+      eventId: event.id,
+      symbol: event.symbol,
+      state: event.movement.kind,
+      at: event.movement.at,
+      txSignature: event.movement.signature,
+      summary:
+        event.movement.kind === "new_lock"
+          ? `Recipient funded a new Streamflow escrow with ${formatCompactAmount(event.movement.amount)} ${event.symbol}${share ? ` (${share} of claim)` : ""}${delta ? ` ${delta} later` : ""}.`
+          : `Confirmed same-mint debit of ${formatCompactAmount(event.movement.amount)} ${event.symbol}${share ? ` (${share} of claim)` : ""}${delta ? ` ${delta} later` : ""}.`,
+    });
+  }
+
+  return candidates;
+}
+
+export function mergeUpdates(
+  previousUpdates: RadarUpdate[] | undefined,
+  events: RadarEvent[],
+  nowIso: string,
+): { updates: RadarUpdate[]; newUpdates: number; suppressedDuplicates: number } {
+  const map = new Map<string, RadarUpdate>();
+  for (const existing of previousUpdates ?? []) {
+    map.set(existing.id, existing);
+  }
+
+  let newUpdates = 0;
+  let suppressedDuplicates = 0;
+
+  for (const event of events) {
+    for (const candidate of deriveEventUpdates(event, nowIso)) {
+      if (map.has(candidate.id)) {
+        suppressedDuplicates += 1;
+      } else {
+        map.set(candidate.id, { ...candidate, recordedAt: nowIso });
+        newUpdates += 1;
+      }
+    }
+  }
+
+  const updates = Array.from(map.values()).sort((a, b) => {
+    const diff = Date.parse(b.at) - Date.parse(a.at);
+    if (!Number.isNaN(diff) && diff !== 0) return diff;
+    const priorityDiff = STATE_PRIORITY[b.state] - STATE_PRIORITY[a.state];
+    if (priorityDiff !== 0) return priorityDiff;
+    return a.id.localeCompare(b.id);
+  });
+
+  return { updates, newUpdates, suppressedDuplicates };
+}
+
+export function projectEventAtClock(event: RadarEvent, clockMs: number): RadarEvent {
+  const withdrawalVisible =
+    event.withdrawal && Date.parse(event.withdrawal.at) <= clockMs ? event.withdrawal : undefined;
+  const movementVisible =
+    withdrawalVisible && event.movement && Date.parse(event.movement.at) <= clockMs
+      ? event.movement
+      : undefined;
+
+  const evidenceState: RadarEvent["evidenceState"] = movementVisible
+    ? (event.evidenceState ?? "checked")
+    : "awaiting";
+
+  return {
+    ...event,
+    withdrawal: withdrawalVisible,
+    movement: movementVisible,
+    evidenceState,
+  };
+}
+
+export function projectFeedAtClock(feed: Feed, clockMs: number): Feed {
+  const clockIso = new Date(clockMs).toISOString();
+  const events = feed.events.map((event) => projectEventAtClock(event, clockMs));
+  const { updates } = mergeUpdates(undefined, events, clockIso);
+  return {
+    ...feed,
+    checkedAt: clockIso,
+    events,
+    updates,
+  };
+}

@@ -30,8 +30,11 @@ export async function storedFeed(): Promise<Feed | undefined> {
   }
   const publicFeedUrl = process.env.RADAR_FEED_URL;
   if (publicFeedUrl) {
+    const token = process.env.RADAR_FEED_AUTH_TOKEN?.trim();
     const response = await fetch(publicFeedUrl, {
-      next: { revalidate: 60 }, signal: AbortSignal.timeout(7000),
+      ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(7000),
     });
     if (!response.ok) throw new Error(`Public feed returned HTTP ${response.status}.`);
     return await response.json() as Feed;
@@ -62,4 +65,3 @@ export async function saveFeed(feed: Feed) {
   await writeFile(temporary, JSON.stringify(feed, null, 2) + "\n", "utf8");
   await rename(temporary, filename);
 }
-

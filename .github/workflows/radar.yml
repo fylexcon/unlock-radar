@@ -47,5 +47,9 @@ jobs:
         run: |
           cp .radar/feed.json "$RUNNER_TEMP/radar-publish/feed.json"
           git -C "$RUNNER_TEMP/radar-publish" add feed.json
-          git -C "$RUNNER_TEMP/radar-publish" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh public radar snapshot"
-          git -C "$RUNNER_TEMP/radar-publish" push origin HEAD:refs/heads/radar-feed
+          if ! git -C "$RUNNER_TEMP/radar-publish" diff --cached --quiet; then
+            git -C "$RUNNER_TEMP/radar-publish" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh public radar snapshot"
+            git -C "$RUNNER_TEMP/radar-publish" push origin HEAD:refs/heads/radar-feed
+          else
+            echo "No feed changes to commit."
+          fi

@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import type { Feed, RadarEvent } from "../lib/feed";
+import { buildReplaySteps, deriveEventBadge, projectFeedAtClock } from "../lib/state";
+import type { EventStateKey, SourceHealth } from "../lib/types";
 import {
   formatAge,
   formatDurationBetween,
@@ -20,138 +22,28 @@ import {
 
 type ViewMode = "live" | "replay";
 
-type ReplayStep = {
-  id: string;
-  at: string;
-  clockMs: number;
-  label: string;
-  description: string;
-  symbol: string;
-  stage: "schedule" | "withdrawal" | "movement";
+const UPDATE_STATE_META: Record<
+  EventStateKey,
+  { label: string; tone: "amber" | "slate" | "sky" | "emerald" }
+> = {
+  warning: { label: "Market Warning", tone: "amber" },
+  scheduled: { label: "Cliff Scheduled", tone: "slate" },
+  withdrawn: { label: "Withdrawal Confirmed", tone: "sky" },
+  new_lock: { label: "Relock Confirmed", tone: "emerald" },
+  transfer: { label: "Transfer Confirmed", tone: "amber" },
 };
 
-function buildReplaySteps(events: RadarEvent[]): ReplayStep[] {
-  const raw: ReplayStep[] = [];
-  for (const event of events) {
-    const schedMs = Date.parse(event.scheduledAt);
-    if (!Number.isNaN(schedMs)) {
-      raw.push({
-        id: `${event.id}:schedule`,
-        at: event.scheduledAt,
-        clockMs: schedMs,
-        label: "1. Cliff Scheduled",
-        description: `${event.symbol} escrow cliff unlocked; awaiting on-chain withdrawal.`,
-        symbol: event.symbol,
-        stage: "schedule",
-      });
-    }
-    if (event.withdrawal) {
-      const wMs = Date.parse(event.withdrawal.at);
-      if (!Number.isNaN(wMs)) {
-        const delta = formatDurationBetween(event.scheduledAt, event.withdrawal.at);
-        raw.push({
-          id: `${event.id}:withdrawal`,
-          at: event.withdrawal.at,
-          clockMs: wMs,
-          label: "2. Withdrawal Confirmed",
-          description: `Streamflow claim credited recipient token account${delta ? ` (${delta} after cliff)` : ""}.`,
-          symbol: event.symbol,
-          stage: "withdrawal",
-        });
-      }
-    }
-    if (event.movement) {
-      const mMs = Date.parse(event.movement.at);
-      if (!Number.isNaN(mMs)) {
-        const delta = event.withdrawal
-          ? formatDurationBetween(event.withdrawal.at, event.movement.at)
-          : null;
-        const share = event.withdrawal
-          ? formatPercentShare(event.movement.amount, event.withdrawal.amount)
-          : null;
-        raw.push({
-          id: `${event.id}:movement`,
-          at: event.movement.at,
-          clockMs: mMs,
-          label: event.movement.kind === "new_lock" ? "3. Relock Confirmed" : "3. Transfer Confirmed",
-          description:
-            event.movement.kind === "new_lock"
-              ? `Funded new Streamflow escrow${share ? ` (${share} of claim)` : ""}${delta ? ` ${delta} later` : ""}.`
-              : `Same-mint debit transferred from recipient account${delta ? ` ${delta} later` : ""}.`,
-          symbol: event.symbol,
-          stage: "movement",
-        });
-      }
-    }
+function healthBadge(health: SourceHealth): { label: string; tone: "emerald" | "amber" | "slate" } {
+  switch (health.status) {
+    case "ok":
+      return { label: "OK", tone: "emerald" };
+    case "partial":
+      return { label: "Partial", tone: "amber" };
+    case "error":
+      return { label: "Error", tone: "amber" };
+    case "skipped":
+      return { label: "Cached", tone: "slate" };
   }
-
-  raw.sort((a, b) => {
-    if (a.clockMs !== b.clockMs) return a.clockMs - b.clockMs;
-    const order = { schedule: 0, withdrawal: 1, movement: 2 };
-    return order[a.stage] - order[b.stage];
-  });
-
-  return raw.map((step, index) => ({
-    ...step,
-    label:
-      step.stage === "schedule"
-        ? `${index + 1}. Cliff Scheduled`
-        : step.stage === "withdrawal"
-          ? `${index + 1}. Withdrawal Confirmed`
-          : `${index + 1}. ${step.label.replace(/^\d+\.\s*/, "")}`,
-  }));
-}
-
-function projectEventAtClock(event: RadarEvent, clockMs: number): RadarEvent {
-  const withdrawalVisible =
-    event.withdrawal && Date.parse(event.withdrawal.at) <= clockMs ? event.withdrawal : undefined;
-  const movementVisible =
-    withdrawalVisible && event.movement && Date.parse(event.movement.at) <= clockMs
-      ? event.movement
-      : undefined;
-
-  let evidenceState: RadarEvent["evidenceState"];
-  if (movementVisible) {
-    evidenceState = event.evidenceState ?? "checked";
-  } else {
-    evidenceState = "awaiting";
-  }
-
-  return {
-    ...event,
-    withdrawal: withdrawalVisible,
-    movement: movementVisible,
-    evidenceState,
-  };
-}
-
-function deriveStatusBadge(
-  event: RadarEvent,
-  referenceIso: string,
-): { label: string; tone: "emerald" | "amber" | "sky" | "slate" } {
-  if (event.movement) {
-    return event.movement.kind === "new_lock"
-      ? { label: "Relocked · New Escrow", tone: "emerald" }
-      : { label: "Post-Claim Transfer", tone: "amber" };
-  }
-  if (event.withdrawal) {
-    if (event.evidenceState === "unavailable") {
-      return { label: "Withdrawn · Follow-Up Unavailable", tone: "amber" };
-    }
-    if (event.evidenceState === "checked") {
-      return { label: "Withdrawn · No Debit Observed", tone: "sky" };
-    }
-    return { label: "Withdrawn · Awaiting Follow-Up", tone: "sky" };
-  }
-  if (event.evidenceState === "unavailable") {
-    return { label: "History Unavailable", tone: "amber" };
-  }
-  const refMs = Date.parse(referenceIso);
-  const schedMs = Date.parse(event.scheduledAt);
-  if (!Number.isNaN(refMs) && !Number.isNaN(schedMs) && schedMs > refMs) {
-    return { label: "Scheduled Cliff", tone: "slate" };
-  }
-  return { label: "Cliff Reached · Awaiting Claim", tone: "sky" };
 }
 
 function EventCard({
@@ -163,7 +55,7 @@ function EventCard({
   referenceIso: string;
   isReplay: boolean;
 }) {
-  const status = deriveStatusBadge(event, referenceIso);
+  const status = deriveEventBadge(event, referenceIso);
   const market = event.market;
   const reserveRatio = market ? formatRatio(market.estimatedUsd, market.reserveUsd) : null;
   const volumeRatio = market ? formatRatio(market.estimatedUsd, market.volumeUsd) : null;
@@ -252,9 +144,14 @@ function EventCard({
         <div className="market-strip">
           <div className="market-head">
             <span className="market-label">CoinGecko On-Chain Market Context</span>
-            <span className="mono banner-meta">
-              Snapshot: {formatUtcTimestamp(market.at)} ({formatAge(market.at, referenceIso)})
-            </span>
+            <div className="market-head-meta">
+              {event.marketState === "stale" ? (
+                <span className="badge badge-amber">Stale Snapshot · Preserved</span>
+              ) : null}
+              <span className="mono banner-meta">
+                Snapshot: {formatUtcTimestamp(market.at)} ({formatAge(market.at, referenceIso)})
+              </span>
+            </div>
           </div>
 
           <div className="market-grid">
@@ -543,11 +440,14 @@ export function RadarDashboard({
   const clampedStepIndex = Math.min(stepIndex, Math.max(0, replaySteps.length - 1));
   const currentStep = replaySteps[clampedStepIndex];
 
-  const activeEvents = useMemo(() => {
-    if (viewMode === "live") return liveFeed.events;
-    if (!currentStep) return replayFeed.events;
-    return replayFeed.events.map((event) => projectEventAtClock(event, currentStep.clockMs));
-  }, [viewMode, liveFeed.events, replayFeed.events, currentStep]);
+  const activeFeed = useMemo(() => {
+    if (viewMode === "live") return liveFeed;
+    if (!currentStep) return replayFeed;
+    return projectFeedAtClock(replayFeed, currentStep.clockMs);
+  }, [viewMode, liveFeed, replayFeed, currentStep]);
+
+  const activeEvents = activeFeed.events;
+  const activeUpdates = activeFeed.updates ?? [];
 
   const referenceIso =
     viewMode === "replay"
@@ -559,6 +459,19 @@ export function RadarDashboard({
     (sum, event) => sum + (event.withdrawal ? 1 : 0) + (event.movement ? 1 : 0),
     0,
   );
+
+  const run = liveFeed.run;
+  const degradedSources: string[] = [];
+  if (run?.solana.status === "error" || run?.solana.status === "partial") {
+    degradedSources.push(
+      `Solana RPC (${run.solana.error ?? run.solana.status})`,
+    );
+  }
+  if (run?.coingecko.status === "error") {
+    degradedSources.push(
+      `CoinGecko Pro On-Chain (${run.coingecko.error ?? "unavailable"})`,
+    );
+  }
 
   function switchMode(nextMode: ViewMode) {
     setViewMode(nextMode);
@@ -665,6 +578,26 @@ export function RadarDashboard({
         </section>
       ) : null}
 
+      {/* Degraded Source Alert Banner */}
+      {viewMode === "live" && degradedSources.length > 0 ? (
+        <section className="banner banner-amber" aria-live="polite">
+          <div className="banner-text">
+            <span className="badge badge-amber">Upstream Degraded</span>
+            <span>
+              Degraded source{degradedSources.length > 1 ? "s" : ""}:{" "}
+              <strong className="mono">{degradedSources.join(" · ")}</strong>. Preserved prior
+              snapshot from{" "}
+              <strong className="mono">{formatUtcTimestamp(liveFeed.checkedAt)}</strong> (
+              {formatAge(liveFeed.checkedAt, renderedAt)})
+              {liveFeed.lastAttemptAt && liveFeed.lastAttemptAt !== liveFeed.checkedAt
+                ? ` · Last attempt ${formatUtcTimestamp(liveFeed.lastAttemptAt)}`
+                : ""}
+              .
+            </span>
+          </div>
+        </section>
+      ) : null}
+
       {/* KPI Strip */}
       <section className="kpi-grid" aria-label="Feed summary">
         <div className="kpi-card">
@@ -701,6 +634,81 @@ export function RadarDashboard({
           <span className="kpi-sub">Instruction + balance delta matched</span>
         </div>
       </section>
+
+      {/* Coverage & Source Health Strip (Live Mode) */}
+      {viewMode === "live" ? (
+        <section className="telemetry-strip" aria-label="Coverage and source health">
+          <div className="telemetry-item">
+            <div className="telemetry-top">
+              <span className="telemetry-label">Coverage</span>
+              <span className="badge badge-sky">Fixed Watchlist</span>
+            </div>
+            <div className="telemetry-val mono">
+              {run
+                ? `${run.schedulesLoaded}/${run.watchlistTotal} Streamflow escrows decoded · ${run.upcomingPriced} upcoming priced`
+                : `${activeEvents.length}/${activeEvents.length} Streamflow escrows · snapshot loaded`}
+            </div>
+            <span className="telemetry-sub">Fixed watchlist · past cliffs omit current spot pricing</span>
+          </div>
+
+          <div className="telemetry-item">
+            <div className="telemetry-top">
+              <span className="telemetry-label">Solana RPC (Helius)</span>
+              {run ? (
+                <span className={`badge badge-${healthBadge(run.solana).tone}`}>
+                  {healthBadge(run.solana).label}
+                </span>
+              ) : (
+                <span className="badge badge-slate">Snapshot</span>
+              )}
+            </div>
+            <div className="telemetry-val mono">
+              {run?.solana.lastOkAt
+                ? `${formatShortUtc(run.solana.lastOkAt)} (${formatAge(run.solana.lastOkAt, renderedAt)})`
+                : formatShortUtc(liveFeed.checkedAt)}
+            </div>
+            <span className="telemetry-sub">
+              {run?.solana.error ?? "Schedule decode & confirmed jsonParsed receipts"}
+            </span>
+          </div>
+
+          <div className="telemetry-item">
+            <div className="telemetry-top">
+              <span className="telemetry-label">CoinGecko Pro On-Chain</span>
+              {run ? (
+                <span className={`badge badge-${healthBadge(run.coingecko).tone}`}>
+                  {healthBadge(run.coingecko).label}
+                </span>
+              ) : (
+                <span className="badge badge-slate">Snapshot</span>
+              )}
+            </div>
+            <div className="telemetry-val mono">
+              {run?.coingecko.lastOkAt
+                ? `${formatShortUtc(run.coingecko.lastOkAt)} (${formatAge(run.coingecko.lastOkAt, renderedAt)})`
+                : formatShortUtc(liveFeed.checkedAt)}
+            </div>
+            <span className="telemetry-sub">
+              {run?.coingecko.error ?? "Token price, aggregate DEX reserves & 24h volume"}
+            </span>
+          </div>
+
+          <div className="telemetry-item">
+            <div className="telemetry-top">
+              <span className="telemetry-label">Worker Cadence &amp; Dedupe</span>
+              <span className="badge badge-emerald">Hourly :17 UTC</span>
+            </div>
+            <div className="telemetry-val mono">
+              {run
+                ? `Run #${run.runNumber} · +${run.newUpdates} new / ${run.suppressedDuplicates} suppressed`
+                : `${activeUpdates.length} persisted states`}
+            </div>
+            <span className="telemetry-sub">
+              Upserted by (escrow:cliff, state) on each scheduled run
+            </span>
+          </div>
+        </section>
+      ) : null}
 
       {/* Replay Step Controls */}
       {viewMode === "replay" && replaySteps.length > 0 ? (
@@ -797,6 +805,60 @@ export function RadarDashboard({
               Open Recorded Replay
             </button>
           </div>
+        )}
+      </section>
+
+      {/* Persisted Event-State Update Log */}
+      <section className="updates-panel" aria-label="Persisted event-state updates">
+        <div className="updates-head">
+          <div className="updates-title-row">
+            <h2 className="updates-title">Persisted Event-State Updates</h2>
+            <span className="badge badge-sky mono">{activeUpdates.length} unique states</span>
+            {viewMode === "live" && run ? (
+              <span className="badge badge-slate mono">
+                Latest run: +{run.newUpdates} new · {run.suppressedDuplicates} duplicates suppressed
+              </span>
+            ) : null}
+          </div>
+          <p className="updates-subtitle">
+            Upserted by <span className="mono">(escrow:cliff, state)</span>. Rerunning the worker
+            checks for new receipts without duplicating existing feed entries.
+          </p>
+        </div>
+
+        {activeUpdates.length > 0 ? (
+          <div className="updates-list">
+            {activeUpdates.map((update) => {
+              const meta = UPDATE_STATE_META[update.state];
+              return (
+                <div key={update.id} className="update-row">
+                  <div className="update-meta">
+                    <span className="update-time mono">{formatShortUtc(update.at)}</span>
+                    <span className="update-symbol">{update.symbol}</span>
+                    <span className={`badge badge-${meta.tone}`}>{meta.label}</span>
+                  </div>
+                  <p className="update-summary">{update.summary}</p>
+                  <div className="update-link-cell">
+                    {update.txSignature ? (
+                      <a
+                        className="solscan-link mono"
+                        href={solscanTxUrl(update.txSignature)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={update.txSignature}
+                      >
+                        {shortenAddress(update.txSignature, 6, 4)} ↗
+                      </a>
+                    ) : (
+                      <span className="update-no-tx mono">Schedule / Market</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="update-empty">No persisted event-state updates in this snapshot.</div>
         )}
       </section>
 

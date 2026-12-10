@@ -1,16 +1,36 @@
 ﻿import { Contract, decodeStream } from "@streamflow/stream";
+import { mergeUpdates } from "./state";
 import { observeMovement, observeWithdrawal, formatAmount, type Transaction } from "./transactions";
 import { assessMarket, eventFromSchedule, STREAMFLOW, WATCHLIST } from "./watchlist";
-import type { Feed, RadarEvent, Withdrawal } from "./types";
+import type { Feed, MarketState, RadarEvent, RunSummary, SourceHealth, Withdrawal } from "./types";
 
 type Signature = { signature: string; blockTime: number | null; err: unknown };
 const HISTORY_LIMIT = 1000;
 
-function rpcClient(url: string) {
+export type RefreshOptions = {
+  fetchImpl?: typeof fetch;
+  now?: () => Date;
+  rpcUrl?: string;
+  coingeckoApiKey?: string;
+};
+
+export function parseCoinGeckoNumber(raw: string | number | null | undefined): number | null {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  }
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+function rpcClient(url: string, fetchImpl: typeof fetch) {
   return async function rpc<T>(method: string, params: unknown[]): Promise<T> {
     let response: Response;
     try {
-      response = await fetch(url, {
+      response = await fetchImpl(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
@@ -97,59 +117,258 @@ async function movementFor(rpc: Rpc, event: RadarEvent, withdrawal: Withdrawal) 
 
 type CoinGeckoToken = {
   address: string;
-  price_usd: string | null;
-  total_reserve_in_usd: string | null;
-  volume_usd?: { h24: string | null };
+  price_usd?: string | number | null;
+  total_reserve_in_usd?: string | number | null;
+  volume_usd?: { h24?: string | number | null };
 };
 
-async function marketsFor(events: RadarEvent[], key: string) {
+type ParsedMarket = {
+  at: string;
+  priceUsd: number;
+  reserveUsd: number;
+  volumeUsd: number;
+};
+
+async function marketsFor(
+  events: RadarEvent[],
+  key: string,
+  at: string,
+  fetchImpl: typeof fetch,
+): Promise<Map<string, ParsedMarket>> {
   const tokens = events.map((event) => event.mint).join(",");
   const endpoint = `https://pro-api.coingecko.com/api/v3/onchain/networks/solana/tokens/multi/${tokens}`;
-  const response = await fetch(endpoint, {
-    headers: { "x-cg-pro-api-key": key, accept: "application/json" },
-    signal: AbortSignal.timeout(12000),
-  });
+  let response: Response;
+  try {
+    response = await fetchImpl(endpoint, {
+      headers: { "x-cg-pro-api-key": key, accept: "application/json" },
+      signal: AbortSignal.timeout(12000),
+    });
+  } catch {
+    throw new Error("CoinGecko could not connect.");
+  }
   if (!response.ok) throw new Error(`CoinGecko failed (HTTP ${response.status}).`);
-  const result: { data: { attributes: CoinGeckoToken }[] } = await response.json();
-  const at = new Date().toISOString();
-  return new Map(result.data.map(({ attributes: token }) => [
-    token.address, {
-      at, priceUsd: Number(token.price_usd ?? NaN), reserveUsd: Number(token.total_reserve_in_usd ?? NaN),
-      volumeUsd: Number(token.volume_usd?.h24 ?? NaN),
-    },
-  ]));
+  const result: { data?: { attributes?: CoinGeckoToken }[] } = await response.json();
+  const map = new Map<string, ParsedMarket>();
+  for (const entry of result.data ?? []) {
+    const token = entry.attributes;
+    if (!token?.address) continue;
+    const priceUsd = parseCoinGeckoNumber(token.price_usd);
+    const reserveUsd = parseCoinGeckoNumber(token.total_reserve_in_usd);
+    const volumeUsd = parseCoinGeckoNumber(token.volume_usd?.h24);
+    if (
+      priceUsd === null || priceUsd <= 0 ||
+      reserveUsd === null || reserveUsd < 0 ||
+      volumeUsd === null || volumeUsd < 0
+    ) {
+      continue;
+    }
+    map.set(token.address, { at, priceUsd, reserveUsd, volumeUsd });
+  }
+  return map;
 }
 
-export async function refreshFeed(previous?: Feed): Promise<Feed> {
-  const url = process.env.SOLANA_RPC_URL;
-  const key = process.env.COINGECKO_API_KEY;
+export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Promise<Feed> {
+  const url = options?.rpcUrl ?? process.env.SOLANA_RPC_URL;
+  const key = options?.coingeckoApiKey ?? process.env.COINGECKO_API_KEY;
   if (!url || !key) throw new Error("Set SOLANA_RPC_URL and COINGECKO_API_KEY before refreshing.");
 
-  const rpc = rpcClient(url);
-  const schedules = await Promise.all(WATCHLIST.map((target) => loadSchedule(rpc, target)));
-  const upcoming = schedules.map(({ event }) => event).filter((event) => Date.parse(event.scheduledAt) > Date.now());
-  const markets = upcoming.length ? await marketsFor(upcoming, key) : new Map();
-  const events = await Promise.all(schedules.map(async ({ event, recipient }): Promise<RadarEvent> => {
-    const old = previous?.events.find((entry) => entry.id === event.id);
-    const market = markets.get(event.mint);
-    if (market && market.priceUsd > 0 && market.reserveUsd > 0 && market.volumeUsd >= 0 &&
-      [market.priceUsd, market.reserveUsd, market.volumeUsd].every(Number.isFinite)) {
-      event.market = assessMarket(event.amount, market);
-    } else if (old?.market) {
-      event.market = old.market;
-    }
-    if (Date.parse(event.scheduledAt) > Date.now()) return { ...event, evidenceState: "awaiting" };
+  const fetchImpl = options?.fetchImpl ?? globalThis.fetch;
+  const nowDate = options?.now ? options.now() : new Date();
+  const nowIso = nowDate.toISOString();
+  const nowMs = nowDate.getTime();
+  const rpc = rpcClient(url, fetchImpl);
 
-    event.withdrawal = old?.withdrawal;
-    event.movement = old?.movement;
+  let schedulesLoaded = 0;
+  const solanaErrors: string[] = [];
+
+  const scheduleResults = await Promise.all(
+    WATCHLIST.map(async (target) => {
+      try {
+        const loaded = await loadSchedule(rpc, target);
+        schedulesLoaded += 1;
+        const old =
+          previous?.events.find((entry) => entry.id === loaded.event.id) ??
+          previous?.events.find((entry) => entry.escrow === target.escrow);
+        return { scheduleOk: true, event: loaded.event, recipient: loaded.recipient, old };
+      } catch (err) {
+        solanaErrors.push(
+          err instanceof Error ? err.message : `Failed to load schedule for ${target.symbol}.`,
+        );
+        const old = previous?.events.find((entry) => entry.escrow === target.escrow);
+        const fallbackEvent = old ? { ...old } : eventFromSchedule(target);
+        const fallbackRecipient =
+          "recipient" in target && typeof target.recipient === "string"
+            ? target.recipient
+            : undefined;
+        return { scheduleOk: false, event: fallbackEvent, recipient: fallbackRecipient, old };
+      }
+    }),
+  );
+
+  const upcoming = scheduleResults
+    .map((row) => row.event)
+    .filter((event) => Date.parse(event.scheduledAt) > nowMs);
+
+  const previousMarketAt =
+    previous?.run?.coingecko?.lastOkAt ??
+    previous?.events.map((event) => event.market?.at).find(Boolean);
+
+  let markets = new Map<string, ParsedMarket>();
+  let coingeckoError: string | undefined;
+  if (upcoming.length > 0) {
     try {
-      event.withdrawal ??= await withdrawalFor(rpc, event, recipient);
-      if (event.withdrawal) event.movement ??= await movementFor(rpc, event, event.withdrawal);
-      event.evidenceState = event.withdrawal ? "checked" : "awaiting";
-    } catch {
-      event.evidenceState = "unavailable";
+      markets = await marketsFor(upcoming, key, nowIso, fetchImpl);
+    } catch (err) {
+      coingeckoError = err instanceof Error ? err.message : "CoinGecko market fetch failed.";
     }
-    return event;
-  }));
-  return { mode: "live", checkedAt: new Date().toISOString(), events };
+  }
+
+  let upcomingPriced = 0;
+  const events = await Promise.all(
+    scheduleResults.map(async ({ scheduleOk, event: baseEvent, recipient, old }): Promise<RadarEvent> => {
+      const event: RadarEvent = { ...baseEvent };
+
+      if (Date.parse(event.scheduledAt) > nowMs) {
+        const freshMarket = markets.get(event.mint);
+        if (freshMarket) {
+          event.market = assessMarket(event.amount, freshMarket);
+          event.marketState = "fresh";
+          upcomingPriced += 1;
+        } else if (old?.market) {
+          event.market = { ...old.market };
+          event.marketState = "stale";
+        } else {
+          event.market = undefined;
+          event.marketState = "missing";
+        }
+        event.evidenceState = scheduleOk ? "awaiting" : (old?.evidenceState ?? "unavailable");
+        return event;
+      }
+
+      event.market = undefined;
+      event.marketState = "missing";
+      event.withdrawal = old?.withdrawal ? { ...old.withdrawal } : undefined;
+      event.movement = old?.movement ? { ...old.movement } : undefined;
+
+      if (!scheduleOk) {
+        event.evidenceState = event.withdrawal && event.movement ? "checked" : "unavailable";
+        return event;
+      }
+
+      try {
+        if (!event.withdrawal && recipient) {
+          event.withdrawal = await withdrawalFor(rpc, event, recipient);
+        }
+        if (event.withdrawal && !event.movement) {
+          event.movement = await movementFor(rpc, event, event.withdrawal);
+        }
+        event.evidenceState = event.withdrawal ? "checked" : "awaiting";
+      } catch (err) {
+        solanaErrors.push(
+          err instanceof Error ? err.message : `Transaction evidence failed for ${event.symbol}.`,
+        );
+        event.evidenceState = "unavailable";
+      }
+      return event;
+    }),
+  );
+
+  const solanaHealth: SourceHealth =
+    schedulesLoaded === WATCHLIST.length && solanaErrors.length === 0
+      ? { status: "ok", lastOkAt: nowIso, lastCheckedAt: nowIso }
+      : schedulesLoaded > 0
+        ? {
+            status: "partial",
+            lastOkAt: nowIso,
+            lastCheckedAt: nowIso,
+            error: solanaErrors[0],
+          }
+        : {
+            status: "error",
+            lastOkAt: previous?.run?.solana?.lastOkAt ?? previous?.checkedAt,
+            lastCheckedAt: nowIso,
+            error: solanaErrors[0],
+          };
+
+  const coingeckoHealth: SourceHealth =
+    upcoming.length === 0
+      ? {
+          status: "skipped",
+          lastOkAt: previous?.run?.coingecko?.lastOkAt,
+          lastCheckedAt: nowIso,
+        }
+      : coingeckoError
+        ? {
+            status: "error",
+            lastOkAt: previousMarketAt,
+            lastCheckedAt: nowIso,
+            error: coingeckoError,
+          }
+        : upcomingPriced === 0
+          ? {
+              status: "error",
+              lastOkAt: previousMarketAt,
+              lastCheckedAt: nowIso,
+              error: "CoinGecko returned no valid market fields for upcoming watchlist.",
+            }
+          : {
+              status: "ok",
+              lastOkAt: nowIso,
+              lastCheckedAt: nowIso,
+            };
+
+  const anyLiveSuccess = schedulesLoaded > 0 || upcomingPriced > 0;
+  if (!anyLiveSuccess) {
+    if (!previous) {
+      throw new Error("All live sources failed and no previous snapshot is available.");
+    }
+    const preservedEvents = previous.events.map((event): RadarEvent => {
+      const marketState: MarketState | undefined = event.market ? "stale" : event.marketState;
+      const evidenceState: RadarEvent["evidenceState"] =
+        event.withdrawal && event.movement ? "checked" : "unavailable";
+      return { ...event, marketState, evidenceState };
+    });
+    const preservedUpdates = previous.updates ?? [];
+    const run: RunSummary = {
+      runNumber: (previous.run?.runNumber ?? 0) + 1,
+      checkedAt: nowIso,
+      newUpdates: 0,
+      suppressedDuplicates: preservedUpdates.length,
+      watchlistTotal: WATCHLIST.length,
+      schedulesLoaded: 0,
+      upcomingPriced: 0,
+      solana: solanaHealth,
+      coingecko: coingeckoHealth,
+    };
+    return {
+      mode: "cached",
+      checkedAt: previous.checkedAt,
+      lastAttemptAt: nowIso,
+      events: preservedEvents,
+      updates: preservedUpdates,
+      run,
+    };
+  }
+
+  const { updates, newUpdates, suppressedDuplicates } = mergeUpdates(previous?.updates, events, nowIso);
+  const run: RunSummary = {
+    runNumber: (previous?.run?.runNumber ?? 0) + 1,
+    checkedAt: nowIso,
+    newUpdates,
+    suppressedDuplicates,
+    watchlistTotal: WATCHLIST.length,
+    schedulesLoaded,
+    upcomingPriced,
+    solana: solanaHealth,
+    coingecko: coingeckoHealth,
+  };
+
+  return {
+    mode: "live",
+    checkedAt: nowIso,
+    lastAttemptAt: nowIso,
+    events,
+    updates,
+    run,
+  };
 }
