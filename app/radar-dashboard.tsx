@@ -1,6 +1,10 @@
 "use client";
 
+import { Brand, CoinGeckoBadge } from "./brand";
+
+import "./dashboard.css";
 import { useMemo, useState } from "react";
+
 import type { Feed, RadarEvent } from "../lib/feed";
 import {
   buildReplaySteps,
@@ -33,9 +37,9 @@ const UPDATE_STATE_META: Record<
 > = {
   warning: { label: "Market Warning", tone: "amber" },
   scheduled: { label: "Cliff Scheduled", tone: "slate" },
-  withdrawn: { label: "Withdrawal Confirmed", tone: "sky" },
+  withdrawn: { label: "Withdrawal Confirmed", tone: "emerald" },
   new_lock: { label: "Relock Confirmed", tone: "emerald" },
-  transfer: { label: "Transfer Confirmed", tone: "amber" },
+  transfer: { label: "Transfer Confirmed", tone: "emerald" },
   canceled: { label: "Schedule Canceled", tone: "slate" },
 };
 
@@ -117,8 +121,7 @@ function EventCard({
           <div className="event-title-row">
             <h2 className="event-symbol">{event.symbol}</h2>
             {activeWarning ? (
-              <span className="badge badge-amber">
-                <span className="dot dot-amber" />
+              <span className="badge badge-warning">
                 Market Warning
               </span>
             ) : market?.warningStatus === "indeterminate" ? (
@@ -276,6 +279,7 @@ function EventCard({
         </div>
       )}
 
+      <details className="receipt-details" open={isReplay || Boolean(event.withdrawal || event.movement)}><summary>Schedule and transaction receipts</summary>
       <div className="stages-grid">
         {/* Stage 1: Schedule */}
         <section className="stage-box stage-box-confirmed">
@@ -334,7 +338,7 @@ function EventCard({
           <div className="stage-top">
             <span className="stage-num">Stage 2 · Withdrawal</span>
             {event.withdrawal ? (
-              <span className="badge badge-sky">Confirmed Tx</span>
+              <span className="badge badge-emerald">Confirmed Tx</span>
             ) : event.evidenceState === "incomplete_history" ? (
               <span className="badge badge-amber">History Incomplete</span>
             ) : event.evidenceState === "unavailable" ? (
@@ -412,7 +416,7 @@ function EventCard({
               event.movement.kind === "new_lock" ? (
                 <span className="badge badge-emerald">New Lock</span>
               ) : (
-                <span className="badge badge-amber">Transfer</span>
+                <span className="badge badge-emerald">Transfer</span>
               )
             ) : event.evidenceState === "incomplete_history" ? (
               <span className="badge badge-amber">History Incomplete</span>
@@ -493,6 +497,7 @@ function EventCard({
           )}
         </section>
       </div>
+      </details>
     </article>
   );
 }
@@ -562,26 +567,21 @@ export function RadarDashboard({
   }
 
   return (
-    <main className="shell">
-      <header className="topbar">
-        <div className="brand">
-          <div className="brand-mark" aria-hidden="true">
-            <span className="brand-dot" />
-          </div>
-          <div>
-            <h1 className="brand-title">Unlock Radar</h1>
-            <p className="brand-subtitle">
-              Solana Streamflow Cliff Warnings &amp; Transaction-Backed Post-Claim Evidence
-            </p>
-          </div>
-        </div>
+    <main className="radar-board">
+      <nav className="board-nav" aria-label="Site navigation">
+        <Brand />
 
+      </nav>
+      <header className="board-heading">
+        <div>
+          <h1>{viewMode === "live" ? "Unlock monitor" : "NEET replay"}</h1>
+          <p>{viewMode === "live" ? "Solana token unlocks, market warnings, and verified receipts." : "Follow a recorded Solana unlock from cliff to relock."}</p>
+        </div>
         <div className="topbar-controls">
-          <div className="mode-toggle" role="tablist" aria-label="Feed mode">
+          <div className="mode-toggle" role="group" aria-label="Feed mode">
             <button
               type="button"
-              role="tab"
-              aria-selected={viewMode === "live"}
+              aria-pressed={viewMode === "live"}
               className={`mode-btn ${viewMode === "live" ? "active" : ""}`}
               onClick={() => switchMode("live")}
             >
@@ -592,8 +592,7 @@ export function RadarDashboard({
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={viewMode === "replay"}
+              aria-pressed={viewMode === "replay"}
               className={`mode-btn ${viewMode === "replay" ? "active" : ""}`}
               onClick={() => switchMode("replay")}
             >
@@ -602,19 +601,10 @@ export function RadarDashboard({
             </button>
           </div>
 
-          {viewMode === "live" ? (
-            <span className={`badge ${liveFeed.mode === "live" ? "badge-emerald" : "badge-amber"}`}>
-              <span className={`dot ${liveFeed.mode === "live" ? "dot-emerald" : "dot-amber"}`} />
-              {liveFeed.mode === "live" ? "Live Snapshot" : "Cached Fallback"}
-            </span>
-          ) : (
-            <span className="badge badge-sky">
-              <span className="dot dot-sky" />
-              Replay Clock · 0 API Calls
-            </span>
-          )}
         </div>
       </header>
+
+
 
       {/* Mode Banner */}
       {viewMode === "live" && liveFeed.mode === "cached" ? (
@@ -624,8 +614,7 @@ export function RadarDashboard({
             <span>
               Showing the last timestamped snapshot from{" "}
               <strong className="mono">{formatUtcTimestamp(liveFeed.checkedAt)}</strong> (
-              {formatAge(liveFeed.checkedAt, renderedAt)}). No live figures are fabricated when
-              scheduled storage or upstream APIs are unavailable.
+              {formatAge(liveFeed.checkedAt, renderedAt)}).
             </span>
           </div>
           <button
@@ -643,8 +632,7 @@ export function RadarDashboard({
             <span>
               Last verified refresh:{" "}
               <strong className="mono">{formatUtcTimestamp(liveFeed.checkedAt)}</strong> (
-              {formatAge(liveFeed.checkedAt, renderedAt)}). Scheduled worker cadence delays are
-              shown verbatim via source timestamps.
+              {formatAge(liveFeed.checkedAt, renderedAt)}).
             </span>
           </div>
           <button
@@ -689,7 +677,7 @@ export function RadarDashboard({
       <section className="kpi-grid" aria-label="Feed summary">
         <div className="kpi-card">
           <span className="kpi-label">
-            {viewMode === "replay" ? "Simulated Replay Clock" : "Last Verified Snapshot"}
+            {viewMode === "replay" ? "Replay clock" : "Last snapshot"}
           </span>
           <span className="kpi-value mono">
             {viewMode === "replay"
@@ -706,7 +694,7 @@ export function RadarDashboard({
         <div className="kpi-card">
           <span className="kpi-label">Watched Escrows</span>
           <span className="kpi-value mono">{activeEvents.length}</span>
-          <span className="kpi-sub">Explicit Streamflow watchlist</span>
+          <span className="kpi-sub">Streamflow schedules</span>
         </div>
 
         <div className="kpi-card">
@@ -716,14 +704,24 @@ export function RadarDashboard({
         </div>
 
         <div className="kpi-card">
-          <span className="kpi-label">Verified Tx Receipts</span>
+          <span className="kpi-label">Verified receipts</span>
           <span className="kpi-value mono">{receiptCount}</span>
-          <span className="kpi-sub">Instruction + balance delta matched</span>
+          <span className="kpi-sub">Confirmed on Solana</span>
         </div>
       </section>
 
       {/* Coverage & Source Health Strip (Live Mode) */}
       {viewMode === "live" ? (
+        <details className="health-details">
+          <summary>
+            <span>Source health</span>
+            {run && (
+              <span className="health-chips">
+                <span className={"badge badge-" + healthBadge(run.solana).tone}>Solana · {healthBadge(run.solana).label}</span>
+                <span className={"badge badge-" + healthBadge(run.coingecko).tone}>CoinGecko · {healthBadge(run.coingecko).label}</span>
+              </span>
+            )}
+          </summary>
         <section className="telemetry-strip" aria-label="Coverage and source health">
           <div className="telemetry-item">
             <div className="telemetry-top">
@@ -782,7 +780,7 @@ export function RadarDashboard({
 
           <div className="telemetry-item">
             <div className="telemetry-top">
-              <span className="telemetry-label">Worker Cadence &amp; Dedupe</span>
+              <span className="telemetry-label">Refresh schedule</span>
               <span className="badge badge-emerald">Hourly :17 UTC</span>
             </div>
             <div className="telemetry-val mono">
@@ -791,10 +789,10 @@ export function RadarDashboard({
                 : `${activeUpdates.length} persisted states`}
             </div>
             <span className="telemetry-sub">
-              Upserted by (escrow:cliff, state) on each scheduled run
+              Repeated observations count once
             </span>
           </div>
-        </section>
+        </section></details>
       ) : null}
 
       {/* Replay Step Controls */}
@@ -802,7 +800,7 @@ export function RadarDashboard({
         <section className="replay-panel" aria-label="Replay clock controls">
           <div className="replay-header">
             <div className="replay-title-group">
-              <span className="replay-heading">Deterministic Evidence Replay</span>
+              <span className="replay-heading">NEET unlock replay</span>
               <span className="replay-clock mono">
                 Clock: {formatUtcTimestamp(currentStep.at)}
               </span>
@@ -867,8 +865,10 @@ export function RadarDashboard({
         </section>
       ) : null}
 
-      {/* Evidence Feed */}
+
+      <div className="monitor-columns">
       <section className="feed-list" aria-label="Unlock evidence feed">
+        <h2 className="feed-title">Watched unlocks</h2>
         {activeEvents.length > 0 ? (
           activeEvents.map((event) => (
             <EventCard
@@ -896,10 +896,10 @@ export function RadarDashboard({
       </section>
 
       {/* Persisted Event-State Update Log */}
-      <section className="updates-panel" aria-label="Persisted event-state updates">
+      <section className="updates-panel" aria-label="Unlock activity">
         <div className="updates-head">
           <div className="updates-title-row">
-            <h2 className="updates-title">Persisted Event-State Updates</h2>
+            <h2 className="updates-title">Activity history</h2>
             <span className="badge badge-sky mono">{activeUpdates.length} unique states</span>
             {viewMode === "live" && run ? (
               <span className="badge badge-slate mono">
@@ -907,10 +907,7 @@ export function RadarDashboard({
               </span>
             ) : null}
           </div>
-          <p className="updates-subtitle">
-            Upserted by <span className="mono">(escrow:cliff, state)</span>. Rerunning the worker
-            checks for new receipts without duplicating existing feed entries.
-          </p>
+
         </div>
 
         {activeUpdates.length > 0 ? (
@@ -922,7 +919,7 @@ export function RadarDashboard({
                   <div className="update-meta">
                     <span className="update-time mono">{formatShortUtc(update.at)}</span>
                     <span className="update-symbol">{update.symbol}</span>
-                    <span className={`badge badge-${meta.tone}`}>{meta.label}</span>
+                    <span className={`badge badge-${update.state === "warning" ? "warning" : meta.tone}`}>{meta.label}</span>
                   </div>
                   <p className="update-summary">{update.summary}</p>
                   <div className="update-link-cell">
@@ -949,6 +946,8 @@ export function RadarDashboard({
         )}
       </section>
 
+      </div>
+
       {/* Policy & Verification Footer */}
       <footer className="policy-grid" aria-label="Methodology and alert policy">
         <div className="policy-card">
@@ -972,7 +971,7 @@ export function RadarDashboard({
         </div>
 
         <div className="policy-card">
-          <h3 className="policy-title">Explicit Unknown Boundaries</h3>
+          <h3 className="policy-title">Limits of coverage</h3>
           <p className="policy-copy">
             Missing RPC history, stale snapshots, wallet-wide transfers outside the recipient token
             account, and unverified sales remain explicitly labeled unknown or unavailable — never
@@ -981,21 +980,7 @@ export function RadarDashboard({
         </div>
       </footer>
 
-      <div className="footer-note">
-        <span>
-          Market context:{" "}
-          <a
-            className="cg-attr"
-            href="https://www.coingecko.com/en/api"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Data powered by CoinGecko ↗
-          </a>
-        </span>
-        <span>·</span>
-        <span>On-chain receipts verified from Solana mainnet finalized JSON-RPC</span>
-      </div>
+      <footer className="footer-note"><CoinGeckoBadge /></footer>
     </main>
   );
 }

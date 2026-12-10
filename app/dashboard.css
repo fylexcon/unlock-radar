@@ -1,0 +1,130 @@
+.radar-board {
+  width: min(1180px, calc(100% - 48px));
+  margin: auto;
+  padding-bottom: 48px;
+  color: var(--ink);
+  font: 400 15px/1.55 var(--sans), sans-serif;
+  overflow-wrap: anywhere;
+  --positive: light-dark(#156848, #85dfb7);
+  --soft-primary: color-mix(in srgb, var(--primary) 9%, var(--surface));
+}
+.radar-board :is(h1,h2,h3,p) { margin: 0; }
+.radar-board :is(button,summary) { cursor: pointer; font: inherit; }
+.radar-board :focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+.radar-board .board-nav,.radar-board .board-heading,.radar-board .event-head,.radar-board .market-head,.radar-board .replay-header,.radar-board .footer-note {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+}
+.radar-board .board-nav { padding: 20px 0; border-bottom: 1px solid var(--line); }
+.radar-board .board-heading { padding: 46px 0 28px; }
+.radar-board h1 { font: 650 clamp(34px,5vw,60px)/1.05 var(--display), sans-serif; letter-spacing: -.055em; }
+.radar-board .board-heading p { margin-top: 10px; color: var(--muted); }
+.radar-board :is(.mode-toggle,.event-title-row,.event-links,.market-head-meta,.updates-title-row,.replay-nav,.update-meta,.telemetry-top,.stage-top,.stage-row,.receipt-btn,.banner-text) { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.radar-board .mode-toggle { padding:4px; background:var(--tile); border-radius:24px; gap:2px; }
+.radar-board :is(.mode-btn,.ctrl-btn,.inline-action) { appearance:none; border:0; border-radius:20px; padding:9px 15px; font-weight:600; color:var(--muted); background:transparent; }
+.radar-board .mode-btn.active { background:var(--surface); color:var(--primary); box-shadow:0 2px 6px #101d3514; }
+.radar-board .banner { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; border-radius:16px; background:var(--tile); padding:14px 18px; margin-bottom:12px; font-size:13px; }
+.radar-board .inline-action,.radar-board a.solscan-link,.radar-board .cg-attr { color:var(--primary); }
+.radar-board .badge { display:inline-flex; align-items:center; gap:5px; border-radius:20px; padding:3px 9px; background:var(--tile); color:var(--muted); font:600 12px/1.5 var(--sans),sans-serif; }
+.radar-board .badge-emerald { color:var(--positive); background:color-mix(in srgb,var(--positive) 11%,var(--surface)); }
+.radar-board .badge-sky { color:var(--primary); background:var(--soft-primary); }
+.radar-board .badge-warning { color:#423100; background:#f5c518; }
+.radar-board .kpi-grid,.radar-board .market-grid,.radar-board .telemetry-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.radar-board .kpi-grid { margin:20px 0 14px; }
+.radar-board :is(.kpi-card,.event-card,.health-details,.updates-panel,.replay-panel,.empty-card) { background:var(--surface); border:1px solid var(--line); border-radius:20px; }
+.radar-board :is(.kpi-card,.metric-cell,.telemetry-item,.stage-box,.replay-title-group,.empty-card) { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.radar-board .kpi-card { padding:22px; }
+.radar-board .kpi-card:first-child { background:var(--soft-primary); }
+.radar-board .kpi-value { font:650 clamp(25px,3vw,40px)/1.2 var(--display),sans-serif; letter-spacing:-.045em; }
+.radar-board .kpi-card:first-child .kpi-value { font-size:clamp(20px,2.1vw,28px); color:var(--primary); }
+.radar-board :is(.kpi-label,.metric-name,.telemetry-label,.stage-num,.market-label,.replay-heading) { font-weight:650; }
+.radar-board :is(.kpi-sub,.metric-note,.telemetry-sub,.stage-key,.banner-meta,.event-links,.event-cliff-time,.stage-empty,.step-pill-desc,.update-time,.update-no-tx,.updates-subtitle,.policy-copy,.footer-note) { color:var(--muted); font-size:13px; }
+.radar-board :is(.health-details,.replay-panel,.updates-panel,.empty-card) { padding:18px 22px; }
+.radar-board summary { color:var(--ink); font-weight:600; }
+.radar-board .telemetry-strip,.radar-board .stages-grid { margin-top:16px; }
+.radar-board .board-section-title { margin:32px 0 14px; }
+.radar-board :is(.board-section-title,.event-symbol,.updates-title) { font:650 26px/1.2 var(--display),sans-serif; letter-spacing:-.035em; }
+.radar-board .feed-list { display:grid; gap:18px; }
+.radar-board .event-card { padding:clamp(16px,2.4vw,30px); }
+.radar-board .event-amount { font-size:20px; font-weight:650; }
+.radar-board .event-links { margin-top:7px; }
+.radar-board .market-strip,.radar-board .market-missing { margin:20px 0; background:var(--tile); padding:16px; border-radius:14px; }
+.radar-board .market-grid { margin-top:14px; }
+.radar-board .metric-cell,.radar-board .stage-box { padding:14px; background:var(--surface); border-radius:12px; }
+.radar-board .metric-name,.radar-board .stage-row,.radar-board .telemetry-val { font-size:13px; }
+.radar-board .metric-val,.radar-board .stage-main { font-weight:650; font-size:20px; }
+.radar-board .warning-reason { padding-top:12px; font-size:14px; }
+.radar-board .metric-cell-alert { border-left:3px solid #f5c518; }
+.radar-board .stages-grid,.radar-board .policy-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.radar-board .stage-box { border:1px solid var(--line); }
+.radar-board :is(.stage-top,.stage-row,.receipt-btn,.step-pill-top) { justify-content:space-between; }
+.radar-board .stage-row { padding:5px 0; }
+.radar-board .receipt-btn { text-decoration:none; margin-top:auto; padding-top:10px; font-size:13px; color:var(--primary); }
+.radar-board .replay-panel,.radar-board .updates-panel { margin-top:20px; }
+.radar-board .ctrl-btn { background:var(--tile); }
+.radar-board .ctrl-btn-primary { background:var(--primary); color:var(--surface); }
+.radar-board button:disabled { opacity:.5; cursor:default; }
+.radar-board .replay-steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:8px; margin-top:15px; }
+.radar-board .step-pill { padding:12px; text-align:left; background:var(--tile); color:var(--ink); border:1px solid transparent; border-radius:12px; }
+.radar-board .step-pill.current { border-color:var(--primary); background:var(--soft-primary); }
+.radar-board .step-pill-top { font-weight:650; }
+.radar-board .step-pill-time,.radar-board .replay-clock { font-size:13px; }
+.radar-board .updates-head { padding-bottom:15px; }
+.radar-board .update-row { display:grid; grid-template-columns:minmax(200px,1fr) 1.5fr auto; align-items:center; gap:15px; padding:14px 0; border-top:1px solid var(--line); font-size:14px; }
+.radar-board .policy-grid { margin:28px 0; }
+.radar-board .policy-title { font-size:15px; }
+.radar-board .footer-note { border-top:1px solid var(--line); padding-top:18px; }
+.radar-board .mono { font-variant-numeric:tabular-nums; }
+.radar-board .solscan-link { font-family:var(--mono),monospace; }
+@media(max-width:850px) {
+  .radar-board :is(.kpi-grid,.market-grid,.telemetry-strip) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .radar-board .stages-grid { grid-template-columns:1fr; }
+}
+@media(max-width:600px) {
+  .radar-board { width:calc(100% - 28px); }
+  .radar-board .board-heading { padding:28px 0 20px; }
+  .radar-board .kpi-card { padding:15px; }
+  .radar-board :is(.market-grid,.telemetry-strip,.policy-grid,.update-row) { grid-template-columns:1fr; }
+  .radar-board .metric-cell { display:grid; grid-template-columns:1fr auto; }
+  .radar-board .metric-note { grid-column:1/-1; }
+  .radar-board .replay-steps { grid-template-columns:1fr; }
+}
+.radar-board .board-heading { padding: 38px 0 12px; }
+.radar-board .mode-btn.active { background: var(--primary); color: white; }
+.radar-board .badge-amber { background: #fff0cf; color: #704400; }
+.radar-board .kpi-grid { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.radar-board .kpi-card, .radar-board .kpi-card:first-child { border: 0; border-radius: 0; background: var(--surface); }
+.radar-board .kpi-card + .kpi-card { border-left: 1px solid var(--line); }
+.radar-board .monitor-columns { display: grid; grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr); gap: 22px; align-items: start; margin-top: 25px; }
+.radar-board .updates-panel { margin-top: 0; }
+.radar-board .feed-title { font: 670 27px/1.2 var(--display); letter-spacing: -.035em; }
+.radar-board .event-card-warning { border-top: 4px solid #eea12d; }
+.radar-board .metric-cell { border: 1px solid var(--line); }
+.radar-board .metric-cell-alert { border-color: #eab867; background: #fffaf0; }
+.radar-board .badge-warning { background: #ffda8b; color: #623a02; }
+.radar-board .stages-grid, .radar-board .market-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.radar-board .stage-box:last-child { grid-column: 1 / -1; }
+.radar-board .update-row { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; position: relative; padding-left: 19px; border: 0; }
+.radar-board .update-row:not(:last-child)::after { content: ""; position: absolute; left: 4px; top: 24px; bottom: -17px; width: 1px; background: var(--line); }
+.radar-board .update-row::before { content: ""; position: absolute; top: 20px; left: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--primary); }
+.radar-board .update-meta { column-gap: 6px; row-gap: 3px; }
+.radar-board .update-summary { color: var(--muted); }
+.radar-board .solscan-link:hover, .radar-board .receipt-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.radar-board .telemetry-top { margin-bottom: 3px; }
+@media (max-width: 850px) {
+  .radar-board .monitor-columns { grid-template-columns: 1fr; }
+  .radar-board .kpi-card:nth-child(3) { border-left: 0; }
+  .radar-board .kpi-card:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 600px) {
+  .radar-board .board-heading { padding-top: 23px; }
+  .radar-board .stages-grid, .radar-board .market-grid { grid-template-columns: 1fr; }
+  .radar-board .kpi-grid { margin-top: 10px; }
+}
+
+.radar-board .mode-btn, .radar-board .step-pill-top { display: inline-flex; align-items: center; gap: 8px; }
+.radar-board .step-pill-top { display: flex; }
+.radar-board .mode-btn.active .dot { background: white; }
+.radar-board .health-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 8px; }
+.radar-board .health-details[open] .health-chips { display: none; }
+.radar-board .receipt-btn { padding: 9px 11px; margin-top: 9px; border-radius: 8px; background: #edf0ff; }
+.radar-board .receipt-btn-emerald { background: #e6f3ed; color: #146444; }

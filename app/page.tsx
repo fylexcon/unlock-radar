@@ -1,25 +1,144 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getLive, getReplay } from "../lib/feed";
-import { RadarDashboard } from "./radar-dashboard";
+import { isActiveWarning } from "../lib/state";
+import { STREAMFLOW } from "../lib/watchlist";
+import { Brand, CoinGeckoBadge } from "./brand";
+import { formatShortUtc, formatRatio, formatTokenAmount, formatUsd, formatPercentShare, solscanTxUrl } from "./format";
 
 export const dynamic = "force-dynamic";
 
-type PageProps = {
-  searchParams: Promise<{ mode?: string }>;
-};
+const steps = [
+  ["Watch the schedule", "An hourly worker follows a fixed watchlist of Streamflow escrows on Solana."],
+  ["Verify on-chain", "Each cliff is checked against finalized Solana accounts. Receipts are matched to token balance changes."],
+  ["Flag large unlocks", "CoinGecko DEX reserves and 24-hour volume put the size of each upcoming release in context."],
+];
 
-export default async function HomePage({ searchParams }: PageProps) {
-  const params = await searchParams;
-  const [liveFeed, replayFeed] = await Promise.all([getLive(), getReplay()]);
-  const requested = params?.mode === "replay" ? "replay" : params?.mode === "live" ? "live" : null;
-  const initialMode = requested ?? (liveFeed.events.length > 0 ? "live" : "replay");
-  const renderedAt = new Date().toISOString();
+const questions = [
+  ["What is a token unlock?", "A token unlock makes previously locked tokens available to claim. A cliff is a scheduled release at a specific time."],
+  ["What triggers a market warning?", "An upcoming verified unlock qualifies when its estimated value is at least $1,000 and reaches at least 50% of aggregate DEX reserves or one times reported 24-hour volume. These ratios describe the scale of a release."],
+  ["What can a receipt prove?", "Unlock Radar can verify a withdrawal and the first provable same-mint debit from the recipient token account. A relock requires a matching Streamflow escrow deposit. Incomplete transaction history leaves the outcome unknown."],
+  ["How often is the feed checked?", "The worker is scheduled hourly at :17 UTC. The feed shows the last available check and labels cached snapshots."],
+];
+
+export default async function HomePage({ searchParams }: {
+  searchParams: Promise<{ mode?: string }>;
+}) {
+  const { mode } = await searchParams;
+  if (mode === "live" || mode === "replay") redirect("/app?mode=" + mode);
+
+  const [feed, replay] = await Promise.all([getLive(), getReplay()]);
+  const now = new Date().toISOString();
+  const isLive = feed.mode === "live";
+  const warnings = isLive ? feed.events.filter((event) => isActiveWarning(event, now)) : [];
+  const event = warnings[0];
+  const market = event?.market;
+  const proof = replay.events[0];
+  const share = proof?.withdrawal && proof?.movement
+    ? formatPercentShare(proof.movement.amount, proof.withdrawal.amount)
+    : null;
 
   return (
-    <RadarDashboard
-      liveFeed={liveFeed}
-      replayFeed={replayFeed}
-      initialMode={initialMode}
-      renderedAt={renderedAt}
-    />
+    <div className="landing">
+      <header className="site-nav wrap">
+        <Brand />
+        <nav aria-label="Main navigation">
+          <a href="#how">How it works</a><a href="#data">Data</a><a href="#faq">FAQ</a>
+        </nav>
+        <Link className="button button-small" href="/app?mode=live">Open radar <span aria-hidden="true">↗</span></Link>
+      </header>
+      <main>
+        <section className="landing-hero wrap">
+          <div className="hero-copy">
+            <p className="eyebrow"><span className="dot dot-sky" /> Solana unlock monitor</p>
+            <h1>See the <em>unlock</em> coming.</h1>
+            <p className="hero-description">Get early warnings on large Solana token unlocks, with market context and receipts you can verify on-chain.</p>
+            <div className="hero-actions">
+              <Link className="button button-dark" href="/app?mode=live">Open live radar <span aria-hidden="true">→</span></Link>
+              <Link className="text-link" href="/app?mode=replay">Replay an unlock <span aria-hidden="true">↗</span></Link>
+            </div>
+            <CoinGeckoBadge />
+          </div>
+          <div className="hero-visual">
+            <div className="radar-disc" aria-hidden="true"><span /><span /><span /><i /><b /></div>
+            <article className="hero-signal">
+              <div className="signal-top">
+                <span className={event ? "signal-warning" : "signal-neutral"}>{event ? "⚠ Market warning" : isLive ? "Monitoring" : "Cached snapshot"}</span>
+                <span className="signal-live"><span className={"dot " + (isLive ? "dot-emerald" : "dot-amber")} />{isLive ? "Live feed" : "Latest available"}</span>
+              </div>
+              {event && market ? (
+                <>
+                  <h2>{event.symbol}</h2>
+                  <p>{formatTokenAmount(event.amount)} tokens · {formatShortUtc(event.scheduledAt)}</p>
+                  <dl className="signal-metrics">
+                    <div><dt>Est. unlock value</dt><dd>{formatUsd(market.estimatedUsd)}</dd></div>
+                    <div><dt>Relative to 24h volume</dt><dd>{market.volumeUsd === null ? "Unavailable" : formatRatio(market.estimatedUsd, market.volumeUsd) ?? "Undefined"}</dd></div>
+                  </dl>
+                </>
+              ) : (
+                <>
+                  <h2>{isLive ? "No active warnings" : "Awaiting a fresh check"}</h2>
+                  <p>{isLive ? "The worker continues to check watched escrows." : "Review the last available snapshot in the monitor."}</p>
+                </>
+              )}
+              <Link className="text-link" href="/app?mode=live">View feed <span aria-hidden="true">↗</span></Link>
+            </article>
+          </div>
+        </section>
+        <div className="stats-band">
+          <dl className="landing-stats wrap">
+            <div><dt>Watched escrows</dt><dd>{feed.run?.watchlistTotal ?? feed.events.length}</dd></div>
+            <div><dt>Active warnings</dt><dd>{isLive ? warnings.length : "Unavailable"}</dd></div>
+            <div><dt>Last check{isLive ? "" : " · Cached"}</dt><dd><time dateTime={feed.checkedAt}>{formatShortUtc(feed.checkedAt)}</time></dd></div>
+          </dl>
+        </div>
+        <section className="landing-section wrap" id="how">
+          <h2>From schedule to signal.</h2>
+          <ol className="process-grid">
+            {steps.map(([title, description], index) => (
+              <li key={title}><span className="process-index">{index + 1}</span><h3>{title}</h3><p>{description}</p></li>
+            ))}
+          </ol>
+        </section>
+        <section className="proof-band wrap" id="proof">
+          <div>
+            <p className="eyebrow">On-chain proof</p>
+            <h2>Every confirmed move comes with a receipt.</h2>
+            <p>In the recorded NEET unlock, the recipient withdrew tokens and later funded a new Streamflow escrow.</p>
+          </div>
+          <div className="proof-receipts">
+            {proof?.withdrawal && <a href={solscanTxUrl(proof.withdrawal.signature)}>
+              <span><strong>Withdrawal confirmed</strong><small>{formatTokenAmount(proof.withdrawal.amount)} {proof.symbol}</small></span><span>Solscan ↗</span>
+            </a>}
+            {proof?.movement && <a href={solscanTxUrl(proof.movement.signature)}>
+              <span><strong>Relock confirmed</strong><small>{formatTokenAmount(proof.movement.amount)} {proof.symbol}{share ? " · Equivalent to " + share + " of the claim amount" : ""}</small></span><span>Solscan ↗</span>
+            </a>}
+          </div>
+        </section>
+        <section className="landing-section demo-grid wrap">
+          <div>
+            <h2>Follow an unlock, step by step.</h2>
+            <p>Replay NEET from the scheduled cliff through the verified withdrawal and relock.</p>
+            <Link className="text-link" href="/app?mode=replay">Open interactive replay <span aria-hidden="true">→</span></Link>
+          </div>
+          <div className="demo-placeholder">
+            <div className="radar-disc" aria-hidden="true"><span /><span /><span /></div>
+            <div><span className="demo-play" aria-hidden="true">▶</span><strong>Demo video</strong><small>Coming soon</small></div>
+          </div>
+        </section>
+        <section className="landing-section data-section wrap" id="data">
+          <h2>Data sources</h2>
+          <div className="data-grid">
+            <article><h3>Market context</h3><p>CoinGecko Pro provides Solana token prices, aggregate DEX reserves, and reported 24-hour volume.</p><code>GET /api/v3/onchain/networks/solana/tokens/multi/{"{addresses}"}</code><CoinGeckoBadge /></article>
+            <article><h3>Chain verification</h3><p>Helius Solana mainnet JSON-RPC reads finalized Streamflow escrow accounts and SPL token transfers.</p><p className="rpc-methods"><code>getAccountInfo</code> <code>getTokenSupply</code> <code>getSignaturesForAddress</code> <code>getTransaction</code></p><a className="text-link" href={"https://solscan.io/account/" + STREAMFLOW}>Streamflow program ↗</a></article>
+          </div>
+        </section>
+        <section className="landing-section faq-section wrap" id="faq">
+          <h2>FAQs</h2>
+          <div>{questions.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div>
+        </section>
+      </main>
+      <footer className="site-footer wrap"><Brand /><CoinGeckoBadge /><Link className="text-link" href="/app?mode=live">Open radar ↗</Link></footer>
+    </div>
   );
 }

@@ -11,12 +11,9 @@ Built from scratch during the Long Tail hackathon (from 1 Dec 2026).
 
 ## Screenshots
 
-![Unlock Radar live feed showing coverage, source health, doge-head-coin warning, and persisted state updates](docs/screenshots/live-desktop.png)
+![Unlock Radar landing page with an active market warning](docs/screenshots/redesign/landing-1440.png)
 
-![Unlock Radar recorded NEET replay at step 3 showing confirmed withdrawal and new Streamflow escrow deposit](docs/screenshots/replay-relock.png)
-
-![Unlock Radar live mobile layout at 375px width](docs/screenshots/live-mobile.png)
-
+[Mobile landing](docs/screenshots/redesign/landing-375.png) · [Desktop live monitor](docs/screenshots/redesign/live-1440.png) · [Mobile live monitor](docs/screenshots/redesign/live-375.png) · [Desktop replay](docs/screenshots/redesign/replay-1440.png) · [Mobile replay](docs/screenshots/redesign/replay-375.png)
 ## Run locally
 
 Use Node.js 24 and npm. From a fresh clone, run:
@@ -28,7 +25,7 @@ npm run build
 npm start
 ```
 
-Open [localhost:3000](http://localhost:3000). **Recorded Replay** (`/?mode=replay`) and the **Live** cached fallback run end to end without any credentials or upstream network calls. For development, use `npm run dev` in place of `npm run build` and `npm start`.
+Open [localhost:3000](http://localhost:3000). **Recorded Replay** (`/app?mode=replay`) and the **Live** (`/app?mode=live`) cached fallback run end to end without any credentials or upstream network calls. For development, use `npm run dev` in place of `npm run build` and `npm start`.
 
 To run the live collector yourself, copy [.env.example](.env.example) to `.env`, set server-side `SOLANA_RPC_URL` and `COINGECKO_API_KEY`, and run:
 
