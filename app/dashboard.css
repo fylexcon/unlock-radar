@@ -128,3 +128,6 @@
 .radar-board .health-details[open] .health-chips { display: none; }
 .radar-board .receipt-btn { padding: 9px 11px; margin-top: 9px; border-radius: 8px; background: #edf0ff; }
 .radar-board .receipt-btn-emerald { background: #e6f3ed; color: #146444; }
+.radar-board .board-links { display: flex; gap: 22px; font-weight: 550; color: var(--muted); }
+.radar-board .board-links a:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 700px) { .radar-board .board-links { gap: 14px; font-size: 14px; } }

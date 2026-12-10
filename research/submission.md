@@ -48,6 +48,6 @@ Recording fallback: if Vercel or network access stalls while recording, run `npm
 
 - [x] Verify the deployed app (`/`, `/?mode=live`, `/?mode=replay`, 404, `375px` mobile, and live token-authenticated feed refresh) on `https://longtail-agents.vercel.app/` and add the live URL + screenshots to `README.md` and `research/submission.md`.
 - [ ] Record the demo video (`<= 3 min`), upload public/unlisted to YouTube, Loom, or X, and add the link to `README.md` and `research/submission.md`.
-- [ ] Before flipping repository visibility public (target freeze `13 Dec 20:00 TR`): regenerate `package-lock.json` against `registry.npmjs.org`, re-run the full git-history secret scan, confirm with Selim/HEAD to flip `fylexcon/longtail-agents` public, and delete `RADAR_FEED_AUTH_TOKEN` from Vercel.
+- [ ] Before flipping repository visibility public (target freeze `13 Dec 20:00 TR`): regenerate `package-lock.json` against `registry.npmjs.org`, re-run the full git-history secret scan, confirm with Selim/HEAD to flip `fylexcon/unlock-radar` public, and delete `RADAR_FEED_AUTH_TOKEN` from Vercel.
 - [ ] Run a fresh-clone end-to-end verification (`git clone` -> `npm ci` -> `npm test` -> `npm run build` -> `npm start`) following `README.md` (`15 Dec 18:00 TR`).
 - [ ] Submit the Superteam Earn entry (`15 Dec 22:00 TR` target).

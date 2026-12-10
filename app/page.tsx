@@ -3,7 +3,11 @@ import { redirect } from "next/navigation";
 import { getLive, getReplay } from "../lib/feed";
 import { isActiveWarning } from "../lib/state";
 import { STREAMFLOW } from "../lib/watchlist";
-import { Brand, CoinGeckoBadge } from "./brand";
+import { CoinGeckoBadge } from "./brand";
+import { FeedbackForm } from "./feedback-form";
+import { SubscribeForm } from "./subscribe-form";
+import { SiteFooter, SiteNav } from "./site";
+import { feedbackEnabled, subscribeEnabled } from "../lib/feedback";
 import { formatShortUtc, formatRatio, formatTokenAmount, formatUsd, formatPercentShare, solscanTxUrl } from "./format";
 
 export const dynamic = "force-dynamic";
@@ -15,11 +19,17 @@ const steps = [
 ];
 
 const questions = [
+  ["What does Unlock Radar do?", "It watches a fixed list of Streamflow vesting escrows on Solana. Before a cliff, it compares the size of the release with DEX liquidity and trading volume. After a cliff, it looks for the withdrawal and the first outgoing move of those tokens, and links each step to the transaction on Solscan."],
   ["What is a token unlock?", "A token unlock makes previously locked tokens available to claim. A cliff is a scheduled release at a specific time."],
-  ["What triggers a market warning?", "An upcoming verified unlock qualifies when its estimated value is at least $1,000 and reaches at least 50% of aggregate DEX reserves or one times reported 24-hour volume. These ratios describe the scale of a release."],
-  ["What can a receipt prove?", "Unlock Radar can verify a withdrawal and the first provable same-mint debit from the recipient token account. A relock requires a matching Streamflow escrow deposit. Incomplete transaction history leaves the outcome unknown."],
-  ["How often is the feed checked?", "The worker is scheduled hourly at :17 UTC. The feed shows the last available check and labels cached snapshots."],
+  ["What triggers a market warning?", "An upcoming verified unlock qualifies when its estimated value is at least $1,000 and reaches at least 50% of aggregate DEX reserves or one times reported 24-hour volume. These ratios describe the scale of a release, not a price forecast."],
+  ["Where does the data come from?", "Schedules, withdrawals and transfers come from finalized Solana mainnet data read over Helius JSON-RPC. Token price, aggregate DEX reserves and 24-hour volume come from the CoinGecko Pro on-chain API."],
+  ["How often is the feed checked?", "A GitHub Actions worker is scheduled hourly at :17 UTC. GitHub can delay or skip scheduled runs, so the radar always shows the time of the last successful check and labels a snapshot older than three hours as cached."],
+  ["What can a receipt prove?", "A receipt proves a withdrawal and the first same-mint debit from the recipient token account. A relock needs a matching Streamflow escrow deposit. If transaction history is incomplete, the outcome stays unknown."],
+  ["What are the limits?", "Coverage is a small, fixed Streamflow watchlist, not every Solana token. Jupiter Lock and other vesting programs are not tracked yet. Sales through a different wallet or token account are not detected. Missing market data is shown as unavailable, never filled in."],
+  ["Is this financial advice?", "No. Unlock Radar shows public data and simple ratios. It does not predict prices or recommend trades. Verify every receipt on Solscan before acting."],
+  ["Does it need my wallet?", "No. There is no wallet connection, no sign-in and no tracking. Email is optional: the alert signup keeps only your address with our email provider, and feedback includes an email only if you add one."],
 ];
+
 
 export default async function HomePage({ searchParams }: {
   searchParams: Promise<{ mode?: string }>;
@@ -40,13 +50,7 @@ export default async function HomePage({ searchParams }: {
 
   return (
     <div className="landing">
-      <header className="site-nav wrap">
-        <Brand />
-        <nav aria-label="Main navigation">
-          <a href="#how">How it works</a><a href="#data">Data</a><a href="#faq">FAQ</a>
-        </nav>
-        <Link className="button button-small" href="/app?mode=live">Open radar <span aria-hidden="true">↗</span></Link>
-      </header>
+      <SiteNav />
       <main>
         <section className="landing-hero wrap">
           <div className="hero-copy">
@@ -137,8 +141,22 @@ export default async function HomePage({ searchParams }: {
           <h2>FAQs</h2>
           <div>{questions.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div>
         </section>
+        <section className="landing-section feedback-section wrap" id="alerts">
+          <div>
+            <h2>Get unlock alerts.</h2>
+            <p>Get an email when the radar flags a large upcoming unlock, plus occasional product updates. No spam, and every email has an unsubscribe link.</p>
+          </div>
+          <SubscribeForm enabled={subscribeEnabled()} />
+        </section>
+        <section className="landing-section feedback-section wrap" id="feedback">
+          <div>
+            <h2>Didn&apos;t find your answer?</h2>
+            <p>Tell us what is missing or which unlock we should watch next. Read the <Link className="text-link" href="/methodology">methodology</Link> for the full rules.</p>
+          </div>
+          <FeedbackForm enabled={feedbackEnabled()} page="/" />
+        </section>
       </main>
-      <footer className="site-footer wrap"><Brand /><CoinGeckoBadge /><Link className="text-link" href="/app?mode=live">Open radar ↗</Link></footer>
+      <SiteFooter />
     </div>
   );
 }

@@ -1,0 +1,70 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { STREAMFLOW } from "../../lib/watchlist";
+import { CoinGeckoBadge } from "../brand";
+import { SiteFooter, SiteNav } from "../site";
+
+export const metadata: Metadata = {
+  title: "Methodology | Unlock Radar",
+  description: "How Unlock Radar reads Streamflow schedules, sizes unlocks against CoinGecko market data, and verifies receipts.",
+};
+
+export default function MethodologyPage() {
+  return (
+    <div className="landing">
+      <SiteNav />
+      <main className="doc-page wrap">
+        <p className="eyebrow">Methodology</p>
+        <h1>How the radar decides.</h1>
+        <p className="doc-lead">Every label on the radar comes from one of three checks. Each check has a fixed rule. When the data is missing, the label says so.</p>
+
+        <section aria-labelledby="m-schedule">
+          <h2 id="m-schedule">1. Schedule</h2>
+          <p>The worker reads each watched Streamflow escrow from finalized Solana mainnet state with <code>getAccountInfo</code> and decodes it with the official Streamflow SDK. It checks the account owner, the mint, the cliff time and the cliff amount. A canceled escrow is published as <strong>canceled</strong>, and its warnings are switched off. If the account cannot be read, the schedule is marked <strong>unavailable</strong>, never assumed.</p>
+          <p>Program: <a className="text-link" href={"https://solscan.io/account/" + STREAMFLOW} rel="noopener">Streamflow {STREAMFLOW.slice(0, 6)}…{STREAMFLOW.slice(-4)} ↗</a></p>
+        </section>
+
+        <section aria-labelledby="m-market">
+          <h2 id="m-market">2. Market warning</h2>
+          <p>For an upcoming cliff, the worker requests the token&apos;s price, aggregate DEX reserves and reported 24-hour volume from CoinGecko. The estimated unlock value is the cliff amount times the price.</p>
+          <div className="rule-card">
+            <p><strong>A warning fires</strong> when the estimated value is at least <code>$1,000</code> and at least one leg triggers:</p>
+            <ul>
+              <li>Reserve leg: value ≥ <code>50%</code> of aggregate DEX reserves.</li>
+              <li>Volume leg: value ≥ <code>1×</code> reported 24-hour volume.</li>
+            </ul>
+            <p>Each leg is checked on its own. A missing or zero figure makes that leg <strong>indeterminate</strong>, not clear. An active warning also needs a verified schedule and market data younger than three hours.</p>
+          </div>
+          <p>These ratios show how big a release is compared with the market. They do not predict the price.</p>
+          <CoinGeckoBadge />
+        </section>
+
+        <section aria-labelledby="m-receipts">
+          <h2 id="m-receipts">3. Receipts</h2>
+          <p>After the cliff, the worker scans the escrow history with <code>getSignaturesForAddress</code> and <code>getTransaction</code>.</p>
+          <ul>
+            <li><strong>Withdrawal:</strong> a successful transaction where parsed SPL instructions and exact pre/post token balances agree that the recipient received the mint.</li>
+            <li><strong>Next movement:</strong> the first later transaction that lowers the balance of the same recipient token account.</li>
+            <li><strong>Relock:</strong> that movement lands in a new Streamflow escrow created in the same transaction.</li>
+            <li><strong>Transfer:</strong> any other verified same-mint debit. Unlock Radar does not label it as a sale.</li>
+          </ul>
+          <p>If a history page is full or a transaction cannot be fetched, the outcome is <strong>history incomplete</strong>. That is never shown as &ldquo;no movement&rdquo;.</p>
+        </section>
+
+        <section aria-labelledby="m-limits">
+          <h2 id="m-limits">Limits</h2>
+          <ul>
+            <li>Coverage is a fixed Streamflow watchlist, not all of Solana. Jupiter Lock is not tracked yet.</li>
+            <li>Moves from other wallets or token accounts owned by the same person are not followed.</li>
+            <li>The worker runs hourly on GitHub Actions, which can delay scheduled runs. The radar always shows the time of the last check.</li>
+            <li>Market figures come from one CoinGecko snapshot per run and can lag fast markets.</li>
+          </ul>
+          <p className="doc-note"><strong>Not financial advice.</strong> Verify every receipt on Solscan.</p>
+        </section>
+
+        <p><Link className="button button-small" href="/app?mode=live">Open the live radar →</Link></p>
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}

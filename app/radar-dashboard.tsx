@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { Brand, CoinGeckoBadge } from "./brand";
 
 import "./dashboard.css";
@@ -570,7 +572,12 @@ export function RadarDashboard({
     <main className="radar-board">
       <nav className="board-nav" aria-label="Site navigation">
         <Brand />
-
+        <div className="board-links">
+          <Link href="/methodology">Methodology</Link>
+          <Link href="/status">Status</Link>
+          <Link href="/#faq">FAQ</Link>
+          <a href="#feedback">Feedback</a>
+        </div>
       </nav>
       <header className="board-heading">
         <div>

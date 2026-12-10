@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { resolveFeedRequest, storedFeed } from "../lib/store";
 import type { Feed } from "../lib/types";
 
-const RAW_FEED_URL = "https://raw.githubusercontent.com/fylexcon/longtail-agents/radar-feed/feed.json";
+const RAW_FEED_URL = "https://raw.githubusercontent.com/fylexcon/unlock-radar/radar-feed/feed.json";
 const CONTENTS_API_URL =
-  "https://api.github.com/repos/fylexcon/longtail-agents/contents/feed.json?ref=radar-feed";
+  "https://api.github.com/repos/fylexcon/unlock-radar/contents/feed.json?ref=radar-feed";
 
 async function withFeedEnv(
   env: {
@@ -77,7 +77,7 @@ test("resolveFeedRequest rejects non-HTTPS URLs", () => {
   assert.throws(
     () =>
       resolveFeedRequest(
-        "http://raw.githubusercontent.com/fylexcon/longtail-agents/radar-feed/feed.json",
+        "http://raw.githubusercontent.com/fylexcon/unlock-radar/radar-feed/feed.json",
         "pat-secret",
       ),
     /https/i,
@@ -94,7 +94,7 @@ test("resolveFeedRequest rejects disallowed hosts", () => {
     /not allowed/i,
   );
   assert.throws(
-    () => resolveFeedRequest("https://github.com/fylexcon/longtail-agents/blob/main/feed.json"),
+    () => resolveFeedRequest("https://github.com/fylexcon/unlock-radar/blob/main/feed.json"),
     /not allowed/i,
   );
 });
@@ -103,28 +103,28 @@ test("resolveFeedRequest rejects embedded credentials and explicit ports", () =>
   assert.throws(
     () =>
       resolveFeedRequest(
-        "https://user:pass@raw.githubusercontent.com/fylexcon/longtail-agents/radar-feed/feed.json",
+        "https://user:pass@raw.githubusercontent.com/fylexcon/unlock-radar/radar-feed/feed.json",
       ),
     /credentials/i,
   );
   assert.throws(
     () =>
       resolveFeedRequest(
-        "https://user@api.github.com/repos/fylexcon/longtail-agents/contents/feed.json",
+        "https://user@api.github.com/repos/fylexcon/unlock-radar/contents/feed.json",
       ),
     /credentials/i,
   );
   assert.throws(
     () =>
       resolveFeedRequest(
-        "https://raw.githubusercontent.com:8443/fylexcon/longtail-agents/radar-feed/feed.json",
+        "https://raw.githubusercontent.com:8443/fylexcon/unlock-radar/radar-feed/feed.json",
       ),
     /port/i,
   );
   assert.throws(
     () =>
       resolveFeedRequest(
-        "https://api.github.com:8443/repos/fylexcon/longtail-agents/contents/feed.json",
+        "https://api.github.com:8443/repos/fylexcon/unlock-radar/contents/feed.json",
       ),
     /port/i,
   );
@@ -158,13 +158,13 @@ test("resolveFeedRequest rejects query strings or hashes on raw.githubuserconten
 
 test("resolveFeedRequest rejects path traversal segments including percent-encoded forms", () => {
   const badUrls = [
-    "https://raw.githubusercontent.com/fylexcon/longtail-agents/radar-feed/../secret.json",
-    "https://raw.githubusercontent.com/fylexcon/longtail-agents/radar-feed/./feed.json",
-    "https://raw.githubusercontent.com/fylexcon/longtail-agents/radar-feed/%2e%2e/secret.json",
-    "https://raw.githubusercontent.com/fylexcon/longtail-agents/radar-feed/%2e/feed.json",
-    "https://raw.githubusercontent.com/fylexcon/longtail-agents/radar-feed/%2E%2E/secret.json",
-    "https://api.github.com/repos/fylexcon/longtail-agents/contents/../../issues",
-    "https://api.github.com/repos/fylexcon/longtail-agents/contents/%2e%2e/issues",
+    "https://raw.githubusercontent.com/fylexcon/unlock-radar/radar-feed/../secret.json",
+    "https://raw.githubusercontent.com/fylexcon/unlock-radar/radar-feed/./feed.json",
+    "https://raw.githubusercontent.com/fylexcon/unlock-radar/radar-feed/%2e%2e/secret.json",
+    "https://raw.githubusercontent.com/fylexcon/unlock-radar/radar-feed/%2e/feed.json",
+    "https://raw.githubusercontent.com/fylexcon/unlock-radar/radar-feed/%2E%2E/secret.json",
+    "https://api.github.com/repos/fylexcon/unlock-radar/contents/../../issues",
+    "https://api.github.com/repos/fylexcon/unlock-radar/contents/%2e%2e/issues",
   ];
 
   for (const url of badUrls) {
