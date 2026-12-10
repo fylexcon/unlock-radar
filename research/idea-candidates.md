@@ -178,4 +178,16 @@ Limits: one 200-token sample; "USD value" uses the CoinGecko price, which overst
 **Pick: S1 Unlock Radar** (S3 folded in as the post-unlock recipient tracking). **Backup: S2**, but it's weak. If S1 dies in phase 4, I'd rather run another short sprint than build S2.
 
 ## Critic (sprint 2)
-_Pending: codex gpt-6.2-sol, low effort._
+Critic: codex gpt-6.2-sol, low effort, 10 Dec ~10:45 TR, independent thread.
+
+| Idea | Critic: strongest reason it loses |
+|---|---|
+| S1 Unlock Radar | Judges see a sparse unlock calendar with price tags (only 3 material events in 200 tokens / 30 days) |
+| S2 Proposal Impact | The sprint goes into decoding governance instructions and there's no live proposal to demo |
+| S3 Team Wallet Watch | Teams choose which wallets to disclose; a signature proves control, not completeness |
+
+**Agreed:** pick S1, on condition of one replay. **Hidden risk:** treating "scheduled to unlock" as "withdrawn", and "recipient transferred" as "sold".
+**Adopted as phase 4 kill test:** take one past material Streamflow cliff and trace the scheduled amount, the actual withdrawal and the first later token movement through confirmed transactions on the free RPC. Outcomes are explicit: unclaimed / transferred / verified swap, each with transaction links. If the trace fails, drop the "sold" claim and ship withdrawal monitoring only.
+**Adopted (CoinGecko central):** CoinGecko pool data decides which alerts fire. Each unlock is ranked by estimated USD vs DEX liquidity and 24h volume, with the pool inputs and timestamps shown, labelled as market-risk indicators. The demo shows two unlocks of similar size getting different alert levels because their markets differ.
+**Demo moment (adopted):** the scheduled agent posts a live warning for the doge-head-coin 25 Dec cliff (one recipient, ~$601k vs $418k liquidity, $113 24h volume, refreshed on demo day). Then it replays a clearly labelled historical event through the same monitor and opens the confirmed withdrawal transaction.
+**Where I differ:** the density concern stands. Phase 4 must widen the sample (more ranks + Jupiter Lock + unlisted pump.fun tokens via `/onchain`) before calling the event rate acceptable. Gate to fix in phase 4: at least ~5 material unlocks per week across the scanned universe, or the product becomes a weekly digest rather than an alerting agent.
