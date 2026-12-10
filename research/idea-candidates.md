@@ -1,5 +1,7 @@
 # Idea candidates: AI Agents track
 
+> **10 Dec: Claim Check (idea 1) and its Copycat mode are DROPPED** (density test failed, collisions with Sunny and claims-cross-examiner, reach depends on other people's groups). See [claimcheck-report.md](claimcheck-report.md). Sprint 2 is at the end of this file.
+
 Updated 10 Dec 2026 ~09:15 TR. Inputs: [event-and-judging.md](event-and-judging.md), [platform.md](platform.md), [winners.md](winners.md), [whitespace.md](whitespace.md), [data/longtail-github-entrants.tsv](data/longtail-github-entrants.tsv) (399 entrant repos).
 
 > **Correction (10 Dec 09:50 TR):** the "0 entrants" claim for idea 1 was wrong: [`claims-cross-examiner`](https://github.com/whisper-web3/claims-cross-examiner) is in this track, and Sunny guards Telegram groups. Also, public call channels showed 0 safety claims in 475 posts. See [claimcheck-report.md](claimcheck-report.md).
@@ -106,3 +108,74 @@ Critic: codex gpt-6.2-sol, low effort, 10 Dec ~09:30 TR, independent thread, no 
 - `../longtail-analytics/research/idea-candidates.md` (draft): Wrapped from wallet PnL, exit-liquidity ratio, xStock weekend oracle, wash-volume ranking, "Before the headline" (news front-running). No README yet. **No overlap with idea 1.** Ideas 13 and 17 above were dropped because of it.
 - `../longtail-trading/research/idea-candidates.md`: provisional pick "Liquidity Withdrawal Replay" (`liquidity_events` + getTransaction), backup "Venue Fallback". No README yet. **No overlap with idea 1**; idea 14 was dropped because of it. Claim Check must not use `liquidity_events` for "LP pulled" claims, to keep the data apart.
 - Re-check 09:35 TR: Trading's updated file dropped "mint fingerprint" and "Telegram KOL alerts" because this repo covers copycat mints and caller audits. Analytics unchanged. Neither sibling has a research/README.md yet.
+
+---
+
+# Sprint 2 (10 Dec ~10:00-10:40 TR, after Claim Check was dropped)
+
+Rules for this sprint (from Selim via HEAD):
+- Weight the lens heavily: the agent acts on its own, on public or our own data, not on access to other people's groups.
+- Stricter collision checks: search single mechanism words, not phrases.
+- Don't overlap the sibling picks: Analytics "Priced In" (Upbit listing notices vs Solana pool moves) and Trading "Settlement Currency Check" (one sell into two stablecoins).
+
+## Mechanism-word scan of the 399 entrant repos
+Python over `data/longtail-github-entrants.tsv`, name + description. Words with **0 entrants**: `team wallet`, `dev wallet`, `impersonat`, `brand`, `payroll`, `grant`, `vesting`, `unlock`, `oracle`, `escrow`, `insurance`, `proposal`, `realms`, `vote`, `recurring`, `vault`, `deployer`, `basket`, `community`. Busy words: `memo` 24, `launch` 24, `audit` 11, `alert` 6.
+
+## Ideas (new + re-gated survivors)
+| # | Idea | Result | First failed gate / note |
+|---|---|---|---|
+| S1 | **Unlock Radar**: an agent that reads Solana vesting/lock contracts (Streamflow; Jupiter Lock next) straight from the chain for long-tail tokens, sizes each upcoming unlock against **DEX liquidity and volume** from CoinGecko, alerts holders before it happens, then watches the recipient wallet afterwards and records what they did | **KEPT: PICK** | Passes 1-12 (see probe and collisions below) |
+| S2 | **Proposal Impact Reviewer**: watches new Realms / Squads proposals that move or sell long-tail tokens and posts the market impact (size vs pool liquidity, price impact) before the vote closes | KEPT (weak) | 7: activity level not measured (Realms proposals per month with token transfers: not verified); 8: decoding instructions across governance programs is heavy for 1.5 days. Collision: `kirksgithub/realms-bot` (2022, Discord proposal alerts, no market data) |
+| S3 | **Team Wallet Watch**: a team signs to declare its wallets; the agent posts every move with CoinGecko context to the team's own channel | KEPT (weak) | 4: GMGN-style "dev sold" labels, Unlock Pulse's on-chain team-wallet check; 11: only honest teams opt in. **Folded into S1** as the post-unlock tracking |
+| S4 | Creator-fee buyback verifier (pump.fun creator fees -> buybacks) | Dropped | 2: people mainly read it (Analytics); 3: `pumpswap-fee-decoder`, `dao-buyback-dashboard` |
+| S5 | Long-tail price oracle agent writing prices on chain | Dropped | 4: Switchboard on-demand feeds already pull from APIs |
+| S6 | Recurring-order guardian (pause a Jupiter DCA when a token rugs) | Dropped | 3: `Gorustt/long-tail-rebalancer` (DCA + rug circuit breaker); 2: Trading |
+| S7 | Deployer reputation (serial rugger detection) | Dropped | 4: Sunny, GMGN and Soul Scanner show creator history |
+| S8 | Grant/bounty payout at fair value in a project's own token | Dropped | 7: no pain evidence found |
+| 3 (sprint 1) | Promise Ledger | Dropped | 8: many check types; its strongest checkable promise (vesting/locks) is S1 |
+| 5 (sprint 1) | Listing-readiness agent | Dropped | 7, 11 (unchanged) |
+
+## Pain evidence for S1
+- Keyrock's analysis of 16,000+ unlocks: ~90% create negative price pressure; bigger unlocks hit harder (2.4x); **team unlocks are the worst (-25%)**; pressure often starts ~30 days before ([Keyrock](https://keyrock.com/from-locked-to-liquidity-what-16000-token-unlocks-teach-us/), [CryptoSlate](https://cryptoslate.com/90-of-token-unlocks-drive-prices-down-declines-begin-a-month-ahead/)). Proprietary dataset, so not independently verified.
+- Streamflow says its locks make "team commitments verifiable on Solscan and Solana Explorer" ([Streamflow](https://streamflow.finance/blog/token-unlock-report)). Visible on an explorer is not the same as anyone watching: no holder-facing alerts found in Streamflow's own material (search, 10 Dec).
+
+## Probe (real data, via WARP, 10 Dec ~10:10-10:25 TR)
+Commands: `python scripts/unlock_probe.py 2` -> [data/unlock-probe.json](data/unlock-probe.json); `node decode.js` (Streamflow SDK 13.5.0 `decodeStream` + `Contract.unlocked(t)`; source copied to `scripts/unlock_decode.js`) -> [data/unlock-decoded.json](data/unlock-decoded.json).
+
+| Measure | Result |
+|---|---|
+| Sample | 200 CoinGecko `solana-ecosystem` tokens, market-cap ranks 259-1081 (`/coins/markets` pages 2-3 + `/coins/list?include_platform=true`) |
+| Tokens with >= 1 Streamflow contract (`getProgramAccounts`, memcmp mint @177) | **34 / 200** (144 contracts), 0 RPC errors after backoff |
+| Tokens with >= 1% of supply still locked | 5 (unitywallet-token 19.09%, pumpcade 10.01%, doge-head-coin 5.08%, bio-protocol 4.58%, claudia-2 1.00%) |
+| Tokens with a material unlock in the next 30 days | 3 (unitywallet-token 2.18%, doge-head-coin 5.08%, claudia-2 0.85% of supply) |
+| **unitywallet-token** | ~$1.31M unlocks within 30 days (17 contracts, 17 recipients) = **10.0x its total DEX liquidity** ($131k); 24h DEX volume $1,045 |
+| **doge-head-coin** | 5.08% of supply (~$601k) unlocks in **one cliff on 25 Dec 2026** to one recipient = **1.44x DEX liquidity** ($418k); 24h volume $113 |
+| Cost | CoinGecko: 3 calls for the 200-token sample + 1 pools call per flagged token; median latency 0.74 s (via WARP). Public RPC: `getProgramAccounts` works but rate-limits (429) at speed; median 0.78 s with 1.5 s spacing. `publicnode` and `drpc` refuse gPA on free plans. |
+| Not covered by the probe | Jupiter Lock contracts; tokens below rank ~1081 and unlisted pump.fun tokens (`/onchain` pools only) |
+
+Limits: one 200-token sample; "USD value" uses the CoinGecko price, which overstates what can really be sold in thin pools. That gap is the point of comparing with liquidity. Many Streamflow contracts are finished or tiny (e.g. fartcoin 8 contracts, 0 live).
+
+## Collision evidence for S1
+| Where | Search / source | Hits / finding |
+|---|---|---|
+| Long Tail entrants | 399-repo scan: `vesting`, `unlock` | **0** |
+| GitHub | `gh api search/repositories`: "streamflow unlock" 0, "solana token unlock alert" 0, "vesting solana telegram bot" 0, "jupiter lock vesting" 1 (a lock *program*, not a tracker), "token unlock solana" 31 (vesting *programs*), "team wallet tracker token" 8 | Nearest: [`Billibo6/unlockpulse`](https://github.com/Billibo6/unlockpulse) (Oct 2026) |
+| Unlock Pulse (nearest) | Read README + `data.json` (generated 2026-12-10 06:31 UTC) | Calendar + Telegram alerts ~24 h before unlocks >= 2% + on-chain check of team wallets. **But** schedules come from CoinMarketCap and DefiLlama: 209 events / 183 tokens, **none** of the 4 Streamflow tokens above, no "solana"/"streamflow" mentions. Rates by % of circulating supply, not vs DEX liquidity |
+| Commercial | Tokenomist / CryptoRank / DefiLlama unlocks | Cover listed, mostly large tokens from published schedules (not verified per token) |
+| Streamflow / Jupiter Lock UIs | Search of Streamflow material | Show contracts; no holder alerts or liquidity comparison found |
+| Siblings | Analytics "Priced In", Trading "Settlement Currency Check" | No overlap (different data and mechanism) |
+
+**Gap:** an autonomous unlock watcher whose schedule comes **from the chain itself** (so it covers the long tail that unlock calendars miss), sizes each unlock **against DEX liquidity from CoinGecko**, and **closes the loop** by recording what the recipient did after the unlock.
+
+## Top 3
+
+| Idea | Pitch | Mechanism | CoinGecko | Solana | Number we'd show | Biggest risk | Sibling overlap |
+|---|---|---|---|---|---|---|---|
+| **S1 Unlock Radar (PICK)** | "The unlock calendar for tokens no calendar covers." | Daily: scan vesting/lock programs by mint -> decode the schedule -> price each unlock vs DEX liquidity and volume -> alert T-7d/T-1d (own Telegram channel + per-user watchlist from a connected wallet) -> after the unlock, follow the recipient wallet (trades, transfers) and record the outcome next to price (OHLCV) | `/coins/markets` (category), `/coins/list?include_platform`, `/onchain/.../tokens/{mint}/pools` (reserve, volume), `/tokens/{mint}/info`, pool `ohlcv`, wallet `trades`/`transfers` (Analyst) | `getProgramAccounts` on Streamflow (+ Jupiter Lock), `getTokenSupply`; wallet connect for a personal watchlist | "3 of 200 mid-tail Solana tokens unlock >= 0.85% of supply this month; one unlock = 10x its DEX liquidity" | Few events per week (low density), and public-RPC limits on `getProgramAccounts`. Fix: cache, a nightly scan and a free Helius key | None |
+| S2 Proposal Impact Reviewer | "Know what a DAO vote does to the market before it passes." | Watch Realms/Squads proposals -> decode token transfers -> size vs liquidity -> post an impact note | pools, OHLCV | governance accounts | "% of proposals moving > 1x liquidity" | Activity unknown; decoding heavy | None |
+| S3 Team Wallet Watch | "Proof of no-dump, signed by the team." | Signed wallet declaration -> 24/7 watch -> grounded posts | wallet trades, price | SIWS signature, wallet reads | "Team wallets that sold within 30 days of launch" | Only honest teams opt in; GMGN shows dev selling already | None |
+
+**Pick: S1 Unlock Radar** (S3 folded in as the post-unlock recipient tracking). **Backup: S2**, but it's weak. If S1 dies in phase 4, I'd rather run another short sprint than build S2.
+
+## Critic (sprint 2)
+_Pending: codex gpt-6.2-sol, low effort._

@@ -1,0 +1,1905 @@
+{
+ "summary": {
+  "tokens_sampled": 200,
+  "rpc_errors": 0,
+  "tokens_with_streamflow": 34,
+  "contracts_total": 144,
+  "cg_calls": 3,
+  "cg_latency_median_s": 0.74,
+  "rpc_latency_median_s": 0.78,
+  "top": [
+   {
+    "id": "unitywallet-token",
+    "rank": 429,
+    "mcap": 40128573,
+    "mint": "UNTyTuyNPhLufn4K4SMsW6BxbvfYEMgQ4qUT9orPapp",
+    "streamflow_contracts": 17,
+    "rpc_s": 0.52,
+    "err": null
+   },
+   {
+    "id": "stonk-3",
+    "rank": 385,
+    "mcap": 48790602,
+    "mint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+    "streamflow_contracts": 12,
+    "rpc_s": 0.62,
+    "err": null
+   },
+   {
+    "id": "sanctum-2",
+    "rank": 602,
+    "mcap": 25159536,
+    "mint": "CLoUDKc4Ane7HeQcPpE3YHnznRxhMimJ4MyaUqyHFzAu",
+    "streamflow_contracts": 12,
+    "rpc_s": 0.91,
+    "err": null
+   },
+   {
+    "id": "fartcoin",
+    "rank": 333,
+    "mcap": 59331498,
+    "mint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+    "streamflow_contracts": 8,
+    "rpc_s": 1.13,
+    "err": null
+   },
+   {
+    "id": "troll-2",
+    "rank": 686,
+    "mcap": 20601698,
+    "mint": "5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2",
+    "streamflow_contracts": 8,
+    "rpc_s": 0.61,
+    "err": null
+   },
+   {
+    "id": "catwifhat-2",
+    "rank": 1028,
+    "mcap": 10375317,
+    "mint": "7atgF8KQo4wJrD5ATGX7t1V2zVvykPJbFfNeVf1icFv1",
+    "streamflow_contracts": 8,
+    "rpc_s": 0.68,
+    "err": null
+   },
+   {
+    "id": "io",
+    "rank": 491,
+    "mcap": 32817952,
+    "mint": "BZLbGTNCSFfoth2GYDtwr7e4imWzpR5jqcUuGEwr646K",
+    "streamflow_contracts": 7,
+    "rpc_s": 0.84,
+    "err": null
+   },
+   {
+    "id": "wormhole",
+    "rank": 368,
+    "mcap": 50900760,
+    "mint": "85VBFQZC9TZkfaptBWjvUw7YbZjy52A6mjtPGjstQAmQ",
+    "streamflow_contracts": 5,
+    "rpc_s": 0.79,
+    "err": null
+   },
+   {
+    "id": "ore",
+    "rank": 433,
+    "mcap": 39277204,
+    "mint": "oreoU2P8bN6jkk3jbaiVxYnG1dCXcYxwhwyK9jSybcp",
+    "streamflow_contracts": 5,
+    "rpc_s": 0.54,
+    "err": null
+   },
+   {
+    "id": "neet",
+    "rank": 690,
+    "mcap": 20379679,
+    "mint": "Ce2gx9KGXJ6C9Mp5b5x1sn9Mg87JwEbrQby4Zqo3pump",
+    "streamflow_contracts": 5,
+    "rpc_s": 1.12,
+    "err": null
+   }
+  ]
+ },
+ "rows": [
+  {
+   "id": "spacex-xstocks",
+   "rank": 259,
+   "mcap": 82252374,
+   "mint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.51,
+   "err": null
+  },
+  {
+   "id": "sp500-xstock",
+   "rank": 260,
+   "mcap": 82100004,
+   "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+   "streamflow_contracts": 0,
+   "rpc_s": 2.55,
+   "err": null
+  },
+  {
+   "id": "nasdaq-xstock",
+   "rank": 266,
+   "mcap": 79246742,
+   "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.35,
+   "err": null
+  },
+  {
+   "id": "the-vault-staked-sol",
+   "rank": null,
+   "mcap": 79025764,
+   "mint": "vSoLxydx6akxyMD9XEcPvGYNGq6Nn66oqVb3UkGkei7",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.49,
+   "err": null
+  },
+  {
+   "id": "jpool",
+   "rank": null,
+   "mcap": 77734985,
+   "mint": "7Q2afV64in6N6SeZsAAB81TJzwDoD6zpqmHkzi9Dcavn",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.69,
+   "err": null
+  },
+  {
+   "id": "apollo-diversified-credit-securitize-fund",
+   "rank": 270,
+   "mcap": 76746181,
+   "mint": "FubtUcvhSCr3VPXEcxouoQjKQ7NWTCzXyECe76B7L3f8",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.45,
+   "err": null
+  },
+  {
+   "id": "chiliz",
+   "rank": 277,
+   "mcap": 75115030,
+   "mint": "6eftxVbSAunVEoxUWdGhPdxg5UdsJ8Wkwy5w5YFuxouw",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.61,
+   "err": null
+  },
+  {
+   "id": "doublezero",
+   "rank": 280,
+   "mcap": 74254135,
+   "mint": "J6pQQ3FAcJQeWPPGppWRb4nM8jU3wLyYbRrLh7feMfvd",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.94,
+   "err": null
+  },
+  {
+   "id": "brz",
+   "rank": 292,
+   "mcap": 70052013,
+   "mint": "BRZbFNQDcWLfcdHmAkqEVnLHCAWKTRf6eHyEaWdZp3JN",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.58,
+   "err": null
+  },
+  {
+   "id": "wrappedm-by-m0",
+   "rank": 295,
+   "mcap": 68524285,
+   "mint": "mzeroXDoBpRVhnEXBra27qzAMdxgpWVY3DzQW7xMVJp",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.44,
+   "err": null
+  },
+  {
+   "id": "non-playable-coin",
+   "rank": 301,
+   "mcap": 67385880,
+   "mint": "BeGY8KqKxboEwRbJd1q9H2K829jS4Rc5dEyNMYXCbV5p",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.55,
+   "err": null
+  },
+  {
+   "id": "matrixdock-gold",
+   "rank": 307,
+   "mcap": 65608394,
+   "mint": "5aLhp9VnUEKcsdtkfsf2DUgpJfomx7GmYVny24dHUZoB",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.69,
+   "err": null
+  },
+  {
+   "id": "alphabet-xstock",
+   "rank": 311,
+   "mcap": 64564371,
+   "mint": "XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.84,
+   "err": null
+  },
+  {
+   "id": "universal-btc",
+   "rank": null,
+   "mcap": 64336449,
+   "mint": "uniBKsEV37qLRFZD7v3Z9drX6voyiCM8WcaePqeSSLc",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.56,
+   "err": null
+  },
+  {
+   "id": "seeker",
+   "rank": 314,
+   "mcap": 64031842,
+   "mint": "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.5,
+   "err": null
+  },
+  {
+   "id": "dog-go-to-the-moon-rune",
+   "rank": 316,
+   "mcap": 63372477,
+   "mint": "dog1viwbb2vWDpER5FrJ4YFG6gq6XuyFohUe9TXN65u",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.56,
+   "err": null
+  },
+  {
+   "id": "circle-internet-group-ondo-tokenized-stock",
+   "rank": 317,
+   "mcap": 63288726,
+   "mint": "6xHEyem9hmkGtVq6XGCiQUGpPsHBaoYuYdFNZa5ondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.68,
+   "err": null
+  },
+  {
+   "id": "orca",
+   "rank": 318,
+   "mcap": 63083739,
+   "mint": "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+   "streamflow_contracts": 1,
+   "rpc_s": 0.49,
+   "err": null
+  },
+  {
+   "id": "vaneck-treasury-fund",
+   "rank": 323,
+   "mcap": 61934018,
+   "mint": "34mJztT9am2jybSukvjNqRjgJBZqHJsHnivArx1P4xy1",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.84,
+   "err": null
+  },
+  {
+   "id": "ishares-core-s-p-500-etf-ondo-tokenized-etf",
+   "rank": 325,
+   "mcap": 61691268,
+   "mint": "CqW2pd6dCPG9xKZfAsTovzDsMmAGKJSDBNcwM96ondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.57,
+   "err": null
+  },
+  {
+   "id": "gala",
+   "rank": 326,
+   "mcap": 61657538,
+   "mint": "eEUiUs4JWYZrp72djAGF1A8PhpR6rHphGeGN7GbVLp6",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.1,
+   "err": null
+  },
+  {
+   "id": "fartcoin",
+   "rank": 333,
+   "mcap": 59331498,
+   "mint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+   "streamflow_contracts": 8,
+   "rpc_s": 1.13,
+   "err": null
+  },
+  {
+   "id": "bybit-staked-sol",
+   "rank": null,
+   "mcap": 58657559,
+   "mint": "Bybit2vBJGhPF52GBdNaQfUJ6ZpThSgHBobjWZpLPb4B",
+   "streamflow_contracts": 0,
+   "rpc_s": 4.05,
+   "err": null
+  },
+  {
+   "id": "aethir",
+   "rank": 339,
+   "mcap": 57788042,
+   "mint": "Dm5BxyMetG3Aq5PaG1BrG7rBYqEMtnkjvPNMExfacVk7",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.52,
+   "err": null
+  },
+  {
+   "id": "swop-2",
+   "rank": 341,
+   "mcap": 57210729,
+   "mint": "GAehkgN1ZDNvavX81FmzCcwRnzekKMkSyUNq8WkMsjX1",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.53,
+   "err": null
+  },
+  {
+   "id": "comedian",
+   "rank": 342,
+   "mcap": 57170545,
+   "mint": "9PR7nCP9DpcUotnDPVLUBUZKu5WAYkwrCUx9wDnSpump",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.49,
+   "err": null
+  },
+  {
+   "id": "fight-2",
+   "rank": 345,
+   "mcap": 56453080,
+   "mint": "8f62NyJGo7He5uWeveTA2JJQf4xzf8aqxkmzxRQ3mxfU",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.62,
+   "err": null
+  },
+  {
+   "id": "tesla-xstock",
+   "rank": 346,
+   "mcap": 56303549,
+   "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.59,
+   "err": null
+  },
+  {
+   "id": "wrapped-ethereum-sollet",
+   "rank": null,
+   "mcap": 55492729,
+   "mint": "2FPyTwcZLUg1MDrwsyoP4D6s1tM7hAkHYRjkNb5w6Pxk",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.06,
+   "err": null
+  },
+  {
+   "id": "peaq-2",
+   "rank": 351,
+   "mcap": 54681279,
+   "mint": "PEAQjk7SRS6rXHVFFmpRr7zrC4g5ZuEebpwTxvaLr3b",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.44,
+   "err": null
+  },
+  {
+   "id": "infinity-gaming",
+   "rank": 353,
+   "mcap": 54319657,
+   "mint": "J6MZ299GjaeEXMk7easK9NkpiRHKsmxnQDr2ZqiqVYUL",
+   "streamflow_contracts": 1,
+   "rpc_s": 0.73,
+   "err": null
+  },
+  {
+   "id": "wormhole-bridged-hype",
+   "rank": null,
+   "mcap": 53496385,
+   "mint": "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+   "streamflow_contracts": 4,
+   "rpc_s": 0.48,
+   "err": null
+  },
+  {
+   "id": "blazestake-staked-sol",
+   "rank": null,
+   "mcap": 53314887,
+   "mint": "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.56,
+   "err": null
+  },
+  {
+   "id": "wormhole",
+   "rank": 368,
+   "mcap": 50900760,
+   "mint": "85VBFQZC9TZkfaptBWjvUw7YbZjy52A6mjtPGjstQAmQ",
+   "streamflow_contracts": 5,
+   "rpc_s": 0.79,
+   "err": null
+  },
+  {
+   "id": "blackrock-daily-reinvestment-stablecoin-reserve-vehicle",
+   "rank": 372,
+   "mcap": 50651144,
+   "mint": "9rX4yuAirQkm5JC26v3oSfGencsxwjB8kkmgf2dwWe9N",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.43,
+   "err": null
+  },
+  {
+   "id": "spdr-s-p-500-etf-ondo-tokenized-etf",
+   "rank": 379,
+   "mcap": 49459232,
+   "mint": "k18WJUULWheRkSpSquYGdNNmtuE2Vbw1hpuUi92ondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.55,
+   "err": null
+  },
+  {
+   "id": "stonk-3",
+   "rank": 385,
+   "mcap": 48790602,
+   "mint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+   "streamflow_contracts": 12,
+   "rpc_s": 0.62,
+   "err": null
+  },
+  {
+   "id": "apecoin",
+   "rank": 388,
+   "mcap": 48609411,
+   "mint": "C1MHyoTJpRTeS9AQCyspNVu2EWAYCZwmJ1jNkEArFP1f",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.6,
+   "err": null
+  },
+  {
+   "id": "capybobo",
+   "rank": 389,
+   "mcap": 48603122,
+   "mint": "D6xWgRCSHoMEB5fqPwk3p6Stxirn5ytm2WwboSTTx4oE",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.76,
+   "err": null
+  },
+  {
+   "id": "ordinals",
+   "rank": 397,
+   "mcap": 47284247,
+   "mint": "u9nmK5sQovm6ACVCQbbq8xUMpFqdPSYxdxVwXUX4sjY",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.57,
+   "err": null
+  },
+  {
+   "id": "jelly-my-jelly",
+   "rank": 398,
+   "mcap": 46883220,
+   "mint": "FeR8VBqNRSUD5NtXAj2n3j1dAHkZHfyDktKuLXD4pump",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.91,
+   "err": null
+  },
+  {
+   "id": "melania-meme",
+   "rank": 403,
+   "mcap": 45666572,
+   "mint": "FUAfBo2jgks6gB4Z4LfZkqSZgzNucisEHqnNebaRxM1P",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.34,
+   "err": null
+  },
+  {
+   "id": "solv-protocol-solvbtc-bbn",
+   "rank": null,
+   "mcap": 44883391,
+   "mint": "SoLvAiHLF7LGEaiTN5KGZt1bNnraoWTi5mjcvRoDAX4",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.45,
+   "err": null
+  },
+  {
+   "id": "invesco-qqq-etf-ondo-tokenized-etf",
+   "rank": 412,
+   "mcap": 43684744,
+   "mint": "HrYNm6jTQ71LoFphjVKBTdAE4uja7WsmLG8VxB8ondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 2.04,
+   "err": null
+  },
+  {
+   "id": "chip-2",
+   "rank": 414,
+   "mcap": 43409683,
+   "mint": "chipCAT7vi5CZtbZsn9z7iMPXvFwyAnKz3QFu8XVuHm",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.83,
+   "err": null
+  },
+  {
+   "id": "meta-2-2",
+   "rank": 419,
+   "mcap": 42688675,
+   "mint": "METAwkXcqyXKy1AtsSgJ8JiUHwGCafnZL38n3vYmeta",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.37,
+   "err": null
+  },
+  {
+   "id": "prize-protocol",
+   "rank": 421,
+   "mcap": 41698316,
+   "mint": "9DPToU6fkfE49vM7LqjjtK6BFfKKuAVrQDaKAnwXSDy9",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.46,
+   "err": null
+  },
+  {
+   "id": "hex-trust-wrapped-xrp",
+   "rank": null,
+   "mcap": 40837018,
+   "mint": "6UpQcMAb5xMzxc7ZfPaVMgx3KqsvKZdT5U718BzD5We2",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.58,
+   "err": null
+  },
+  {
+   "id": "gate-staked-sol",
+   "rank": null,
+   "mcap": 40581737,
+   "mint": "gateMurAxe4YFoUR6J63gXGKtkbTfdkMdLjZrCmThFP",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.44,
+   "err": null
+  },
+  {
+   "id": "unitywallet-token",
+   "rank": 429,
+   "mcap": 40128573,
+   "mint": "UNTyTuyNPhLufn4K4SMsW6BxbvfYEMgQ4qUT9orPapp",
+   "streamflow_contracts": 17,
+   "rpc_s": 0.52,
+   "err": null
+  },
+  {
+   "id": "baby-doge-coin",
+   "rank": 430,
+   "mcap": 39990021,
+   "mint": "7dUKUopcNWW6CcU4eRxCHh1uiMh32zDrmGf6ufqhxann",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.5,
+   "err": null
+  },
+  {
+   "id": "ore",
+   "rank": 433,
+   "mcap": 39277204,
+   "mint": "oreoU2P8bN6jkk3jbaiVxYnG1dCXcYxwhwyK9jSybcp",
+   "streamflow_contracts": 5,
+   "rpc_s": 0.54,
+   "err": null
+  },
+  {
+   "id": "strategy-stretch-preferred-ondo-tokenized",
+   "rank": 434,
+   "mcap": 39253206,
+   "mint": "y6kSRF4i9tfMMjZziPHtQE1PeUS6bWEHTzZMFgXondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.45,
+   "err": null
+  },
+  {
+   "id": "jupusd",
+   "rank": 435,
+   "mcap": 39144003,
+   "mint": "JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.49,
+   "err": null
+  },
+  {
+   "id": "zignaly",
+   "rank": 436,
+   "mcap": 39101358,
+   "mint": "26f12PmBk77wQV1TzLe8XKkNBvMFggbuypxdtMLzNLzz",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.64,
+   "err": null
+  },
+  {
+   "id": "okx-wrapped-btc",
+   "rank": null,
+   "mcap": 38890260,
+   "mint": "CtzPWv73Sn1dMGVU3ZtLv9yWSyUAanBni19YWDaznnkn",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.54,
+   "err": null
+  },
+  {
+   "id": "helium",
+   "rank": 439,
+   "mcap": 38819465,
+   "mint": "hntyVP6YFm1Hg25TN9WGLqM12b8TQmcknKrdu1oxWux",
+   "streamflow_contracts": 1,
+   "rpc_s": 0.43,
+   "err": null
+  },
+  {
+   "id": "threshold-network-token",
+   "rank": 442,
+   "mcap": 38537620,
+   "mint": "4Njvi3928U3figEF5tf8xvjLC5GqUN33oe4XTJNe7xXC",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.47,
+   "err": null
+  },
+  {
+   "id": "sushi",
+   "rank": 446,
+   "mcap": 37704548,
+   "mint": "ChVzxWRmrTeSgwd3Ui3UumcN8KX7VK3WaD4KGeSKpypj",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.56,
+   "err": null
+  },
+  {
+   "id": "rif-token",
+   "rank": 447,
+   "mcap": 37479156,
+   "mint": "AAeENcfHbTExuTvs4q7r9Bjax98Dg6BGX3aMph4bTLdK",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.4,
+   "err": null
+  },
+  {
+   "id": "ondo-high-growth-powered-by-blackrock",
+   "rank": 448,
+   "mcap": 37381287,
+   "mint": "qr13tSwtPWKTgYQqf6XM8YoT5LrbFgacpVUupfEondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.56,
+   "err": null
+  },
+  {
+   "id": "straitsx-xusd",
+   "rank": 449,
+   "mcap": 37187163,
+   "mint": "4UbvZiomFvXDnZSz6vdHiDNiHozH2ykTEqjhhbVHiv9z",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.43,
+   "err": null
+  },
+  {
+   "id": "unitas",
+   "rank": 462,
+   "mcap": 35489731,
+   "mint": "7Zhxshgt7Ft6pHFYMrHE1epWdWre7sJ1Af1GhEUnitas",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.43,
+   "err": null
+  },
+  {
+   "id": "jl-jupusd",
+   "rank": 467,
+   "mcap": 35166484,
+   "mint": "7GxATsNMnaC88vdwd2t3mwrFuQwwGvmYPrUQ4D6FotXk",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.45,
+   "err": null
+  },
+  {
+   "id": "usdu",
+   "rank": 472,
+   "mcap": 34823387,
+   "mint": "9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.46,
+   "err": null
+  },
+  {
+   "id": "arcium",
+   "rank": 474,
+   "mcap": 34579578,
+   "mint": "ARXwZkNAtzPfdcoqQiduJn8EPv9fKiDfGn2KyggyDrFs",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.0,
+   "err": null
+  },
+  {
+   "id": "mexc-staked-sol",
+   "rank": null,
+   "mcap": 34523473,
+   "mint": "7cBuurYDdaqxnem7KyMTci6SWhjJKroZ6NUjqH2ewEPB",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.49,
+   "err": null
+  },
+  {
+   "id": "cortex-2",
+   "rank": 481,
+   "mcap": 34177381,
+   "mint": "CortexFv3fRcLKTgACr7aLqckGh5eP7TP3z9JHoKqMc6",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.39,
+   "err": null
+  },
+  {
+   "id": "nvidia-ondo-tokenized-stock",
+   "rank": 487,
+   "mcap": 33351155,
+   "mint": "gEGtLTPNQ7jcg25zTetkbmF7teoDLcrfTnQfmn2ondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.63,
+   "err": null
+  },
+  {
+   "id": "io",
+   "rank": 491,
+   "mcap": 32817952,
+   "mint": "BZLbGTNCSFfoth2GYDtwr7e4imWzpR5jqcUuGEwr646K",
+   "streamflow_contracts": 7,
+   "rpc_s": 0.84,
+   "err": null
+  },
+  {
+   "id": "helius-staked-sol",
+   "rank": null,
+   "mcap": 32598153,
+   "mint": "he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.91,
+   "err": null
+  },
+  {
+   "id": "mango-markets",
+   "rank": 494,
+   "mcap": 32373760,
+   "mint": "MangoCzJ36AjZyKwVj3VnYU4GTonjfVEnJmvvWaxLac",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.7,
+   "err": null
+  },
+  {
+   "id": "bless-2",
+   "rank": 506,
+   "mcap": 30943012,
+   "mint": "A1t2UviBYwyfYZDJyKY2W6Td8ritgsCriUDuNaAQN49S",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.63,
+   "err": null
+  },
+  {
+   "id": "gohome",
+   "rank": 519,
+   "mcap": 29996748,
+   "mint": "2Wu1g2ft7qZHfTpfzP3wLdfPeV1is4EwQ3CXBfRYAciD",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.89,
+   "err": null
+  },
+  {
+   "id": "holoworld",
+   "rank": 522,
+   "mcap": 29875369,
+   "mint": "69RX85eQoEsnZvXGmLNjYcWgVkp9r2JjahVm99KbJETU",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.9,
+   "err": null
+  },
+  {
+   "id": "ai-rig-complex",
+   "rank": 533,
+   "mcap": 29193963,
+   "mint": "61V8vBaqAGMpgDQi4JcAwo1dmBGHsyhzodcPqnEVpump",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.57,
+   "err": null
+  },
+  {
+   "id": "book-of-meme",
+   "rank": 542,
+   "mcap": 28622174,
+   "mint": "ukHH6c7mMyiWCf1b9pnWe25TSpkDDt3H5pQZgZ74J82",
+   "streamflow_contracts": 0,
+   "rpc_s": 2.49,
+   "err": null
+  },
+  {
+   "id": "deapcoin",
+   "rank": 546,
+   "mcap": 28301667,
+   "mint": "BgwQjVNMWvt2d8CN51CsbniwRWyZ9H9HfHkEsvikeVuZ",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.71,
+   "err": null
+  },
+  {
+   "id": "nosana",
+   "rank": 553,
+   "mcap": 27889917,
+   "mint": "nosXBVoaCTtYdLvKY6Csb4AC8JCdQKKAaWYtx2ZMoo7",
+   "streamflow_contracts": 4,
+   "rpc_s": 0.57,
+   "err": null
+  },
+  {
+   "id": "bio-protocol",
+   "rank": 563,
+   "mcap": 27324030,
+   "mint": "bioJ9JTqW62MLz7UKHU69gtKhPpGi1BQhccj2kmSvUJ",
+   "streamflow_contracts": 1,
+   "rpc_s": 0.8,
+   "err": null
+  },
+  {
+   "id": "moo-deng",
+   "rank": 581,
+   "mcap": 26346742,
+   "mint": "ED5nyyWEzpPPiWimP8vYm7sD7TD3LAt3Q3gRTWHzPJBY",
+   "streamflow_contracts": 4,
+   "rpc_s": 0.7,
+   "err": null
+  },
+  {
+   "id": "obligate-trade-finance-yield",
+   "rank": 582,
+   "mcap": 26335180,
+   "mint": "BwB3tNH92jKw6naNGDYDbDwRo8bvYxZVvZjRZRcoWR2h",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.98,
+   "err": null
+  },
+  {
+   "id": "anthropic-xstock",
+   "rank": 588,
+   "mcap": 25943381,
+   "mint": "XsYzw7XHj8K2WHeoeNQVyevMmzjzXfcJ8tQ4FmdN1DL",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.47,
+   "err": null
+  },
+  {
+   "id": "tokenised-gbp",
+   "rank": 589,
+   "mcap": 25932571,
+   "mint": "2zMqyX4AYCk6mgy5UZ2S7zUaLxwERhK5WjqDzkPPbSpW",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.66,
+   "err": null
+  },
+  {
+   "id": "tesla-ondo-tokenized-stock",
+   "rank": 597,
+   "mcap": 25403010,
+   "mint": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.87,
+   "err": null
+  },
+  {
+   "id": "nyc-token",
+   "rank": 598,
+   "mcap": 25379877,
+   "mint": "Ho5fkxk9uqUuVN5kt7TUFacduWCpKPAuYkM9HD3KAXA2",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.62,
+   "err": null
+  },
+  {
+   "id": "sanctum-2",
+   "rank": 602,
+   "mcap": 25159536,
+   "mint": "CLoUDKc4Ane7HeQcPpE3YHnznRxhMimJ4MyaUqyHFzAu",
+   "streamflow_contracts": 12,
+   "rpc_s": 0.91,
+   "err": null
+  },
+  {
+   "id": "intel-xstock",
+   "rank": 612,
+   "mcap": 24709413,
+   "mint": "XshPgPdXFRWB8tP1j82rebb2Q9rPgGX37RuqzohmArM",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.95,
+   "err": null
+  },
+  {
+   "id": "popcat",
+   "rank": 615,
+   "mcap": 24588754,
+   "mint": "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr",
+   "streamflow_contracts": 3,
+   "rpc_s": 0.77,
+   "err": null
+  },
+  {
+   "id": "ishares-0-3-month-treasury-bond-etf-ondo-tokenized-etf",
+   "rank": 616,
+   "mcap": 24557284,
+   "mint": "HjrN6ChZK2QRL6hMXayjGPLFvxhgjwKEy135VRjondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.46,
+   "err": null
+  },
+  {
+   "id": "peanut-the-squirrel",
+   "rank": 622,
+   "mcap": 24214400,
+   "mint": "2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGan56P1tpump",
+   "streamflow_contracts": 1,
+   "rpc_s": 8.34,
+   "err": null
+  },
+  {
+   "id": "micron-technology-ondo-tokenized-stock",
+   "rank": 624,
+   "mcap": 24090684,
+   "mint": "Fz9edBpaURPPzpKVRR1A8PENYDEgHqwx5D5th28ondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.58,
+   "err": null
+  },
+  {
+   "id": "zerebro",
+   "rank": 625,
+   "mcap": 24082951,
+   "mint": "8x5VqbHA8D7NkD52uNuS5nnt3PwA8pLD34ymskeSo2Wn",
+   "streamflow_contracts": 1,
+   "rpc_s": 0.68,
+   "err": null
+  },
+  {
+   "id": "securitize-corp",
+   "rank": 634,
+   "mcap": 23631531,
+   "mint": "5VzwKkvynPJzcgwhBe7ESEyNgqMbo15yBu7Sehssd9ED",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.52,
+   "err": null
+  },
+  {
+   "id": "cat-in-a-dogs-world",
+   "rank": 640,
+   "mcap": 23227746,
+   "mint": "MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5",
+   "streamflow_contracts": 3,
+   "rpc_s": 0.93,
+   "err": null
+  },
+  {
+   "id": "loaded-lions",
+   "rank": 652,
+   "mcap": 22609754,
+   "mint": "7kN5FQMD8ja4bzysEgc5FXmryKd6gCgjiWnhksjHCFb3",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.66,
+   "err": null
+  },
+  {
+   "id": "rekt-4",
+   "rank": 653,
+   "mcap": 22550025,
+   "mint": "vQoYWru2pbUdcVkUrRH74ktQDJgVjRcDvsoDbUzM5n9",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.51,
+   "err": null
+  },
+  {
+   "id": "metaplex",
+   "rank": 659,
+   "mcap": 22366633,
+   "mint": "METAewgxyPbgwsseH8T16a39CQ5VyVxZi9zXiDPY18m",
+   "streamflow_contracts": 4,
+   "rpc_s": 2.49,
+   "err": null
+  },
+  {
+   "id": "alchemist-ai",
+   "rank": 661,
+   "mcap": 22345076,
+   "mint": "HNg5PYJmtqcmzXrv6S9zP1CDKk5BgDuyFBxbvNApump",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.61,
+   "err": null
+  },
+  {
+   "id": "alphabet-class-a-ondo-tokenized-stock",
+   "rank": 662,
+   "mcap": 22257486,
+   "mint": "bbahNA5vT9WJeYft8tALrH1LXWffjwqVoUbqYa1ondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.47,
+   "err": null
+  },
+  {
+   "id": "openai-republic-pre-ipo",
+   "rank": 663,
+   "mcap": 22232063,
+   "mint": "8jo8yuaQj2t48rKKUy5V7txxVihDo1Ayb2HvuBwSisS3",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.71,
+   "err": null
+  },
+  {
+   "id": "sandisk-corporation-xstock",
+   "rank": 665,
+   "mcap": 21716793,
+   "mint": "Xswbpc8UqU6e1j9QZEWCjBMjyvz4twqD7PCy6j2e7jj",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.56,
+   "err": null
+  },
+  {
+   "id": "ishares-silver-trust-ondo-tokenized-stock",
+   "rank": 673,
+   "mcap": 21281016,
+   "mint": "iy11ytbSGcUnrjE6Lfv78TFqxKyUESfku1FugS9ondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.63,
+   "err": null
+  },
+  {
+   "id": "paxos-standard",
+   "rank": 682,
+   "mcap": 20744078,
+   "mint": "HVbpJAQGNpkgBaYBZQBR1t7yFdvaYVp2vCQQfKKEN4tM",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.89,
+   "err": null
+  },
+  {
+   "id": "troll-2",
+   "rank": 686,
+   "mcap": 20601698,
+   "mint": "5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2",
+   "streamflow_contracts": 8,
+   "rpc_s": 0.61,
+   "err": null
+  },
+  {
+   "id": "zylo-ecosystem",
+   "rank": 687,
+   "mcap": 20496236,
+   "mint": "HnGCbLLonRzNRAFHqv5AbvZ4FixMkUQztE2egh4sAmqZ",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.58,
+   "err": null
+  },
+  {
+   "id": "usdpt-western-union",
+   "rank": 688,
+   "mcap": 20471852,
+   "mint": "HVWf8JmLoHs99Lw8Psf3fyqAtA4crWxCPkrmSdNjhNH3",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.93,
+   "err": null
+  },
+  {
+   "id": "neet",
+   "rank": 690,
+   "mcap": 20379679,
+   "mint": "Ce2gx9KGXJ6C9Mp5b5x1sn9Mg87JwEbrQby4Zqo3pump",
+   "streamflow_contracts": 5,
+   "rpc_s": 1.12,
+   "err": null
+  },
+  {
+   "id": "ondo-magnificent-7-and-crypto-portfolio",
+   "rank": 696,
+   "mcap": 20080348,
+   "mint": "pvC4ogQRN4QtVwEVEB4gW1WADLCFkcTNuxvYVixondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.56,
+   "err": null
+  },
+  {
+   "id": "frax-share",
+   "rank": 700,
+   "mcap": 20053185,
+   "mint": "6LX8BhMQ4Sy2otmAWj7Y5sKd9YTVVUgfMsBzT6B9W7ct",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.64,
+   "err": null
+  },
+  {
+   "id": "ishares-20-year-treasury-bond-etf-ondo-tokenized-etf",
+   "rank": 705,
+   "mcap": 19559987,
+   "mint": "KaSLSWByKy6b9FrCYXPEJoHmLpuFZtTCJk1F1Z9ondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.1,
+   "err": null
+  },
+  {
+   "id": "stable-coin-2",
+   "rank": 716,
+   "mcap": 19020178,
+   "mint": "DBAzBUXaLj1qANCseUPZz4sp9F8d2sc78C4vKjhbTGMA",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.71,
+   "err": null
+  },
+  {
+   "id": "woo-network",
+   "rank": 720,
+   "mcap": 18897923,
+   "mint": "Dz8VutERqbHR2aFL5A3s1Ky4dG1unJT1jUFXXPaY9ytX",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.89,
+   "err": null
+  },
+  {
+   "id": "neuberger-securitize-high-income-tokenized-fund",
+   "rank": 731,
+   "mcap": 18413081,
+   "mint": "EuTtCw35R3BJnTmXCREctjCU9XTkZXsQjqnoNg7NwdnZ",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.81,
+   "err": null
+  },
+  {
+   "id": "hims-hers-health-ondo-tokenized-stock",
+   "rank": 735,
+   "mcap": 18245927,
+   "mint": "bdh3njeo19d2TBLAKTGvCWdSoArfVw8uZBAJHY4ondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 3.15,
+   "err": null
+  },
+  {
+   "id": "cad-digital",
+   "rank": 746,
+   "mcap": 17950453,
+   "mint": "Az9eyxEaiZD9AX4j5nP19Cm79eyfNriTuddMSQmLNEBm",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.6,
+   "err": null
+  },
+  {
+   "id": "magic-eden",
+   "rank": 749,
+   "mcap": 17853279,
+   "mint": "MEFNBXixkEbait3xn9bkm8WsJzXtVsaJEn4c8Sam21u",
+   "streamflow_contracts": 5,
+   "rpc_s": 1.37,
+   "err": null
+  },
+  {
+   "id": "spacex-ondo-tokenized-stock",
+   "rank": 751,
+   "mcap": 17678565,
+   "mint": "wzAyQTorWyoVXuJKj2x8EqKEGJpS13z6EWE9z5Aondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.48,
+   "err": null
+  },
+  {
+   "id": "ondo-ai-leaders-portfolio",
+   "rank": 766,
+   "mcap": 17273192,
+   "mint": "CPcYDPoNoD42Yqvv2kKfB93RqL73vxnXEoRRgqqondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.56,
+   "err": null
+  },
+  {
+   "id": "moonbirds",
+   "rank": 778,
+   "mcap": 16812281,
+   "mint": "G7vQWurMkMMm2dU3iZpXYFTHT9Biio4F4gZCrwFpKNwG",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.72,
+   "err": null
+  },
+  {
+   "id": "ishares-core-msci-eafe-etf-ondo-tokenized-etf",
+   "rank": 783,
+   "mcap": 16610708,
+   "mint": "C9J9vZ8N79GzzxFoRkPWCkGtMKU8akg4FhUk4r9ondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.54,
+   "err": null
+  },
+  {
+   "id": "anonymous-cat",
+   "rank": 788,
+   "mcap": 16469547,
+   "mint": "HcRLc9VDgjLeK154xDawfb1dmVJ98DoSqcwTHGqiDeJR",
+   "streamflow_contracts": 3,
+   "rpc_s": 0.55,
+   "err": null
+  },
+  {
+   "id": "super-inu-2",
+   "rank": 793,
+   "mcap": 16398458,
+   "mint": "DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.97,
+   "err": null
+  },
+  {
+   "id": "credible-finance",
+   "rank": 794,
+   "mcap": 16390358,
+   "mint": "CREDBHvVqREBCAxMihzr8D1nepHMr2gmQoZWpmgGmeta",
+   "streamflow_contracts": 1,
+   "rpc_s": 2.72,
+   "err": null
+  },
+  {
+   "id": "carv",
+   "rank": 799,
+   "mcap": 16248255,
+   "mint": "AFJtnuqGMaj5jAo6Pwxo28r1f7XAXXTSA8q3rG3q8b4A",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.52,
+   "err": null
+  },
+  {
+   "id": "portal-2",
+   "rank": 804,
+   "mcap": 16137473,
+   "mint": "FMQjDvT1GztVxdvYgMBEde4L54fftFGx9m5GmbqeJGM5",
+   "streamflow_contracts": 0,
+   "rpc_s": 4.11,
+   "err": null
+  },
+  {
+   "id": "defi-janus-henderson-anemoy-aaa-clo-fund",
+   "rank": 805,
+   "mcap": 16113690,
+   "mint": "AAASV2sCaykNGdEQzJ1mMVNfJMsgEtR7PJaqrCuk4bq6",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.54,
+   "err": null
+  },
+  {
+   "id": "solana-bridged-trx-solana",
+   "rank": null,
+   "mcap": 15866841,
+   "mint": "GbbesPbaYh5uiAZSYNXTc7w9jty1rpg3P9L4JeN4LkKc",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.53,
+   "err": null
+  },
+  {
+   "id": "hylo-usd",
+   "rank": 816,
+   "mcap": 15750911,
+   "mint": "5YMkXAYccHSGnHn9nob9xEvv6Pvka9DZWH7nTbotTu9E",
+   "streamflow_contracts": 0,
+   "rpc_s": 2.02,
+   "err": null
+  },
+  {
+   "id": "home",
+   "rank": 823,
+   "mcap": 15581199,
+   "mint": "J3umBWqhSjd13sag1E1aUojViWvPYA5dFNyqpKuX3WXj",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.86,
+   "err": null
+  },
+  {
+   "id": "anthropic-ondo-tokenized-stock",
+   "rank": 830,
+   "mcap": 15297577,
+   "mint": "5Kz7Xs8iWvEZFBsyAVDVKgEzNc8KTFxE7eX2Q9jondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.98,
+   "err": null
+  },
+  {
+   "id": "tree-capital",
+   "rank": 832,
+   "mcap": 15259477,
+   "mint": "9gaCDFUN1Kvz1YfocbcowtzZq8PCebdfgT5AmJz5yEVY",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.74,
+   "err": null
+  },
+  {
+   "id": "silencio",
+   "rank": 834,
+   "mcap": 15213857,
+   "mint": "6aqQf9dsYAUwyW3jRawBBxZ1oy8ehmBYb519MhjV2eab",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.59,
+   "err": null
+  },
+  {
+   "id": "microstrategy-ondo-tokenized-stock",
+   "rank": 835,
+   "mcap": 15203827,
+   "mint": "FSz4ouiqXpHuGPcpacZfTzbMjScoj5FfzHkiyu2ondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.91,
+   "err": null
+  },
+  {
+   "id": "strikecoin",
+   "rank": 836,
+   "mcap": 15171778,
+   "mint": "9HCRyuqrFDt1kUrwuUF7xjb2eqCgFmC5433MjqJ3STRX",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.86,
+   "err": null
+  },
+  {
+   "id": "xsgd",
+   "rank": 839,
+   "mcap": 15061682,
+   "mint": "71S9cppWipeUEQDFngYwxjoxB6Sz1MUqX72byLsVYJqy",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.87,
+   "err": null
+  },
+  {
+   "id": "spacex-backpack-securities",
+   "rank": 844,
+   "mcap": 14886460,
+   "mint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.46,
+   "err": null
+  },
+  {
+   "id": "schuman-europ",
+   "rank": 847,
+   "mcap": 14852598,
+   "mint": "euro5sNHrZC2wu2RoLvy6xxoVMc3Qnd1vjxoWf4MftA",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.75,
+   "err": null
+  },
+  {
+   "id": "starpower",
+   "rank": 853,
+   "mcap": 14705608,
+   "mint": "STARqri3xhy6Pyv1EpgdjkPDVcs9FncKcaEP6527krs",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.33,
+   "err": null
+  },
+  {
+   "id": "qkacoin",
+   "rank": 854,
+   "mcap": 14561960,
+   "mint": "mtQ5jWgCqrgBiSut29b4HV19RkMBGA6vidwTMqhNmyy",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.72,
+   "err": null
+  },
+  {
+   "id": "concierge-io",
+   "rank": 863,
+   "mcap": 14346165,
+   "mint": "G8LfyGVsjsLzetJ5RWZVAhMo4H9cb58ET1Z6gEZJQdPM",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.19,
+   "err": null
+  },
+  {
+   "id": "ishares-core-us-aggregate-bond-etf-ondo-tokenized-etf",
+   "rank": 864,
+   "mcap": 14333347,
+   "mint": "13qTjKx53y6LKGGStiKeieGbnVx3fx1bbwopKFb3ondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.45,
+   "err": null
+  },
+  {
+   "id": "croatian-ff-fan-token",
+   "rank": 871,
+   "mcap": 14107243,
+   "mint": "EWhqwYvieNsYCbn5Mb71ZopXYqiMvHmSfV2dUYNpdv2M",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.55,
+   "err": null
+  },
+  {
+   "id": "stepn",
+   "rank": 879,
+   "mcap": 13804394,
+   "mint": "7i5KKsX2weiTkry7jA4ZwSuXGhs5eJBEjY8vVxR4pfRx",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.53,
+   "err": null
+  },
+  {
+   "id": "flock-2",
+   "rank": 884,
+   "mcap": 13631928,
+   "mint": "FmysnoAQ7ifx3La6C7D9cM5tcpoTxEnakbnZPhrC2pJi",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.66,
+   "err": null
+  },
+  {
+   "id": "pumpcade",
+   "rank": 895,
+   "mcap": 13384383,
+   "mint": "Eg2ymQ2aQqjMcibnmTt8erC6Tvk9PVpJZCxvVPJz2agu",
+   "streamflow_contracts": 3,
+   "rpc_s": 0.64,
+   "err": null
+  },
+  {
+   "id": "world-mobile-token",
+   "rank": 913,
+   "mcap": 12800305,
+   "mint": "WMTXyYKUMTG3VuZA5beXuHVRLpyTwwaoP7h2i8YpuRH",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.92,
+   "err": null
+  },
+  {
+   "id": "openeden-open-dollar",
+   "rank": 915,
+   "mcap": 12711399,
+   "mint": "BnANu5CtUogLqcvBNByJuwaRvRxNtVuDcAytwjsUUtqs",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.79,
+   "err": null
+  },
+  {
+   "id": "connect-token-wct",
+   "rank": 917,
+   "mcap": 12687251,
+   "mint": "WCTk5xWdn5SYg56twGj32sUF3W4WFQ48ogezLBuYTBY",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.96,
+   "err": null
+  },
+  {
+   "id": "apple-xstock",
+   "rank": 918,
+   "mcap": 12686045,
+   "mint": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.11,
+   "err": null
+  },
+  {
+   "id": "ishares-us-equity-factor-rotation-active-etf-ondo-tokenized",
+   "rank": 919,
+   "mcap": 12681042,
+   "mint": "g7vMfs5FrR8JjieeGC3c9sJaYPp4G3jGPfF4tkyondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.42,
+   "err": null
+  },
+  {
+   "id": "spacex-republic-pre-ipo",
+   "rank": 921,
+   "mcap": 12636152,
+   "mint": "4HtfQVWujUfTmZJbtDjSjdJPmqYyri4BpnipjqsD9HLS",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.53,
+   "err": null
+  },
+  {
+   "id": "kled-ai",
+   "rank": 927,
+   "mcap": 12533808,
+   "mint": "1zJX5gRnjLgmTpq5sVwkq69mNDQkCemqoasyjaPW6jm",
+   "streamflow_contracts": 1,
+   "rpc_s": 3.91,
+   "err": null
+  },
+  {
+   "id": "ai-xovia",
+   "rank": 928,
+   "mcap": 12495302,
+   "mint": "AiXxRGmRc5oDiFXbEeRX9obPpr3Zir7rks1ef2NjddiF",
+   "streamflow_contracts": 0,
+   "rpc_s": 3.41,
+   "err": null
+  },
+  {
+   "id": "solstice",
+   "rank": 930,
+   "mcap": 12468652,
+   "mint": "SLXdx4BUt2v9uJQNzWqSfzTJ9UKLUDsvxHFMEEdrfgq",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.87,
+   "err": null
+  },
+  {
+   "id": "tina",
+   "rank": 931,
+   "mcap": 12457971,
+   "mint": "BJUP7hZoN8GFunH3ucrdBjuphyz2Ryg1R8pt3D4tm6wZ",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.03,
+   "err": null
+  },
+  {
+   "id": "audius",
+   "rank": 933,
+   "mcap": 12416942,
+   "mint": "9LzCMqDgTKYz9Drzqnpgee3SGa89up3a247ypMj2xrqM",
+   "streamflow_contracts": 0,
+   "rpc_s": 2.1,
+   "err": null
+  },
+  {
+   "id": "claudia-2",
+   "rank": 935,
+   "mcap": 12329102,
+   "mint": "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM",
+   "streamflow_contracts": 5,
+   "rpc_s": 3.06,
+   "err": null
+  },
+  {
+   "id": "quantus",
+   "rank": 942,
+   "mcap": 12117364,
+   "mint": "Bn9oW3GVKQdgNJG5w5P53dbuZfUtAehwFAniZYry68T8",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.94,
+   "err": null
+  },
+  {
+   "id": "dogelon-mars",
+   "rank": 946,
+   "mcap": 12005070,
+   "mint": "7ZCm8WBN9aLa3o47SoYctU6iLdj7wkGG5SV2hE5CgtD5",
+   "streamflow_contracts": 0,
+   "rpc_s": 4.76,
+   "err": null
+  },
+  {
+   "id": "ishares-core-s-p-total-us-stock-market-etf-ondo-tokenized-etf",
+   "rank": 948,
+   "mcap": 11975718,
+   "mint": "CPWkMURVvcnX8hGjqCTb8i5LkzV3VSvyk7SeJi8ondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 2.75,
+   "err": null
+  },
+  {
+   "id": "gigachad-2",
+   "rank": 959,
+   "mcap": 11846486,
+   "mint": "63LfDmNb3MQ8mw9MtZ2To9bEA2M71kZUUGq5tiJxcqj9",
+   "streamflow_contracts": 3,
+   "rpc_s": 0.68,
+   "err": null
+  },
+  {
+   "id": "hylo-staked-sol",
+   "rank": null,
+   "mcap": 11689297,
+   "mint": "hy1oXYgrBW6PVcJ4s6s2FKavRdwgWTXdfE69AxT7kPT",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.57,
+   "err": null
+  },
+  {
+   "id": "coinbase-xstock",
+   "rank": 969,
+   "mcap": 11641364,
+   "mint": "Xs7ZdzSHLU9ftNJsii5fCeJhoRWSC32SQGzGQtePxNu",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.41,
+   "err": null
+  },
+  {
+   "id": "doge-head-coin",
+   "rank": 972,
+   "mcap": 11606877,
+   "mint": "DCHLn5uLCDjPcmyxqeV3EFA1hAT518RR3u7gQe8iUiYQ",
+   "streamflow_contracts": 1,
+   "rpc_s": 0.78,
+   "err": null
+  },
+  {
+   "id": "theros",
+   "rank": 975,
+   "mcap": 11490818,
+   "mint": "2UfBjNeDwzZsoUnr3hNKF4vkzAgiGmBNYCAxLq72cPa2",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.54,
+   "err": null
+  },
+  {
+   "id": "ishares-international-country-rotation-active-etf-ondo-tokenized",
+   "rank": 981,
+   "mcap": 11300394,
+   "mint": "gNhrgh21pQozQoc7YtvhdKF7eJnSKwWa9dzHnaxondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.7,
+   "err": null
+  },
+  {
+   "id": "bonfida",
+   "rank": 986,
+   "mcap": 11271143,
+   "mint": "EchesyfXePKdLtoiZSL8pBe8Myagyy8ZRqsACNCFGnvp",
+   "streamflow_contracts": 1,
+   "rpc_s": 2.58,
+   "err": null
+  },
+  {
+   "id": "ishares-msci-eafe-etf-ondo-tokenized-etf",
+   "rank": 988,
+   "mcap": 11243227,
+   "mint": "AbvryMGnaba9oADMZk8Vp2Av6MtczsncGyfWaC4ondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.82,
+   "err": null
+  },
+  {
+   "id": "spdr-gold-shares-ondo-tokenized",
+   "rank": 989,
+   "mcap": 11142286,
+   "mint": "hWfiw4mcxT8rnNFkk6fsCQSxoxgZ9yVhB6tyeVcondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.5,
+   "err": null
+  },
+  {
+   "id": "act-i-the-ai-prophecy",
+   "rank": 992,
+   "mcap": 11027898,
+   "mint": "GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.85,
+   "err": null
+  },
+  {
+   "id": "ishares-tips-bond-etf-ondo-tokenized-etf",
+   "rank": 994,
+   "mcap": 11013917,
+   "mint": "k6BPp2Xmf2TYgrZiUyWfUoZBKeqaDbvPoAVgSx2ondo",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.61,
+   "err": null
+  },
+  {
+   "id": "antfun",
+   "rank": 996,
+   "mcap": 10981694,
+   "mint": "CWZ6BsdnjkDVTGkmL6bGbJXXig6ceef12KvyGQW14cMt",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.31,
+   "err": null
+  },
+  {
+   "id": "tensor",
+   "rank": 997,
+   "mcap": 10936787,
+   "mint": "TNSRxcUxoT9xBG3de7PiJyTDYu7kskLqcpddxnEJAS6",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.83,
+   "err": null
+  },
+  {
+   "id": "verse-world",
+   "rank": 999,
+   "mcap": 10905966,
+   "mint": "vRseBFqTy9QLmmo5qGiwo74AVpdqqMTnxPqWoWMpump",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.4,
+   "err": null
+  },
+  {
+   "id": "haroldonsol",
+   "rank": 1001,
+   "mcap": 10867477,
+   "mint": "3vgopg7xm3EWkXfxmWPUpcf7g939hecfqg18sLuXDzVt",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.47,
+   "err": null
+  },
+  {
+   "id": "bubblemaps",
+   "rank": 1004,
+   "mcap": 10810619,
+   "mint": "FQgtfugBdpFN7PZ6NdPrZpVLDBrPGxXesi4gVu3vErhY",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.49,
+   "err": null
+  },
+  {
+   "id": "alethea-artificial-liquid-intelligence-token",
+   "rank": 1009,
+   "mcap": 10738427,
+   "mint": "9wvorGtBJ8gyLorFTmwXWcymPoGVUBn6MRzHwFpCdCeC",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.74,
+   "err": null
+  },
+  {
+   "id": "gold-token-sa-dgld-tokenized-gold",
+   "rank": 1013,
+   "mcap": 10624279,
+   "mint": "dg1dmo6NZNagkwB6EAfUeaco6CFXFLRhb1KCrsqXTVz",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.51,
+   "err": null
+  },
+  {
+   "id": "idlemine",
+   "rank": 1014,
+   "mcap": 10603105,
+   "mint": "BjcRmwm8e25RgjkyaFE56fc7bxRgGPw96JUkXRJFEroT",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.67,
+   "err": null
+  },
+  {
+   "id": "rhea-2",
+   "rank": 1021,
+   "mcap": 10493298,
+   "mint": "8SMMso8Muv8d6i4WmMDthKt6TN1ysN6937sx3DKLXZqB",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.86,
+   "err": null
+  },
+  {
+   "id": "aixbt",
+   "rank": 1022,
+   "mcap": 10470956,
+   "mint": "14zP2ToQ79XWvc7FQpm4bRnp9d6Mp1rFfsUW3gpLcRX",
+   "streamflow_contracts": 0,
+   "rpc_s": 2.15,
+   "err": null
+  },
+  {
+   "id": "catwifhat-2",
+   "rank": 1028,
+   "mcap": 10375317,
+   "mint": "7atgF8KQo4wJrD5ATGX7t1V2zVvykPJbFfNeVf1icFv1",
+   "streamflow_contracts": 8,
+   "rpc_s": 0.68,
+   "err": null
+  },
+  {
+   "id": "pocket-network",
+   "rank": 1030,
+   "mcap": 10371365,
+   "mint": "6CAsXfiCXZfP8APCG6Vma2DFMindopxiqYQN4LSQfhoC",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.58,
+   "err": null
+  },
+  {
+   "id": "tdccp",
+   "rank": 1032,
+   "mcap": 10351367,
+   "mint": "Hg8bKz4mvs8KNj9zew1cEF9tDw1x2GViB4RFZjVEmfrD",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.06,
+   "err": null
+  },
+  {
+   "id": "eusd-2",
+   "rank": 1037,
+   "mcap": 10244738,
+   "mint": "HQMYCZTDq9g3oZejDRUeQsFtLKgyfvBpD3yHaTnain3L",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.63,
+   "err": null
+  },
+  {
+   "id": "fartboy",
+   "rank": 1046,
+   "mcap": 10133321,
+   "mint": "y1AZt42vceCmStjW4zetK3VoNarC1VxJ5iDjpiupump",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.33,
+   "err": null
+  },
+  {
+   "id": "goatseus-maximus",
+   "rank": 1048,
+   "mcap": 10107094,
+   "mint": "CzLSujWBLFsSjncfkh59rUFqvafWcY5tzedWJSuypump",
+   "streamflow_contracts": 4,
+   "rpc_s": 0.68,
+   "err": null
+  },
+  {
+   "id": "sk-hynix-xstock",
+   "rank": 1053,
+   "mcap": 10062830,
+   "mint": "XsnhgGRQwhExfS2bmWzR6EYddKGPRGDEjeJsatkmKqU",
+   "streamflow_contracts": 0,
+   "rpc_s": 2.33,
+   "err": null
+  },
+  {
+   "id": "pippin",
+   "rank": 1064,
+   "mcap": 9952046,
+   "mint": "Dfh5DzRgSvvCFDoYc2ciTkMrbDfRKybA4SoFbPmApump",
+   "streamflow_contracts": 1,
+   "rpc_s": 1.53,
+   "err": null
+  },
+  {
+   "id": "osaka-protocol",
+   "rank": 1065,
+   "mcap": 9943032,
+   "mint": "NKaTB5vC3srLog8W7jzdjnejig2iH8eDpkDM31Dosak",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.47,
+   "err": null
+  },
+  {
+   "id": "1win-token",
+   "rank": 1066,
+   "mcap": 9941460,
+   "mint": "FjPKUGnF5zBpdEv18gT8FJCtxh3MKrFkoeYekgYr1win",
+   "streamflow_contracts": 0,
+   "rpc_s": 3.47,
+   "err": null
+  },
+  {
+   "id": "wrapped-frax",
+   "rank": null,
+   "mcap": 9904822,
+   "mint": "zZbQjiRg8uSxZaPu996XuviuZeSY6nsaMuutKZQBJga",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.71,
+   "err": null
+  },
+  {
+   "id": "orderly-network",
+   "rank": 1071,
+   "mcap": 9864860,
+   "mint": "ABt79MkRXUsoHuV2CVQT32YMXQhTparKFjmidQxgiQ6E",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.44,
+   "err": null
+  },
+  {
+   "id": "amazon-xstock",
+   "rank": 1073,
+   "mcap": 9844135,
+   "mint": "Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg",
+   "streamflow_contracts": 0,
+   "rpc_s": 3.69,
+   "err": null
+  },
+  {
+   "id": "marinade",
+   "rank": 1077,
+   "mcap": 9738560,
+   "mint": "MNDEFzGvMt87ueuHvVU9VcTqsAP5b3fTGPsHuuPA5ey",
+   "streamflow_contracts": 1,
+   "rpc_s": 0.75,
+   "err": null
+  },
+  {
+   "id": "chaingpt",
+   "rank": 1078,
+   "mcap": 9719771,
+   "mint": "CCDfDXZxzZtkZLuhY48gyKdXc5KywqpR8xEVHHh8ck1G",
+   "streamflow_contracts": 0,
+   "rpc_s": 3.45,
+   "err": null
+  },
+  {
+   "id": "solomon-usdv",
+   "rank": 1079,
+   "mcap": 9701589,
+   "mint": "USDvUSpnhCr9yBgj3UyVrD239HRUv4RsHwH2FxsWuMk",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.5,
+   "err": null
+  },
+  {
+   "id": "gold-xstock",
+   "rank": 1080,
+   "mcap": 9700678,
+   "mint": "Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re",
+   "streamflow_contracts": 0,
+   "rpc_s": 1.56,
+   "err": null
+  },
+  {
+   "id": "perle",
+   "rank": 1081,
+   "mcap": 9695020,
+   "mint": "PERLEQKUNUp1dgFZ8EvyXHdN9d6ZQqfGxALDvfs6pDs",
+   "streamflow_contracts": 0,
+   "rpc_s": 0.55,
+   "err": null
+  }
+ ]
+}

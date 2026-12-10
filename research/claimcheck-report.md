@@ -1,4 +1,6 @@
-# Claim Check: phase 4 report (PARTIAL: stopped at a failed kill test)
+# Claim Check: phase 4 report: DROPPED
+
+> **DROPPED 10 Dec 2026 (Selim, option B via HEAD).** Reasons: (1) the density test failed: 0 safety claims in 475 public-channel posts, numeric claims come from accurate bot feeds, and no group export was coming; (2) collisions with [Sunny](https://github.com/jmgomezl/sunny) (Telegram group guard) and [`claims-cross-examiner`](https://github.com/whisper-web3/claims-cross-examiner) (claim verdicts in this track); (3) its autonomous mode depends on access to other people's groups. Replaced by an idea sprint (see idea-candidates.md, "Sprint 2").
 
 Updated 10 Dec 2026 ~09:50 TR. Pick: Claim Check (main), with Copycat Guard as a mode (Selim, via HEAD).
 **Verdict so far: WEAKENED, one test pending.** Phase 4 stopped here and phase 5 is not started, pending Selim's decision.
