@@ -268,7 +268,7 @@ export function projectEventAtClock(event: RadarEvent, clockMs: number): RadarEv
       ? event.movement
       : undefined;
 
-  const evidenceState: RadarEvent["evidenceState"] = movementVisible
+  const evidenceState: RadarEvent["evidenceState"] = withdrawalVisible
     ? (event.evidenceState ?? "checked")
     : "awaiting";
 

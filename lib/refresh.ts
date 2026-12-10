@@ -311,11 +311,18 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
               lastCheckedAt: nowIso,
               error: "CoinGecko returned no valid market fields for upcoming watchlist.",
             }
-          : {
-              status: "ok",
-              lastOkAt: nowIso,
-              lastCheckedAt: nowIso,
-            };
+          : upcomingPriced < upcoming.length
+            ? {
+                status: "partial",
+                lastOkAt: nowIso,
+                lastCheckedAt: nowIso,
+                error: `CoinGecko priced ${upcomingPriced}/${upcoming.length} upcoming tokens.`,
+              }
+            : {
+                status: "ok",
+                lastOkAt: nowIso,
+                lastCheckedAt: nowIso,
+              };
 
   const anyLiveSuccess = schedulesLoaded > 0 || upcomingPriced > 0;
   if (!anyLiveSuccess) {
@@ -324,8 +331,12 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
     }
     const preservedEvents = previous.events.map((event): RadarEvent => {
       const marketState: MarketState | undefined = event.market ? "stale" : event.marketState;
-      const evidenceState: RadarEvent["evidenceState"] =
-        event.withdrawal && event.movement ? "checked" : "unavailable";
+      const isUpcoming = Date.parse(event.scheduledAt) > nowMs;
+      const evidenceState: RadarEvent["evidenceState"] = isUpcoming
+        ? (event.evidenceState ?? "awaiting")
+        : event.withdrawal && event.movement
+          ? "checked"
+          : "unavailable";
       return { ...event, marketState, evidenceState };
     });
     const preservedUpdates = previous.updates ?? [];
@@ -350,10 +361,11 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
     };
   }
 
+  const snapshotCheckedAt = schedulesLoaded > 0 ? nowIso : (previous?.checkedAt ?? nowIso);
   const { updates, newUpdates, suppressedDuplicates } = mergeUpdates(previous?.updates, events, nowIso);
   const run: RunSummary = {
     runNumber: (previous?.run?.runNumber ?? 0) + 1,
-    checkedAt: nowIso,
+    checkedAt: snapshotCheckedAt,
     newUpdates,
     suppressedDuplicates,
     watchlistTotal: WATCHLIST.length,
@@ -365,7 +377,7 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
 
   return {
     mode: "live",
-    checkedAt: nowIso,
+    checkedAt: snapshotCheckedAt,
     lastAttemptAt: nowIso,
     events,
     updates,

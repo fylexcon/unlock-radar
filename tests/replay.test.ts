@@ -44,7 +44,7 @@ test("replay clock steps emit deterministic event states and badges matching liv
 
   const step1 = projectFeedAtClock(replay, steps[1].clockMs);
   assert.deepEqual(step1.updates?.map((u) => u.state), ["withdrawn", "scheduled"]);
-  assert.equal(deriveEventBadge(step1.events[0], steps[1].at).label, "Withdrawn · Awaiting Follow-Up");
+  assert.equal(deriveEventBadge(step1.events[0], steps[1].at).label, "Withdrawn · No Debit Observed");
 
   const step2 = projectFeedAtClock(replay, steps[2].clockMs);
   assert.deepEqual(step2.updates?.map((u) => u.state), ["new_lock", "withdrawn", "scheduled"]);

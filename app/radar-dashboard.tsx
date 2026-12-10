@@ -461,16 +461,18 @@ export function RadarDashboard({
   );
 
   const run = liveFeed.run;
-  const degradedSources: string[] = [];
+  const degradedSources: { label: string; lastOkAt?: string }[] = [];
   if (run?.solana.status === "error" || run?.solana.status === "partial") {
-    degradedSources.push(
-      `Solana RPC (${run.solana.error ?? run.solana.status})`,
-    );
+    degradedSources.push({
+      label: `Solana RPC (${run.solana.error ?? run.solana.status})`,
+      lastOkAt: run.solana.lastOkAt,
+    });
   }
-  if (run?.coingecko.status === "error") {
-    degradedSources.push(
-      `CoinGecko Pro On-Chain (${run.coingecko.error ?? "unavailable"})`,
-    );
+  if (run?.coingecko.status === "error" || run?.coingecko.status === "partial") {
+    degradedSources.push({
+      label: `CoinGecko Pro On-Chain (${run.coingecko.error ?? run.coingecko.status})`,
+      lastOkAt: run.coingecko.lastOkAt,
+    });
   }
 
   function switchMode(nextMode: ViewMode) {
@@ -585,11 +587,19 @@ export function RadarDashboard({
             <span className="badge badge-amber">Upstream Degraded</span>
             <span>
               Degraded source{degradedSources.length > 1 ? "s" : ""}:{" "}
-              <strong className="mono">{degradedSources.join(" · ")}</strong>. Preserved prior
-              snapshot from{" "}
-              <strong className="mono">{formatUtcTimestamp(liveFeed.checkedAt)}</strong> (
-              {formatAge(liveFeed.checkedAt, renderedAt)})
-              {liveFeed.lastAttemptAt && liveFeed.lastAttemptAt !== liveFeed.checkedAt
+              <strong className="mono">
+                {degradedSources
+                  .map(
+                    (source) =>
+                      `${source.label} — last OK ${
+                        source.lastOkAt
+                          ? `${formatUtcTimestamp(source.lastOkAt)} (${formatAge(source.lastOkAt, renderedAt)})`
+                          : "no prior OK run"
+                      }`,
+                  )
+                  .join(" · ")}
+              </strong>
+              {liveFeed.lastAttemptAt
                 ? ` · Last attempt ${formatUtcTimestamp(liveFeed.lastAttemptAt)}`
                 : ""}
               .

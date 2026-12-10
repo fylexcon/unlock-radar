@@ -33,7 +33,9 @@ as $$
   values ('current', (snapshot->>'checkedAt')::timestamptz, snapshot)
   on conflict (id) do update
   set checked_at = excluded.checked_at, payload = excluded.payload
-  where excluded.checked_at > public.radar_feed.checked_at;
+  where excluded.checked_at >= public.radar_feed.checked_at
+    and coalesce((excluded.payload->>'lastAttemptAt')::timestamptz, excluded.checked_at)
+      > coalesce((public.radar_feed.payload->>'lastAttemptAt')::timestamptz, public.radar_feed.checked_at);
 
   insert into public.radar_event_updates (
     event_id,
@@ -52,7 +54,12 @@ as $$
     (item->>'recordedAt')::timestamptz,
     item->>'summary',
     item->>'txSignature'
-  from jsonb_array_elements(coalesce(snapshot->'updates', '[]'::jsonb)) as item
+  from jsonb_array_elements(
+    case
+      when jsonb_typeof(snapshot->'updates') = 'array' then snapshot->'updates'
+      else '[]'::jsonb
+    end
+  ) as item
   on conflict (event_id, state) do nothing;
 $$;
 

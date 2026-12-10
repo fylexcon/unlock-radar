@@ -261,8 +261,12 @@ test("refreshFeed isolates Solana RPC HTTP 500 and preserves full cached snapsho
   });
 
   assert.equal(rpcOutage.mode, "live");
+  assert.equal(rpcOutage.checkedAt, t1.toISOString());
+  assert.equal(rpcOutage.lastAttemptAt, t2.toISOString());
   assert.equal(rpcOutage.run?.solana.status, "error");
+  assert.equal(rpcOutage.run?.solana.lastOkAt, t1.toISOString());
   assert.equal(rpcOutage.run?.coingecko.status, "ok");
+  assert.equal(rpcOutage.run?.coingecko.lastOkAt, t2.toISOString());
   assert.equal(rpcOutage.events.find((e) => e.symbol === DOGE.symbol)?.marketState, "fresh");
   assert.equal(rpcOutage.events.find((e) => e.symbol === NEET.symbol)?.evidenceState, "checked");
 
@@ -277,7 +281,11 @@ test("refreshFeed isolates Solana RPC HTTP 500 and preserves full cached snapsho
   assert.equal(totalOutage.mode, "cached");
   assert.equal(totalOutage.checkedAt, t1.toISOString());
   assert.equal(totalOutage.lastAttemptAt, t3.toISOString());
-  assert.equal(totalOutage.events.find((e) => e.symbol === DOGE.symbol)?.marketState, "stale");
+  const outageDoge = totalOutage.events.find((e) => e.symbol === DOGE.symbol);
+  const outageNeet = totalOutage.events.find((e) => e.symbol === NEET.symbol);
+  assert.equal(outageDoge?.marketState, "stale");
+  assert.equal(outageDoge?.evidenceState, "awaiting");
+  assert.equal(outageNeet?.evidenceState, "checked");
   assert.equal(totalOutage.updates?.length, 4);
   assert.equal(totalOutage.run?.solana.status, "error");
   assert.equal(totalOutage.run?.coingecko.status, "error");
