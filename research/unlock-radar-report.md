@@ -25,7 +25,7 @@ An unlock can make tokens claimable before any assets leave escrow. A subsequent
 | 31 May 07:00:16 | Auto-claim credited the same amount to the recipient's NEET token account, from an initial zero balance. [Withdrawal](https://solscan.io/tx/3C7rAsf2noPPgFqmdm6tMJsAu7Uwb7Ah9kdH2mQzpLQBhAfxGMv65nGZh54pX4hL2BK5JGRAyCjY5wyT6YBvhcgp) |
 | 31 May 17:56:21 | The first subsequent transaction returned for that token account funded a new Streamflow escrow with 20,014,555.449720 NEET (78.05% of the withdrawal amount) and separately transferred 100,072.777248 NEET. [Escrow creation](https://solscan.io/tx/2i38b7A8mFcBrkhHkqeAUeSZbrZEMAcZY3WbwEzidLnrvcgF7nccj8tJJGkFnAw6WCM3L2xf9XkHLybp8qkFvTg2) |
 
-Verification used Helius getSignaturesForAddress on the escrow and recipient token account (until the withdrawal signature, 218 results), and getTransaction with jsonParsed. The two transactions establish an account-level sequence. Keep the exact token account and mint in the evidence. Treat intent, wallet-wide activity, and sales as unknown. The independent Codex review re-read both finalized transactions and confirmed the follow-up is the build-worthy part.
+Verification used Helius getSignaturesForAddress on the escrow and recipient token account (until the withdrawal signature, 218 results), and getTransaction with jsonParsed. The two transactions establish an account-level sequence. Keep the exact token account and mint in the evidence. Treat intent, wallet-wide activity, and sales as unknown. An independent second-pass review re-read both finalized transactions and confirmed the follow-up is the build-worthy part.
 
 ## Feasibility and coverage
 

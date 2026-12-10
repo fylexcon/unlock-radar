@@ -196,7 +196,7 @@ test("parseCoinGeckoNumber and refreshFeed separate valid zeros from missing val
 
   const t1 = new Date("2026-12-10T09:00:00.000Z");
   const t2 = new Date("2026-12-10T10:00:00.000Z");
-  const t3 = new Date("2026-12-10T11:00:00.000Z");
+  const tThird = new Date("2026-12-10T11:00:00.000Z");
 
   // Run 1: valid zero reserves & valid zero volume -> fresh, warning false
   const run1 = await refreshFeed(undefined, {
@@ -246,7 +246,7 @@ test("parseCoinGeckoNumber and refreshFeed separate valid zeros from missing val
         volume_usd: { h24: "120" },
       },
     }),
-    now: () => t3,
+    now: () => tThird,
     rpcUrl: MOCK_RPC_URL,
     coingeckoApiKey: MOCK_CG_KEY,
   });
@@ -291,7 +291,7 @@ test("refreshFeed isolates CoinGecko HTTP 429 and keeps prior snapshot age", asy
 test("refreshFeed isolates Solana RPC HTTP 500 and preserves full cached snapshot on total outage", async () => {
   const t1 = new Date("2026-12-10T09:00:00.000Z");
   const t2 = new Date("2026-12-10T10:00:00.000Z");
-  const t3 = new Date("2026-12-10T11:00:00.000Z");
+  const tThird = new Date("2026-12-10T11:00:00.000Z");
 
   const run1 = await refreshFeed(undefined, {
     fetchImpl: createMockFetch(),
@@ -327,14 +327,14 @@ test("refreshFeed isolates Solana RPC HTTP 500 and preserves full cached snapsho
   // Case B: Both Solana RPC and CoinGecko fail -> cached mode preserving previous checkedAt verbatim
   const totalOutage = await refreshFeed(run1, {
     fetchImpl: createMockFetch({ rpcStatus: 500, coingeckoStatus: 429 }),
-    now: () => t3,
+    now: () => tThird,
     rpcUrl: MOCK_RPC_URL,
     coingeckoApiKey: MOCK_CG_KEY,
   });
 
   assert.equal(totalOutage.mode, "cached");
   assert.equal(totalOutage.checkedAt, t1.toISOString());
-  assert.equal(totalOutage.lastAttemptAt, t3.toISOString());
+  assert.equal(totalOutage.lastAttemptAt, tThird.toISOString());
   const outageDoge = totalOutage.events.find((e) => e.symbol === DOGE.symbol);
   const outageNeet = totalOutage.events.find((e) => e.symbol === NEET.symbol);
   assert.equal(outageDoge?.id, previousDoge.id);

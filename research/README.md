@@ -8,4 +8,4 @@ The backup, Proposal Impact Reviewer, has no measured frequency of relevant prop
 
 Before implementation, confirm that one scheduled run can persist its checkpoint and publish a durable update on the chosen free hosting setup. Check the fresh doge-head-coin market snapshot again before recording. Use the replay whenever live data is unavailable, with its original timestamps visible. [Evidence and gates](unlock-radar-report.md) · [Build plan](build-plan.md)
 
-Sibling review covered both research summaries and candidate files. Priced In follows exchange announcements. Settlement Currency Check compares stablecoin proceeds for a specific sell. Trading also dropped an unlock-volume concept because Tokenomist covered that comparison, reinforcing the case for leading with the withdrawal follow-up.
+A review of our other two entries covered both research summaries and candidate files. Priced In follows exchange announcements. Settlement Currency Check compares stablecoin proceeds for a specific sell. Trading also dropped an unlock-volume concept because Tokenomist covered that comparison, reinforcing the case for leading with the withdrawal follow-up.

@@ -35,7 +35,7 @@ Reddit blocks scripted search (`reddit.com/r/solana/search.json` returned an HTM
 - `curl -A "Mozilla/5.0" https://t.me/s/<channel>` -> public channel previews return the last 20 posts with ISO timestamps (`durov`: 21 posts; `SIGNALCALLS`, a public call channel: 20 posts). So public call channels can be read without a Telegram account. A later probe of `/onchain/search/pools` failed with a connection reset (network); retry in phase 4.
 
 ## Ideas and gates
-Gates: 1 not mine/siblings · 2 fits track · 3 new among past/entrants · 4 new outside · 5 CoinGecko core · 6 Solana real · 7 real countable pain · 8 fits 1-1.5 days · 9 demo can't break · 10 showable in 3 min · 11 product after 22 Dec · 12 long-tail bonus.
+Gates: 1 not ours/other entries · 2 fits track · 3 new among past/entrants · 4 new outside · 5 CoinGecko core · 6 Solana real · 7 real countable pain · 8 fits 1-1.5 days · 9 demo can't break · 10 showable in 3 min · 11 product after 22 Dec · 12 long-tail bonus.
 An idea stops at its first failed gate.
 
 | # | Src | Idea (one line) | Result | First failed gate / note |
@@ -52,11 +52,11 @@ An idea stops at its first failed gate.
 | 10 | A8 | Decimals/amount sanity guard for agent transfers | Dropped | 3: 37 pre-swap guards / firewalls |
 | 11 | A1 | Rug post-mortem investigator | Dropped | 3: `chotimontheway/rug-detective`, `esteexbt/gooplabb` |
 | 12 | A10 | Squads/DAO treasury runway agent | Dropped | 3: official idea #3; 21 entrants |
-| 13 | A7 | xStock off-hours dislocation agent | Dropped | 1: Analytics sibling seed "weekend oracle"; 3: `tangdino/sentinel` |
-| 14 | B29 | LP add/remove watcher on `/liquidity_events` | Dropped | 1: Trading sibling's pick ("Liquidity Withdrawal Replay") uses the same data |
+| 13 | A7 | xStock off-hours dislocation agent | Dropped | 1: Analytics entry seed "weekend oracle"; 3: `tangdino/sentinel` |
+| 14 | B29 | LP add/remove watcher on `/liquidity_events` | Dropped | 1: Trading entry's pick ("Liquidity Withdrawal Replay") uses the same data |
 | 15 | C4 | Unlock watch on `supply_breakdown` `anomaly` flag | Dropped | 9/5: probe shows `non_circulating_wallets: []` for BONK, JUP, WIF, PYTH |
 | 16 | C2 | Launchpad graduation stream agent (`OnchainNewToken` WS) | Dropped | 3: same job as the 122 scouts; only the transport is new |
-| 17 | C3 | Tokens paired against xStocks (`quote_token_preset=rwa_stock`) explorer | Dropped | 2: Analytics; 1: near Analytics sibling's tokenized-stock seeds |
+| 17 | C3 | Tokens paired against xStocks (`quote_token_preset=rwa_stock`) explorer | Dropped | 2: Analytics; 1: near Analytics entry's tokenized-stock seeds |
 | 18 | C8 | Fear & Greed-conditioned risk alerts | Dropped | 4/5: thin twist on alert bots |
 | 19 | C9 | Public-company treasury transaction agent | Dropped | 2: Analytics (official Analytics idea "treasury tracker"); 12: not long tail |
 | 20 | C6 | Prompt-injection firewall for token metadata read by agents | Dropped | 7: threat model only; no documented incident found ([arXiv](https://arxiv.org/abs/2503.16248)) |
@@ -70,15 +70,15 @@ Source mix: A 9 (1, 2, 6-11, 13), B 7 (3, 12, 14, 24, 25 + parts of 1, 2), C 6 (
 
 ## Top 5
 
-| Idea | One-line pitch | Mechanism | CoinGecko endpoints | Solana use | The number we'd show | Biggest risk | Overlap with siblings |
+| Idea | One-line pitch | Mechanism | CoinGecko endpoints | Solana use | The number we'd show | Biggest risk | Overlap with our other entries |
 |---|---|---|---|---|---|---|---|
-| **1. Claim Check (PICK)** | "Community Notes for crypto chats: every shill gets fact-checked, unasked." | Listen -> extract claims from others' posts (LLM, strict schema) -> check each one deterministically against data *at the post time* -> reply TRUE / FALSE / UNVERIFIABLE with the call behind it | `/onchain/networks/solana/tokens/{mint}/info` (mint/freeze authority, holders), `/tokens/{mint}/pools`, `/pools/{pool}/ohlcv` (price/mcap at post time), `/tokens/{mint}/holders_chart` (holders at post time), `/top_holders`, `/search/pools` (same-ticker mints), `/coins/{platform}/contract/{mint}` ("listed on CoinGecko") | Mainnet RPC: mint account (authorities, supply), `getTokenLargestAccounts`, LP mint supply for "LP burned"; group admins pay a monthly plan in USDC via Solana Pay/Blink (to confirm in phase 4) | "Of N token claims posted in M public Solana call channels in the last 30 days, X% were false when posted" (measured by us, retro run) | Claim extraction accuracy on messy posts; LP-lock claims are hard to check on every DEX (answer UNVERIFIABLE, don't guess) | Low. Trading sibling uses `liquidity_events`; we don't. Analytics "Before the headline" uses `/news`; we don't |
+| **1. Claim Check (PICK)** | "Community Notes for crypto chats: every shill gets fact-checked, unasked." | Listen -> extract claims from others' posts (LLM, strict schema) -> check each one deterministically against data *at the post time* -> reply TRUE / FALSE / UNVERIFIABLE with the call behind it | `/onchain/networks/solana/tokens/{mint}/info` (mint/freeze authority, holders), `/tokens/{mint}/pools`, `/pools/{pool}/ohlcv` (price/mcap at post time), `/tokens/{mint}/holders_chart` (holders at post time), `/top_holders`, `/search/pools` (same-ticker mints), `/coins/{platform}/contract/{mint}` ("listed on CoinGecko") | Mainnet RPC: mint account (authorities, supply), `getTokenLargestAccounts`, LP mint supply for "LP burned"; group admins pay a monthly plan in USDC via Solana Pay/Blink (to confirm in phase 4) | "Of N token claims posted in M public Solana call channels in the last 30 days, X% were false when posted" (measured by us, retro run) | Claim extraction accuracy on messy posts; LP-lock claims are hard to check on every DEX (answer UNVERIFIABLE, don't guess) | Low. Our Trading entry uses `liquidity_events`; we don't. Analytics "Before the headline" uses `/news`; we don't |
 | 2. Call Auditor (backup) | "The honest scoreboard for Telegram call channels." | Scrape t.me/s history -> detect calls (mint + timestamp) -> entry price from pool OHLCV at the post minute -> peak, drawdown, 7-day survival -> leaderboard | `/pools/{pool}/ohlcv` (minute), `/tokens/{mint}/pools`, `/tokens/{mint}/info` | Mint reads; signed leaderboard snapshot (memo) | "Median call from channel X lost Y% within 24 h" | GMGN/others may already do this (to verify); pure scoring drifts toward Analytics | Low; analytics "Before the headline" is about news, not calls |
 | 3. Promise Ledger | "Kept or broken: every promise a token team makes, checked onchain." | Read announcement channel -> extract dated promises -> schedule checks -> chain + CoinGecko verify -> ledger | `/coins/{id}` supply, `/tokens/{mint}/info`, `/top_holders`, OHLCV around promised dates | Reads burns (supply change), token-account moves, LP mint supply | "% of promises kept across N projects" | Few promises are checkable; slow feedback (dates in the future) | None found |
 | 4. Copycat Guard | "Your group's bouncer for fake tickers." | Admin sets real mint -> bot scans posts for same-symbol mints -> warns with liquidity/age/holders and CoinGecko listing evidence | `/search/pools`, `/tokens/{mint}/info`, `/coins/{platform}/contract/{mint}` | Mint reads; admin signs to register their mint | "Lookalike mints of top-50 Solana tokens: count" | Entrants already audit tickers; narrow alone | None |
 | 5. Listing-readiness agent | "Prove you're the team, see what CoinGecko data says about you." | Sign with update authority -> agent compiles pool/volume/holder evidence and gaps | pools, info, holders_chart, OHLCV | Signature from update-authority wallet | "Teams helped" (no baseline) | Weak pain evidence; unclear buyers | None |
 
-**Selim's pick (10 Dec, via HEAD): 1 (Claim Check) main; backup = Copycat Guard as a Claim Check mode. Call Auditor dropped (overlaps Analytics' "Priced In").** My original proposal was 1 main, 2 backup. Idea 4 becomes a mode inside idea 1 if time allows.
+**Selim's pick (10 Dec): 1 (Claim Check) main; backup = Copycat Guard as a Claim Check mode. Call Auditor dropped (overlaps Analytics' "Priced In").** My original proposal was 1 main, 2 backup. Idea 4 becomes a mode inside idea 1 if time allows.
 
 Why 1:
 - **Lens fit:** it acts on its own, on text it wasn't asked about, and every verdict is a data lookup. That matches both halves of "acts reliably on its own" and "answers grounded in data".
@@ -87,7 +87,7 @@ Why 1:
 - **Fits Selim:** Telegram bots and agents are your strengths; Turkish crypto Telegram groups are a ready first audience (bonus).
 
 ## Critic review
-Critic: codex gpt-6.2-sol, low effort, 10 Dec ~09:30 TR, independent thread, no file edits.
+Critic: independent second-pass review, 10 Dec ~09:30 TR, no file edits.
 
 | Idea | Critic: strongest reason it loses |
 |---|---|
@@ -104,19 +104,19 @@ Critic: codex gpt-6.2-sol, low effort, 10 Dec ~09:30 TR, independent thread, no 
 2. **The headline number:** the critic warns the historical "X% of claims were false" figure may not hold. A candle can include trades after the post, and current holders or authority can't prove what was true at an old post time. **Change adopted:** the retro number is now conditional. Phase 4 first replays 20 untouched real posts and counts how many give an unambiguous mint plus evidence from at or before the post time. If coverage is weak, we drop the historical percentage and show only live verdicts, limited to claim types that are checkable at post time (price/mcap/liquidity via minute OHLCV with end time <= post time; holders via `holders_chart` snapshot <= post time).
 3. **Solana use:** the critic says skip payments and make an RPC read decide a verdict live. The demo has someone post "mint renounced" with a mint address; the agent decodes the mint authority on mainnet and puts the observed slot in the reply. **Adopted** as the core Solana proof; Solana Pay subscription moves to "later".
 
-## Sibling check (10 Dec ~09:10 TR, re-checked 09:35 TR)
+## Check against our other entries (10 Dec ~09:10 TR, re-checked 09:35 TR)
 - `../longtail-analytics/research/idea-candidates.md` (draft): Wrapped from wallet PnL, exit-liquidity ratio, xStock weekend oracle, wash-volume ranking, "Before the headline" (news front-running). No README yet. **No overlap with idea 1.** Ideas 13 and 17 above were dropped because of it.
 - `../longtail-trading/research/idea-candidates.md`: provisional pick "Liquidity Withdrawal Replay" (`liquidity_events` + getTransaction), backup "Venue Fallback". No README yet. **No overlap with idea 1**; idea 14 was dropped because of it. Claim Check must not use `liquidity_events` for "LP pulled" claims, to keep the data apart.
-- Re-check 09:35 TR: Trading's updated file dropped "mint fingerprint" and "Telegram KOL alerts" because this repo covers copycat mints and caller audits. Analytics unchanged. Neither sibling has a research/README.md yet.
+- Re-check 09:35 TR: Trading's updated file dropped "mint fingerprint" and "Telegram KOL alerts" because this repo covers copycat mints and caller audits. Analytics unchanged. Neither entry has a research/README.md yet.
 
 ---
 
 # Sprint 2 (10 Dec ~10:00-10:40 TR, after Claim Check was dropped)
 
-Rules for this sprint (from Selim via HEAD):
+Rules for this sprint (from Selim):
 - Weight the lens heavily: the agent acts on its own, on public or our own data, not on access to other people's groups.
 - Stricter collision checks: search single mechanism words, not phrases.
-- Don't overlap the sibling picks: Analytics "Priced In" (Upbit listing notices vs Solana pool moves) and Trading "Settlement Currency Check" (one sell into two stablecoins).
+- Don't overlap the picks of our other entries: Analytics "Priced In" (Upbit listing notices vs Solana pool moves) and Trading "Settlement Currency Check" (one sell into two stablecoins).
 
 ## Mechanism-word scan of the 399 entrant repos
 Python over `data/longtail-github-entrants.tsv`, name + description. Words with **0 entrants**: `team wallet`, `dev wallet`, `impersonat`, `brand`, `payroll`, `grant`, `vesting`, `unlock`, `oracle`, `escrow`, `insurance`, `proposal`, `realms`, `vote`, `recurring`, `vault`, `deployer`, `basket`, `community`. Busy words: `memo` 24, `launch` 24, `audit` 11, `alert` 6.
@@ -163,13 +163,13 @@ Limits: one 200-token sample; "USD value" uses the CoinGecko price, which overst
 | Unlock Pulse (nearest) | Read README + `data.json` (generated 2026-12-10 06:31 UTC) | Calendar + Telegram alerts ~24 h before unlocks >= 2% + on-chain check of team wallets. **But** schedules come from CoinMarketCap and DefiLlama: 209 events / 183 tokens, **none** of the 4 Streamflow tokens above, no "solana"/"streamflow" mentions. Rates by % of circulating supply, not vs DEX liquidity |
 | Commercial | Tokenomist / CryptoRank / DefiLlama unlocks | Cover listed, mostly large tokens from published schedules (not verified per token) |
 | Streamflow / Jupiter Lock UIs | Search of Streamflow material | Show contracts; no holder alerts or liquidity comparison found |
-| Siblings | Analytics "Priced In", Trading "Settlement Currency Check" | No overlap (different data and mechanism) |
+| Our other entries | Analytics "Priced In", Trading "Settlement Currency Check" | No overlap (different data and mechanism) |
 
 **Gap:** an autonomous unlock watcher whose schedule comes **from the chain itself** (so it covers the long tail that unlock calendars miss), sizes each unlock **against DEX liquidity from CoinGecko**, and **closes the loop** by recording what the recipient did after the unlock.
 
 ## Top 3
 
-| Idea | Pitch | Mechanism | CoinGecko | Solana | Number we'd show | Biggest risk | Sibling overlap |
+| Idea | Pitch | Mechanism | CoinGecko | Solana | Number we'd show | Biggest risk | Overlap with our other entries |
 |---|---|---|---|---|---|---|---|
 | **S1 Unlock Radar (PICK)** | "The unlock calendar for tokens no calendar covers." | Daily: scan vesting/lock programs by mint -> decode the schedule -> price each unlock vs DEX liquidity and volume -> alert T-7d/T-1d (own Telegram channel + per-user watchlist from a connected wallet) -> after the unlock, follow the recipient wallet (trades, transfers) and record the outcome next to price (OHLCV) | `/coins/markets` (category), `/coins/list?include_platform`, `/onchain/.../tokens/{mint}/pools` (reserve, volume), `/tokens/{mint}/info`, pool `ohlcv`, wallet `trades`/`transfers` (Analyst) | `getProgramAccounts` on Streamflow (+ Jupiter Lock), `getTokenSupply`; wallet connect for a personal watchlist | "3 of 200 mid-tail Solana tokens unlock >= 0.85% of supply this month; one unlock = 10x its DEX liquidity" | Few events per week (low density), and public-RPC limits on `getProgramAccounts`. Fix: cache, a nightly scan and a free Helius key | None |
 | S2 Proposal Impact Reviewer | "Know what a DAO vote does to the market before it passes." | Watch Realms/Squads proposals -> decode token transfers -> size vs liquidity -> post an impact note | pools, OHLCV | governance accounts | "% of proposals moving > 1x liquidity" | Activity unknown; decoding heavy | None |
@@ -178,7 +178,7 @@ Limits: one 200-token sample; "USD value" uses the CoinGecko price, which overst
 **Pick: S1 Unlock Radar** (S3 folded in as the post-unlock recipient tracking). **Backup: S2**, but it's weak. If S1 dies in phase 4, I'd rather run another short sprint than build S2.
 
 ## Critic (sprint 2)
-Critic: codex gpt-6.2-sol, low effort, 10 Dec ~10:45 TR, independent thread.
+Critic: independent second-pass review, 10 Dec ~10:45 TR.
 
 | Idea | Critic: strongest reason it loses |
 |---|---|

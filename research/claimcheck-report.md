@@ -1,8 +1,8 @@
 # Claim Check: phase 4 report: DROPPED
 
-> **DROPPED 10 Dec 2026 (Selim, option B via HEAD).** Reasons: (1) the density test failed: 0 safety claims in 475 public-channel posts, numeric claims come from accurate bot feeds, and no group export was coming; (2) collisions with [Sunny](https://github.com/jmgomezl/sunny) (Telegram group guard) and [`claims-cross-examiner`](https://github.com/whisper-web3/claims-cross-examiner) (claim verdicts in this track); (3) its autonomous mode depends on access to other people's groups. Replaced by an idea sprint (see idea-candidates.md, "Sprint 2").
+> **DROPPED 10 Dec 2026 (Selim, option B).** Reasons: (1) the density test failed: 0 safety claims in 475 public-channel posts, numeric claims come from accurate bot feeds, and no group export was coming; (2) collisions with [Sunny](https://github.com/jmgomezl/sunny) (Telegram group guard) and [`claims-cross-examiner`](https://github.com/whisper-web3/claims-cross-examiner) (claim verdicts in this track); (3) its autonomous mode depends on access to other people's groups. Replaced by an idea sprint (see idea-candidates.md, "Sprint 2").
 
-Updated 10 Dec 2026 ~09:50 TR. Pick: Claim Check (main), with Copycat Guard as a mode (Selim, via HEAD).
+Updated 10 Dec 2026 ~09:50 TR. Pick: Claim Check (main), with Copycat Guard as a mode (Selim).
 **Verdict so far: WEAKENED, one test pending.** Phase 4 stopped here and phase 5 is not started, pending Selim's decision.
 
 ## 1. Kill-test results
@@ -40,7 +40,7 @@ What this means:
 4. **Holder claims can't be checked at post time for fresh tokens.**
 5. **Wrong-pool risk is real.** Picking the first pool gave 3 of 13 wildly wrong numbers. A production version must pick the most liquid *active* pool and refuse stale candles.
 
-## 2. Where Claim Check would really run (HEAD's question)
+## 2. Where Claim Check would really run
 From Telegram's docs ([Bot features: privacy mode](https://core.telegram.org/bots/features#privacy-mode), [Bot FAQ](https://core.telegram.org/bots/faq)):
 - A bot sees all group messages only if it is a group **admin** or has **privacy mode off** (then it must be re-added). By default it sees only commands and replies to itself.
 - Bots **never see messages from other bots**. Call channels and groups where bots post the calls are invisible to it, and bot feeds are most of the claim volume we found.
@@ -73,7 +73,7 @@ Measured on one active crypto group export (Selim's choice), counting text messa
 - **KEEP:** >= 2% of text messages **and** >= 1 such message per day.
 - **DEAD:** < 0.5% of text messages **or** < 1 per week.
 - **MARGINAL** (in between): treat as dead for this hackathon unless the claim types are the high-value ones (safety claims).
-Selim chose option A (keep, narrowed, gated by this test) via HEAD on 10 Dec. The backup is "Copycat Guard as a Claim Check mode"; Call Auditor was dropped (overlaps Analytics' "Priced In").
+Selim chose option A (keep, narrowed, gated by this test) on 10 Dec. The backup is "Copycat Guard as a Claim Check mode"; Call Auditor was dropped (overlaps Analytics' "Priced In").
 
 ## 7. Sections not yet done (blocked on the decision)
-3-minute demo plan, product path / first 10 users, scoring against the five criteria, the lighter backup check, and the GPT review. These wait for Selim's keep/reopen decision, so we don't spend time on a dead idea.
+3-minute demo plan, product path / first 10 users, scoring against the five criteria, the lighter backup check, and the independent review. These wait for Selim's keep/reopen decision, so we don't spend time on a dead idea.

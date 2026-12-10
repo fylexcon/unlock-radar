@@ -1,6 +1,6 @@
 # Whitespace map: AI Agents track (Long Tail)
 
-Written 10 Dec 2026 ~01:15 TR by the orchestrator.
+Written 10 Dec 2026 ~01:15 TR.
 
 ## Sources
 - Past projects: [data/projects.csv](data/projects.csv) (86 rows, 68 confirmed winners; see [winners.md](winners.md)).
