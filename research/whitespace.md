@@ -40,7 +40,7 @@ Keyword rules are in the command log below. "Winners" = past winners with the sa
 | 24 | Telegram bot surface | 2 in sample; 11 for `coingecko telegram bot` | CoinCub | Thin as a surface; all are "paste a mint -> memo" |
 | 25 | Browser extension surface | 2 | Crypto Weather (CG MCP 2025) | Thin |
 | 26 | KOL pre-campaign check | 1 (`before-i-shill`) | — | Thin |
-| 27 | **Fact-checking claims other people post (chats, channels)** | **0** (`fact check crypto telegram`, `coingecko claims verify telegram`, `kol calls solana`: 0 results) | — | **Open** |
+| 27 | **Fact-checking claims other people post (chats, channels)** | ~~0~~ **Correction 10 Dec 09:50 TR:** at least 1 in this track ([`claims-cross-examiner`](https://github.com/whisper-web3/claims-cross-examiner), web form, top coins only) + Analytics price-claim checkers (`price-claim-replay`, `chartcheck-solana`); group guard [Sunny](https://github.com/jmgomezl/sunny) outside. Phrase queries missed them. See [claimcheck-report.md](claimcheck-report.md) | — | **Some** (narrow gap: unprompted, free text, long-tail mints, post-time evidence) |
 | 28 | **Auditing public call channels' past claims/calls** | **0** in Long Tail sample (outside: Kaizen, Kolscan, MadeOnSol rank KOL *wallets*, not post text) | Trenches.top (callers) | **Open** in Long Tail |
 | 29 | Liquidity-event (LP add/remove) watcher using `/liquidity_events` | 1 outside sample (`tailproof-solana`, per platform.md) | — | Open-ish |
 | 30 | Supply-breakdown `anomaly` (locked wallet moved) watcher | 0 (platform.md GH search) | — | Open, but data covers listed coins only |

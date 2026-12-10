@@ -2,6 +2,8 @@
 
 Updated 10 Dec 2026 ~09:15 TR. Inputs: [event-and-judging.md](event-and-judging.md), [platform.md](platform.md), [winners.md](winners.md), [whitespace.md](whitespace.md), [data/longtail-github-entrants.tsv](data/longtail-github-entrants.tsv) (399 entrant repos).
 
+> **Correction (10 Dec 09:50 TR):** the "0 entrants" claim for idea 1 was wrong: [`claims-cross-examiner`](https://github.com/whisper-web3/claims-cross-examiner) is in this track, and Sunny guards Telegram groups. Also, public call channels showed 0 safety claims in 475 posts. See [claimcheck-report.md](claimcheck-report.md).
+
 ## Key facts that shape the filter
 - **This track is crowded:** 350 submissions, the most of the five tracks ([API count](https://superteam.fun/api/listings/d80f40f5-6673-42bf-9db2-0afb119e095e/submission-count/), 9 Dec 21:26 UTC).
 - **The public entrant repos cluster on the same ideas:** new-pool scout (122 of 399), token due-diligence memo (95), CoinGecko MCP wrapper (71), "zero-hallucination receipts" (69), pre-swap guard (37) ([whitespace.md](whitespace.md)). Grounding and receipts are now table stakes.
