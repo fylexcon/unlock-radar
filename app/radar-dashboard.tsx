@@ -151,6 +151,14 @@ function EventCard({
               <span className="mono banner-meta">
                 Snapshot: {formatUtcTimestamp(market.at)} ({formatAge(market.at, referenceIso)})
               </span>
+              <a
+                className="cg-attr"
+                href="https://www.coingecko.com/en/api"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Data powered by CoinGecko ↗
+              </a>
             </div>
           </div>
 
@@ -903,6 +911,22 @@ export function RadarDashboard({
           </p>
         </div>
       </footer>
+
+      <div className="footer-note">
+        <span>
+          Market context:{" "}
+          <a
+            className="cg-attr"
+            href="https://www.coingecko.com/en/api"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Data powered by CoinGecko ↗
+          </a>
+        </span>
+        <span>·</span>
+        <span>On-chain receipts verified from Solana mainnet finalized JSON-RPC</span>
+      </div>
     </main>
   );
 }

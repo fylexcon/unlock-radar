@@ -37,7 +37,7 @@ export async function getLive(): Promise<Feed> {
       const updates =
         feed.updates ?? mergeUpdates(undefined, feed.events, feed.checkedAt).updates;
       const age = Date.now() - Date.parse(feed.checkedAt);
-      const mode = age > 2 * 60 * 60 * 1000 ? "cached" : feed.mode;
+      const mode = age > 3 * 60 * 60 * 1000 ? "cached" : feed.mode;
       return { ...feed, mode, updates };
     }
   } catch {
