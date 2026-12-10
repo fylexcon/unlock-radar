@@ -83,8 +83,24 @@ Why 1:
 - **Fits Selim:** Telegram bots and agents are your strengths; Turkish crypto Telegram groups are a ready first audience (bonus).
 
 ## Critic review
-_Pending: independent critique from codex gpt-6.2-sol (low effort), or gemini-4-neon if Codex is down._
+Critic: codex gpt-6.2-sol, low effort, 10 Dec ~09:30 TR, independent thread, no file edits.
 
-## Sibling check (10 Dec ~09:10 TR)
+| Idea | Critic: strongest reason it loses |
+|---|---|
+| 1 Claim Check | Gives a confident verdict from the wrong mint or wrong time; one bad verdict in the demo sinks it |
+| 2 Call Auditor | Scores a thin-pool candle high as an attainable return, so the leaderboard rewards hype |
+| 3 Promise Ledger | Demo ends with a queue of pending promises; too much for 1.5 days |
+| 4 Copycat Guard | Admin already supplies the real mint, so it looks like an allowlist with stats |
+| 5 Listing-readiness | No demonstrated path to a listing and no reason to come back |
+
+**Agreed:** idea 1 stays the pick ("the unprompted reply to a claim in someone else's post gives it the clearest agent demo").
+
+**Disagreements:**
+1. **Backup:** the critic would make Copycat Guard (idea 4, reworked: flag a mismatch and show which pool the posted mint really trades in) the backup instead of Call Auditor. The reason: it reuses the Telegram listener and mint resolution, while Call Auditor adds historical pool choice and scoring assumptions. **My view:** Copycat Guard alone collides with three ticker-audit entrants, so I'd build it as a mode inside Claim Check, not as a backup. Call Auditor stays the backup, but only as a *real* standalone fallback, with the critic's fix: score with realizable prices (VWAP of actual trades after the post, not candle highs). Selim decides.
+2. **The headline number:** the critic warns the historical "X% of claims were false" figure may not hold. A candle can include trades after the post, and current holders or authority can't prove what was true at an old post time. **Change adopted:** the retro number is now conditional. Phase 4 first replays 20 untouched real posts and counts how many give an unambiguous mint plus evidence from at or before the post time. If coverage is weak, we drop the historical percentage and show only live verdicts, limited to claim types that are checkable at post time (price/mcap/liquidity via minute OHLCV with end time <= post time; holders via `holders_chart` snapshot <= post time).
+3. **Solana use:** the critic says skip payments and make an RPC read decide a verdict live. The demo has someone post "mint renounced" with a mint address; the agent decodes the mint authority on mainnet and puts the observed slot in the reply. **Adopted** as the core Solana proof; Solana Pay subscription moves to "later".
+
+## Sibling check (10 Dec ~09:10 TR, re-checked 09:35 TR)
 - `../longtail-analytics/research/idea-candidates.md` (draft): Wrapped from wallet PnL, exit-liquidity ratio, xStock weekend oracle, wash-volume ranking, "Before the headline" (news front-running). No README yet. **No overlap with idea 1.** Ideas 13 and 17 above were dropped because of it.
 - `../longtail-trading/research/idea-candidates.md`: provisional pick "Liquidity Withdrawal Replay" (`liquidity_events` + getTransaction), backup "Venue Fallback". No README yet. **No overlap with idea 1**; idea 14 was dropped because of it. Claim Check must not use `liquidity_events` for "LP pulled" claims, to keep the data apart.
+- Re-check 09:35 TR: Trading's updated file dropped "mint fingerprint" and "Telegram KOL alerts" because this repo covers copycat mints and caller audits. Analytics unchanged. Neither sibling has a research/README.md yet.
