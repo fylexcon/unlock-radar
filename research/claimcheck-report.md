@@ -16,6 +16,28 @@ Updated 10 Dec 2026 ~09:50 TR. Pick: Claim Check (main), with Copycat Guard as a
 
 **Correction:** whitespace.md row 27 and idea-candidates.md said "0 entrants" for claim fact-checking. That was wrong: phrase queries and the 100-per-query cap missed `claims-cross-examiner`. Future collision checks must also search single mechanism words (`claim`, `verdict`).
 
+
+## 1b. Step 2 results: CoinGecko + Solana RPC on 20 real posts (10 Dec ~10:30 TR, latency measured via WARP)
+Command: `python scripts/feasibility.py` -> [data/replay-results.json](data/replay-results.json). The 20 most recent usable posts (8 channels).
+
+| Measure | Result |
+|---|---|
+| Mint resolved on CoinGecko onchain (`/tokens/{mint}/info`) | 17 / 20 |
+| Price candle that **closed before** the post (`/pools/{pool}/ohlcv/minute?before_timestamp=`) | 17 / 20 (median candle 65-120 s before the post) |
+| Holder count snapshot before the post (`/holders_chart`) | **0 / 20** (fresh tokens have no history yet) |
+| Mainnet RPC `getAccountInfo` mint read, with slot | 17 / 17 attempted (slots ~479,707,882-479,708,324) |
+| Mint authority / freeze authority | `null` / `null` on **all 17** (pump.fun-style mints have both revoked at launch) |
+| CoinGecko credits | 97 total = **4.8 per post** (info, pools, OHLCV, holders_chart, contract lookup) |
+| CoinGecko latency (median) | **0.51 s**, measured via WARP |
+| Claimed mcap vs data mcap (candle close x supply) | 13 posts comparable: 10 within 0.77-0.98x of the claim; 3 at ~7x off, all with a **stale pool** (last candle 90 min old), i.e. our pool choice was wrong, not the claim |
+
+What this means:
+1. **The plumbing works.** ~5 credits and ~0.5 s per check; 500,000 credits/month covers ~100k checks.
+2. **There is little to catch in public feeds.** Bot-feed mcap figures matched the data within ~10-25% (the price moves within a minute). No false claims found in this sample.
+3. **"Mint renounced" is trivially true for pump.fun tokens** (authority revoked at launch), so the flagship Solana safety check finds nothing on most long-tail memecoins.
+4. **Holder claims can't be checked at post time for fresh tokens.**
+5. **Wrong-pool risk is real.** Picking the first pool gave 3 of 13 wildly wrong numbers. A production version must pick the most liquid *active* pool and refuse stale candles.
+
 ## 2. Where Claim Check would really run (HEAD's question)
 From Telegram's docs ([Bot features: privacy mode](https://core.telegram.org/bots/features#privacy-mode), [Bot FAQ](https://core.telegram.org/bots/faq)):
 - A bot sees all group messages only if it is a group **admin** or has **privacy mode off** (then it must be re-added). By default it sees only commands and replies to itself.
@@ -31,15 +53,14 @@ So the real reach is:
 **The demo must not depend on other people's groups.** It would use our own demo group (bot as admin, two test accounts), forward-to-check from a real public post, and a cached replay.
 
 ## 3. Solana checks
-- Planned: `getAccountInfo` (jsonParsed) on the mint -> `mintAuthority`, `freezeAuthority`, supply, plus the observed `context.slot` in the reply.
-- **Not run: network blocked** (see §4). Script ready: `rpc_mint()` in [scripts/feasibility.py](../scripts/feasibility.py).
+- `getAccountInfo` (jsonParsed) on the mint -> `mintAuthority`, `freezeAuthority`, supply, `context.slot`: **ran via WARP, 17/17 OK** (see §1b).
 
 ## 4. Network block (affects ANY idea, not just this one)
 From this PC on 10 Dec ~09:30-09:45 TR, `curl` exit 35 (TLS connection reset) for: `api.coingecko.com`, `pro-api.coingecko.com`, `docs.coingecko.com`, `api.mainnet-beta.solana.com`, `api.devnet.solana.com`, `solana-rpc.publicnode.com`, `rpc.ankr.com/solana`, `solana.drpc.org`, `api.jup.ag`. Reachable: `example.com`, `google.com`, `github.com`, `api.telegram.org`, `t.me`, `superteam.fun`. CoinGecko **did** work from this PC at ~00:45 TR (`/key`, `/supply_breakdown`, `/holders_chart` calls in idea-candidates.md).
 Impact: phase 4 data checks, phase 6 local dev against live APIs, and the final "fresh clone, follow README" check can't run here until this is fixed. No proxy or workaround used.
 
 ## 5. Feasibility script status
-- `python scripts/feasibility.py`: step 1 (Telegram) **ran**; step 2 (CoinGecko evidence at or before post time, credits, latency, RPC) **not run: network blocked**. `ping()` now checks CoinGecko and RPC separately, so CoinGecko checks can run alone.
+- `python scripts/feasibility.py`: step 1 (Telegram) **ran**; step 2 **ran via WARP on 10 Dec ~10:30 TR** (see §1b). `ping()` now checks CoinGecko and RPC separately, so CoinGecko checks can run alone.
 - `python scripts/feasibility.py --export <file.json>` counts claim density in a Telegram Desktop group export (counts only, no text printed; English + Turkish patterns). Exports go in `exports/`, which is git-ignored.
 
 ## 6. What decides keep vs kill

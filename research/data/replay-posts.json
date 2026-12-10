@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-10T06:36:49+00:00",
+ "generated_utc": "2026-12-10T07:00:36+00:00",
  "seeds": [
   "SIGNALCALLS",
   "flydex",
@@ -59,7 +59,7 @@
   {
    "channel": "spydefi",
    "posts": 20,
-   "one_mint": 17,
+   "one_mint": 16,
    "one_mint_and_claim": 0,
    "error": null
   },
@@ -88,7 +88,7 @@
    "channel": "pumpfun_tracker",
    "posts": 20,
    "one_mint": 20,
-   "one_mint_and_claim": 18,
+   "one_mint_and_claim": 19,
    "error": null
   },
   {
@@ -148,13 +148,6 @@
    "error": null
   },
   {
-   "channel": "DoxxedChannel",
-   "posts": 19,
-   "one_mint": 10,
-   "one_mint_and_claim": 0,
-   "error": null
-  },
-  {
    "channel": "Doxxedgems",
    "posts": 20,
    "one_mint": 10,
@@ -164,14 +157,14 @@
   {
    "channel": "GemsmineEth",
    "posts": 20,
-   "one_mint": 19,
-   "one_mint_and_claim": 19,
+   "one_mint": 18,
+   "one_mint_and_claim": 18,
    "error": null
   },
   {
    "channel": "LeoClub69",
    "posts": 20,
-   "one_mint": 4,
+   "one_mint": 3,
    "one_mint_and_claim": 0,
    "error": null
   },
@@ -213,8 +206,8 @@
   {
    "channel": "memelottery2024",
    "posts": 20,
-   "one_mint": 10,
-   "one_mint_and_claim": 10,
+   "one_mint": 11,
+   "one_mint_and_claim": 11,
    "error": null
   },
   {
@@ -233,10 +226,10 @@
   },
   {
    "channel": "traders_gamble",
-   "posts": 17,
-   "one_mint": 4,
-   "one_mint_and_claim": 2,
-   "error": null
+   "posts": 0,
+   "one_mint": 0,
+   "one_mint_and_claim": 0,
+   "error": "The read operation timed out"
   },
   {
    "channel": "PrismaX_News",
@@ -261,10 +254,10 @@
   },
   {
    "channel": "WatcherGuru",
-   "posts": 16,
+   "posts": 0,
    "one_mint": 0,
    "one_mint_and_claim": 0,
-   "error": null
+   "error": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of "
   },
   {
    "channel": "F4dedd",
@@ -303,48 +296,6 @@
   },
   {
    "channel": "tqsully",
-   "posts": 0,
-   "one_mint": 0,
-   "one_mint_and_claim": 0,
-   "error": null
-  },
-  {
-   "channel": "AlwaysDoxxed",
-   "posts": 0,
-   "one_mint": 0,
-   "one_mint_and_claim": 0,
-   "error": null
-  },
-  {
-   "channel": "DoxxedBSC",
-   "posts": 0,
-   "one_mint": 0,
-   "one_mint_and_claim": 0,
-   "error": null
-  },
-  {
-   "channel": "DoxxedGamble",
-   "posts": 20,
-   "one_mint": 9,
-   "one_mint_and_claim": 0,
-   "error": null
-  },
-  {
-   "channel": "DoxxedLeo",
-   "posts": 0,
-   "one_mint": 0,
-   "one_mint_and_claim": 0,
-   "error": null
-  },
-  {
-   "channel": "Krelian84",
-   "posts": 0,
-   "one_mint": 0,
-   "one_mint_and_claim": 0,
-   "error": null
-  },
-  {
-   "channel": "keanureekt",
    "posts": 0,
    "one_mint": 0,
    "one_mint_and_claim": 0,
@@ -426,9 +377,215 @@
    "one_mint": 0,
    "one_mint_and_claim": 0,
    "error": null
+  },
+  {
+   "channel": "cove_trading_bot",
+   "posts": 0,
+   "one_mint": 0,
+   "one_mint_and_claim": 0,
+   "error": null
+  },
+  {
+   "channel": "maestro",
+   "posts": 0,
+   "one_mint": 0,
+   "one_mint_and_claim": 0,
+   "error": null
+  },
+  {
+   "channel": "mechaworld1",
+   "posts": 0,
+   "one_mint": 0,
+   "one_mint_and_claim": 0,
+   "error": null
+  },
+  {
+   "channel": "BananaGun_bot",
+   "posts": 0,
+   "one_mint": 0,
+   "one_mint_and_claim": 0,
+   "error": null
+  },
+  {
+   "channel": "BloomSolana_bot",
+   "posts": 0,
+   "one_mint": 0,
+   "one_mint_and_claim": 0,
+   "error": null
+  },
+  {
+   "channel": "LeoFragrance69",
+   "posts": 0,
+   "one_mint": 0,
+   "one_mint_and_claim": 0,
+   "error": null
+  },
+  {
+   "channel": "MaestroSniperBot",
+   "posts": 0,
+   "one_mint": 0,
+   "one_mint_and_claim": 0,
+   "error": null
   }
  ],
  "usable_posts": [
+  {
+   "channel": "SpyDefiLive",
+   "post": "SpyDefiLive/48777",
+   "time": "2026-12-10T06:54:03+00:00",
+   "mints": [
+    "368e2c43e5b35ce29e8f54b8cbe27777"
+   ],
+   "claims": [
+    "mcap"
+   ],
+   "text": "🐺    FIRST CALLER \n\n   🔸     @spacemancallz  just posted  羊百万  at $16K marketcap.\n Pair age: 48 mins \n\nCA: 0x94208c80368e2c43e5b35ce29e8f54b8cbe27777\n\n   ⚖️     Caller Consistency :\n Overall : 46% |  Recent : 35% |  Chain : 40% \n\n   📞    Total Calls For Project :  1 \n\n   👤     View Call      📈     View KOL Stats \n\n\n Links for specific chain SpyDefi Live feeds:  \n\n   🪶     SDL     😀     SDL     🤑     SDL      💙     SDL \n\n   🕵️     Powered by    @SpyDefi"
+  },
+  {
+   "channel": "SpyDefiLive",
+   "post": "SpyDefiLive/48776",
+   "time": "2026-12-10T06:53:50+00:00",
+   "mints": [
+    "x7X6VfZGrxUZ3D2AKbjuAoRDHL7595jF1baFZ5Dpump"
+   ],
+   "claims": [
+    "mcap"
+   ],
+   "text": "🆕     JUST LAUNCHED \n\n   🟣     @GemsmineEth  just posted  Benjamin Downya...  at $31K marketcap.\n Pair age: 6 mins \n\nCA: x7X6VfZGrxUZ3D2AKbjuAoRDHL7595jF1baFZ5Dpump\n\n   ⚖️     Caller Consistency :\n Overall : 38% |  Recent : 25% |  Chain : 37% \n\n   📞    Total Calls For Project :  2 \n\n   👤     View Call      📈     View KOL Stats \n\n\n Links for specific chain SpyDefi Live feeds:  \n\n   🪶     SDL     😀     SDL     🤑     SDL      💙     SDL \n\n   🕵️     Powered by    @SpyDefi"
+  },
+  {
+   "channel": "SpyDefiLive",
+   "post": "SpyDefiLive/48775",
+   "time": "2026-12-10T06:53:48+00:00",
+   "mints": [
+    "66fD7QVhogvZ9ikbXUCkTTAvwAjqC8tffCijuc2Apump"
+   ],
+   "claims": [
+    "mcap"
+   ],
+   "text": "🟣     @nomsgems  just posted  Nebula  at $11K marketcap.\n Pair age: 3 hours \n\nCA: 66fD7QVhogvZ9ikbXUCkTTAvwAjqC8tffCijuc2Apump\n\n   ⚖️     Caller Consistency :\n Overall : 53% |  Recent : 35% |  Chain : 52% \n\n   📞    Total Calls For Project :  4 \n\n   👤     View Call      📈     View KOL Stats \n\n\n Links for specific chain SpyDefi Live feeds:  \n\n   🪶     SDL     😀     SDL     🤑     SDL      💙     SDL \n\n   🕵️     Powered by    @SpyDefi"
+  },
+  {
+   "channel": "GemsmineEth",
+   "post": "GemsmineEth/29501",
+   "time": "2026-12-10T06:53:45+00:00",
+   "mints": [
+    "x7X6VfZGrxUZ3D2AKbjuAoRDHL7595jF1baFZ5Dpump"
+   ],
+   "claims": [
+    "liquidity",
+    "mcap"
+   ],
+   "text": "🚀    Benjamin Downyahu \n $Downyahu   ·    🟣   Solana\n X used the most insane Netanyahu meme we've ever seen for the trending image Downyahu \n\n  💰   MCap:  $32.6K \n  💧   Liquidity:  $11.0K  (34% of MCap)\n  💵   Price:  $3.258e-05 \n  🕒   Age:  5m \n  📊   1H: Vol  $30.5K  | +25.6%\n\n  🪙   CA:  x7X6VfZGrxUZ3D2AKbjuAoRDHL7595jF1baFZ5Dpump \n\n  📈   Chart:  GMGN \n  🔗    X \n  🤝   Trade:  Cove  |  Maestro  |  Gmgn  |  Soltradingbot  |  Basedbot  |  Bonk \n\n GemsMine"
+  },
+  {
+   "channel": "memelottery2024",
+   "post": "memelottery2024/15076",
+   "time": "2026-12-10T06:53:09+00:00",
+   "mints": [
+    "x7X6VfZGrxUZ3D2AKbjuAoRDHL7595jF1baFZ5Dpump"
+   ],
+   "claims": [
+    "mcap"
+   ],
+   "text": "🟣   $Downyahu · Solana\nMC $36K\n\nDownyahu just got spotlighted by at a dirt-cheap price around .0000365 on Solana. This is a sub-40K marketcap gem that's barely warmed up—early apes might catch a strong move before the crowd floods in.\n\nVolume and wallets are still stealth, giving you a shot to sendor in while it’s cooking under the radar.\n\nIf you want memes on Sol, Downyahu’s serving fresh vibes. Don’t fade the early drip here—eyes open, chart ready.\n\n  📈   Chart & Trade:  https://gmgn.ai/sol/token/BlRuyRK8_x7X6VfZGrxUZ3D2AKbjuAoRDHL7595jF1baFZ5Dpump \n\n  ⚠️   NFA · DYOR\n\n Join the VIP Signal g"
+  },
+  {
+   "channel": "SpyDefiLive",
+   "post": "SpyDefiLive/48774",
+   "time": "2026-12-10T06:49:51+00:00",
+   "mints": [
+    "55c6a1fc89b7fbfc644f976fdafaff94ffff"
+   ],
+   "claims": [
+    "mcap"
+   ],
+   "text": "🆕     JUST LAUNCHED \n\n   🔸     @spacemancallz  just posted  TST  at $22K marketcap.\n Pair age: 16 mins \n\nCA: 0xcd4055c6a1fc89b7fbfc644f976fdafaff94ffff\n\n   ⚖️     Caller Consistency :\n Overall : 46% |  Recent : 40% |  Chain : 41% \n\n   📞    Total Calls For Project :  2 \n\n   👤     View Call      📈     View KOL Stats \n\n\n Links for specific chain SpyDefi Live feeds:  \n\n   🪶     SDL     😀     SDL     🤑     SDL      💙     SDL \n\n   🕵️     Powered by    @SpyDefi"
+  },
+  {
+   "channel": "pumpfun_tracker",
+   "post": "pumpfun_tracker/860491",
+   "time": "2026-12-10T06:48:29+00:00",
+   "mints": [
+    "6FVYupn2GRyQmNYFrQvroo6dt9246wPYaAPFuZFdpump"
+   ],
+   "claims": [
+    "mcap"
+   ],
+   "text": "💊     💥    💥    💥   |  $ALM    🔼   5M  313%  | 1H  31.4% \n\nMCAP:  $35,007 \n\nName:  Asian Lives Matter \n\nGraduated  10m ago \n 10 Dec 2026  06:38:17 UTC \n\nB1H:  2,428  | S1H:  2,256 \nB6H:  2,428  | S1H:  2,256 \nB24H:  2,428  | S24H:  2,256 \n\nVOL5M:  $4,421   |   313% \nVOL1H:  $16,867   |   31.4% \nVOL24H:  $16,867   |   31.4% \n\n 6FVYupn2GRyQmNYFrQvroo6dt9246wPYaAPFuZFdpump \n\n  [   📈   CHART ]          [   👥   HOLDERS ]"
+  },
+  {
+   "channel": "pumpfun_tracker",
+   "post": "pumpfun_tracker/860490",
+   "time": "2026-12-10T06:47:14+00:00",
+   "mints": [
+    "6FVYupn2GRyQmNYFrQvroo6dt9246wPYaAPFuZFdpump"
+   ],
+   "claims": [
+    "mcap"
+   ],
+   "text": "💊     💥    💥    💥   |  $ALM    🔼   5M  232%  | 1H  24.78% \n\nMCAP:  $33,243 \n\nName:  Asian Lives Matter \n\nGraduated  8m ago \n 10 Dec 2026  06:38:17 UTC \n\nB1H:  2,068  | S1H:  1,929 \nB6H:  2,068  | S1H:  1,929 \nB24H:  2,068  | S24H:  1,929 \n\nVOL5M:  $4,486   |   232% \nVOL1H:  $16,250   |   24.78% \nVOL24H:  $16,250   |   24.78% \n\n 6FVYupn2GRyQmNYFrQvroo6dt9246wPYaAPFuZFdpump \n\n  [   📈   CHART ]          [   👥   HOLDERS ]"
+  },
+  {
+   "channel": "pumpfun_tracker",
+   "post": "pumpfun_tracker/860489",
+   "time": "2026-12-10T06:45:59+00:00",
+   "mints": [
+    "6FVYupn2GRyQmNYFrQvroo6dt9246wPYaAPFuZFdpump"
+   ],
+   "claims": [
+    "mcap"
+   ],
+   "text": "💊   |  $ALM    🔼   5M  12.3%  | 1H  22.66% \n\nMCAP:  $32,678 \n\nName:  Asian Lives Matter \n\nGraduated  7m ago \n 10 Dec 2026  06:38:17 UTC \n\nB1H:  1,858  | S1H:  1,758 \nB6H:  1,858  | S1H:  1,758 \nB24H:  1,858  | S24H:  1,758 \n\nVOL5M:  $7,139   |   12.3% \nVOL1H:  $15,847   |   22.66% \nVOL24H:  $15,847   |   22.66% \n\n 6FVYupn2GRyQmNYFrQvroo6dt9246wPYaAPFuZFdpump \n\n  [   📈   CHART ]          [   👥   HOLDERS ]"
+  },
+  {
+   "channel": "memelottery2024",
+   "post": "memelottery2024/15074",
+   "time": "2026-12-10T06:42:36+00:00",
+   "mints": [
+    "55c6a1FC89B7Fbfc644f976FDAFAfF94fffF"
+   ],
+   "claims": [
+    "mcap"
+   ],
+   "text": "🟡   $TST · BNB Chain\nMC $13K\n\nTST just lit up on BNB Chain at a crazy low entry of 0.00002768. This micro-cap memecoin’s barely scratching the surface with a tiny market cap beneath 13K — prime setup for a wild run. Early action caught by signals something brewing.\n\nThis ain’t your usual dusty meme; supply and entry scream pump potential. Eyes locked—these odds don’t come knocking often. Don’t sleep on TST if you wanna catch the next wave.\n\n  📈   Chart & Trade:  https://gmgn.ai/bsc/token/BlRuyRK8_0xcd4055c6a1FC89B7Fbfc644f976FDAFAfF94fffF \n\n  ⚠️   NFA · DYOR\n\n Join the VIP Signal group"
+  },
+  {
+   "channel": "pumpfun_tracker",
+   "post": "pumpfun_tracker/860488",
+   "time": "2026-12-10T06:42:20+00:00",
+   "mints": [
+    "6FVYupn2GRyQmNYFrQvroo6dt9246wPYaAPFuZFdpump"
+   ],
+   "claims": [
+    "mcap"
+   ],
+   "text": "💊     🆕   |  $ALM  is now tracking | VOL24H  $11,756 \n\nMCAP:  $9,609 \n\nName:  Asian Lives Matter \n\n 6FVYupn2GRyQmNYFrQvroo6dt9246wPYaAPFuZFdpump \n\nGraduated  4m ago \n 10 Dec 2026  06:38:17 UTC \n\n  [   📈   CHART ]          [   👥   HOLDERS ]"
+  },
+  {
+   "channel": "pumpfun_tracker",
+   "post": "pumpfun_tracker/860487",
+   "time": "2026-12-10T06:41:05+00:00",
+   "mints": [
+    "DX3QqVABKPbDNesa9CEZFdY1CQyRaNLkUAm7B81qpump"
+   ],
+   "claims": [
+    "mcap"
+   ],
+   "text": "💊     🆕   |  $FIGHT  is now tracking | VOL24H  $31,452 \n\nMCAP:  $1,460 \n\nName:  FIGHT \n\n DX3QqVABKPbDNesa9CEZFdY1CQyRaNLkUAm7B81qpump \n\nGraduated  26m ago \n 10 Dec 2026  06:14:42 UTC \n\n  [   📈   CHART ]          [   👥   HOLDERS ]"
+  },
+  {
+   "channel": "pumpfun_tracker",
+   "post": "pumpfun_tracker/860486",
+   "time": "2026-12-10T06:38:33+00:00",
+   "mints": [
+    "CQvS5hovmDdV8ihX2cdYKraVhbpuemh4Ztb4qqwxpump"
+   ],
+   "claims": [
+    "mcap"
+   ],
+   "text": "💊     🆕   |  $BOXABL  is now tracking | VOL24H  $78,533 \n\nMCAP:  $1,192 \n\nName:  BOXABL \n\n CQvS5hovmDdV8ihX2cdYKraVhbpuemh4Ztb4qqwxpump \n\nGraduated  1h ago \n 10 Dec 2026  05:01:24 UTC \n\n  [   📈   CHART ]          [   👥   HOLDERS ]"
+  },
   {
    "channel": "pumpfun_tracker",
    "post": "pumpfun_tracker/860485",
@@ -634,66 +791,6 @@
    "text": "🐺    FIRST CALLER \n   🆕     JUST LAUNCHED \n\n   🟣     @spacemancallzsolana  just posted  MEMOJI  at $8.5K marketcap.\n Pair age: 6 mins \n\nCA: A37wZx8zLsdgioZcAyuoxRfXNmVVa3QD7jgChpYpmemo\n\n   ⚖️     Caller Consistency :\n Overall : 42% |  Recent : 25% |  Chain : 43% \n\n   📞    Total Calls For Project :  1 \n\n   👤     View Call      📈     View KOL Stats \n\n\n Links for specific chain SpyDefi Live feeds:  \n\n   🪶     SDL     😀     SDL     🤑     SDL      💙     SDL \n\n   🕵️     Powered by    @SpyDefi"
   },
   {
-   "channel": "pumpfun_tracker",
-   "post": "pumpfun_tracker/860471",
-   "time": "2026-12-10T06:09:15+00:00",
-   "mints": [
-    "5rV9rWUtMXjufNkvtLj7zQiYuvU3MnJsf6pAykR8pump"
-   ],
-   "claims": [
-    "mcap"
-   ],
-   "text": "💊     📝     🆕   |  $Qubit  is now tracking | VOL24H  $214,864 \n\nMCAP:  $1,225 \n\nName:  Quantum Inu \n\n 5rV9rWUtMXjufNkvtLj7zQiYuvU3MnJsf6pAykR8pump \n\nGraduated  50m ago \n 10 Dec 2026  05:18:48 UTC \n\n   📝   Token Profile paid 29m ago\n\n   [   📈   CHART ]          [   👥   HOLDERS ]"
-  },
-  {
-   "channel": "pumpfun_tracker",
-   "post": "pumpfun_tracker/860469",
-   "time": "2026-12-10T06:07:59+00:00",
-   "mints": [
-    "F46b9KbV7XJLYgcPkxXbcrYVVqgm8J9cgUqF9Mbppump"
-   ],
-   "claims": [
-    "mcap"
-   ],
-   "text": "💊     🔥    🆕    🔥   |  $REVBTC  is now tracking | VOL24H  $2,036,592 \n\nMCAP:  $8,114 \n\nName:  Bitcoin Reversal \n\n F46b9KbV7XJLYgcPkxXbcrYVVqgm8J9cgUqF9Mbppump \n\nGraduated  9h ago \n 09 Dec 2026  20:29:20 UTC \n\n  [   📈   CHART ]          [   👥   HOLDERS ]"
-  },
-  {
-   "channel": "pumpfun_tracker",
-   "post": "pumpfun_tracker/860468",
-   "time": "2026-12-10T06:05:43+00:00",
-   "mints": [
-    "JDC7S7ums8wPLiTBZwQ3VYcs5fxLqGUTyJbHScYjpump"
-   ],
-   "claims": [
-    "mcap"
-   ],
-   "text": "💊     🆕   |  $GTA6 Coin  is now tracking | VOL24H  $22,769 \n\nMCAP:  $1,233 \n\nName:  GTA6 Coin Solana \n\n JDC7S7ums8wPLiTBZwQ3VYcs5fxLqGUTyJbHScYjpump \n\nGraduated  15m ago \n 10 Dec 2026  05:50:40 UTC \n\n  [   📈   CHART ]          [   👥   HOLDERS ]"
-  },
-  {
-   "channel": "pumpfun_tracker",
-   "post": "pumpfun_tracker/860467",
-   "time": "2026-12-10T06:03:18+00:00",
-   "mints": [
-    "8uVjw9q5F6WcxZ4jX99WXkjPskYfTRGuHjQYNd8ypump"
-   ],
-   "claims": [
-    "mcap"
-   ],
-   "text": "💊     💥    💥    💥   |  $ASML    🔼   5M  217%  | 1H  43.32% \n\nMCAP:  $36,235 \n\nName:  ASMLcompany \n\nGraduated  10m ago \n 10 Dec 2026  05:53:11 UTC \n\nB1H:  3,061  | S1H:  3,016 \nB6H:  3,061  | S1H:  3,016 \nB24H:  3,061  | S24H:  3,016 \n\nVOL5M:  $4,435   |   217% \nVOL1H:  $14,505   |   43.32% \nVOL24H:  $14,505   |   43.32% \n\n 8uVjw9q5F6WcxZ4jX99WXkjPskYfTRGuHjQYNd8ypump \n\n  [   📈   CHART ]          [   👥   HOLDERS ]"
-  },
-  {
-   "channel": "pumpfun_tracker",
-   "post": "pumpfun_tracker/860466",
-   "time": "2026-12-10T06:02:03+00:00",
-   "mints": [
-    "8uVjw9q5F6WcxZ4jX99WXkjPskYfTRGuHjQYNd8ypump"
-   ],
-   "claims": [
-    "mcap"
-   ],
-   "text": "💊     💥    💥    💥   |  $ASML    🔼   5M  107%  | 1H  29.99% \n\nMCAP:  $32,864 \n\nName:  ASMLcompany \n\nGraduated  8m ago \n 10 Dec 2026  05:53:11 UTC \n\nB1H:  2,742  | S1H:  2,699 \nB6H:  2,742  | S1H:  2,699 \nB24H:  2,742  | S24H:  2,699 \n\nVOL5M:  $4,309   |   107% \nVOL1H:  $13,453   |   29.99% \nVOL24H:  $13,453   |   29.99% \n\n 8uVjw9q5F6WcxZ4jX99WXkjPskYfTRGuHjQYNd8ypump \n\n  [   📈   CHART ]          [   👥   HOLDERS ]"
-  },
-  {
    "channel": "GemsmineEth",
    "post": "GemsmineEth/29500",
    "time": "2026-12-10T06:01:15+00:00",
@@ -816,19 +913,6 @@
    "text": "🐺    FIRST CALLER \n\n   🟣     @GemsmineEth  just posted  Quantum Inu  at $57K marketcap.\n Pair age: 22 mins \n\nCA: 5rV9rWUtMXjufNkvtLj7zQiYuvU3MnJsf6pAykR8pump\n\n   ⚖️     Caller Consistency :\n Overall : 38% |  Recent : 30% |  Chain : 37% \n\n   📞    Total Calls For Project :  1 \n\n   👤     View Call      📈     View KOL Stats \n\n\n Links for specific chain SpyDefi Live feeds:  \n\n   🪶     SDL     😀     SDL     🤑     SDL      💙     SDL \n\n   🕵️     Powered by    @SpyDefi"
   },
   {
-   "channel": "GemsmineEth",
-   "post": "GemsmineEth/29498",
-   "time": "2026-12-10T05:40:14+00:00",
-   "mints": [
-    "5rV9rWUtMXjufNkvtLj7zQiYuvU3MnJsf6pAykR8pump"
-   ],
-   "claims": [
-    "liquidity",
-    "mcap"
-   ],
-   "text": "🚀    Quantum Inu \n $Qubit   ·    🟣   Solana\n Qubit Quantum Inu \n\n  💰   MCap:  $57.9K \n  💧   Liquidity:  $15.8K  (27% of MCap)\n  💵   Price:  $5.785e-05 \n  🕒   Age:  21m \n  📊   1H: Vol  $100.2K  | +129.0%\n\n  🪙   CA:  5rV9rWUtMXjufNkvtLj7zQiYuvU3MnJsf6pAykR8pump \n\n  📈   Chart:  GMGN \n  🔗    X \n  🤝   Trade:  Cove  |  Maestro  |  Gmgn  |  Soltradingbot  |  Basedbot  |  Bonk \n\n GemsMine"
-  },
-  {
    "channel": "memelottery2024",
    "post": "memelottery2024/15065",
    "time": "2026-12-10T05:31:07+00:00",
@@ -851,19 +935,6 @@
     "mcap"
    ],
    "text": "🟣     @GemsmineEth  just posted  Nebula  at $71K marketcap.\n Pair age: 65 mins \n\nCA: 66fD7QVhogvZ9ikbXUCkTTAvwAjqC8tffCijuc2Apump\n\n   ⚖️     Caller Consistency :\n Overall : 38% |  Recent : 35% |  Chain : 37% \n\n   📞    Total Calls For Project :  3 \n\n   👤     View Call      📈     View KOL Stats \n\n\n Links for specific chain SpyDefi Live feeds:  \n\n   🪶     SDL     😀     SDL     🤑     SDL      💙     SDL \n\n   🕵️     Powered by    @SpyDefi"
-  },
-  {
-   "channel": "GemsmineEth",
-   "post": "GemsmineEth/29497",
-   "time": "2026-12-10T05:28:13+00:00",
-   "mints": [
-    "66fD7QVhogvZ9ikbXUCkTTAvwAjqC8tffCijuc2Apump"
-   ],
-   "claims": [
-    "liquidity",
-    "mcap"
-   ],
-   "text": "🚀    Nebula \n $NEBULA   ·    🟣   Solana\n Nebula automates the production of patient-specific stem cells, replacing months of manual lab work in cleanrooms that cost hundreds of thousands of dollars. It… \n\n  💰   MCap:  $66.9K \n  💧   Liquidity:  $17.1K  (26% of MCap)\n  💵   Price:  $6.698e-05 \n  🕒   Age:  1h 5m \n  📊   1H: Vol  $111.1K  | +289.0%\n\n  🪙   CA:  66fD7QVhogvZ9ikbXUCkTTAvwAjqC8tffCijuc2Apump \n\n  📈   Chart:  GMGN \n  🔗    X  |  Website \n  🤝   Trade:  Cove  |  Maestro  |  Gmgn  |  Soltradingbot  |  Basedbot  |  Bonk \n\n GemsMine"
   },
   {
    "channel": "SpyDefiLive",
@@ -915,19 +986,6 @@
   },
   {
    "channel": "GemsmineEth",
-   "post": "GemsmineEth/29496",
-   "time": "2026-12-10T05:07:13+00:00",
-   "mints": [
-    "3dvqCcwrP2FLrbHFBpvArf57GAbrChXBTzCXeo82pump"
-   ],
-   "claims": [
-    "liquidity",
-    "mcap"
-   ],
-   "text": "🚀    Post-Quantum Pepe \n $PEQE   ·    🟣   Solana\n Quantum computers came for the wallets. Pepe was already here, unbothered. \n\n  💰   MCap:  $318.4K \n  💧   Liquidity:  $36.4K  (11% of MCap)\n  💵   Price:  $0.0003184 \n  🕒   Age:  27m \n  📊   1H: Vol  $163.3K  | +999.0%\n\n  🪙   CA:  3dvqCcwrP2FLrbHFBpvArf57GAbrChXBTzCXeo82pump \n\n  📈   Chart:  GMGN \n  🔗    X  |  Website \n  🤝   Trade:  Cove  |  Maestro  |  Gmgn  |  Soltradingbot  |  Basedbot  |  Bonk \n\n GemsMine"
-  },
-  {
-   "channel": "GemsmineEth",
    "post": "GemsmineEth/29495",
    "time": "2026-12-10T05:04:55+00:00",
    "mints": [
@@ -974,54 +1032,6 @@
     "mcap"
    ],
    "text": "🟣     @DoxxedChannel  just posted  Quantum Pepe  at $784K marketcap.\n Pair age: 6 hours \n\nCA: A5uLjxNRJEJeR7gUGYGJJePXkFC6Wijq7neJnh3s5AaL\n\n   ⚖️     Caller Consistency :\n Overall : 44% |  Recent : 40% |  Chain : 41% \n\n   📞    Total Calls For Project :  4 \n\n   👤     View Call      📈     View KOL Stats \n\n\n Links for specific chain SpyDefi Live feeds:  \n\n   🪶     SDL     😀     SDL     🤑     SDL      💙     SDL \n\n   🕵️     Powered by    @SpyDefi"
-  },
-  {
-   "channel": "SpyDefiLive",
-   "post": "SpyDefiLive/48757",
-   "time": "2026-12-10T04:52:02+00:00",
-   "mints": [
-    "RUtf7e9q71RpdAR5hQ9BjqVW6zxSCNVRtt5wQKfpump"
-   ],
-   "claims": [
-    "mcap"
-   ],
-   "text": "🐺    FIRST CALLER \n   🆕     JUST LAUNCHED \n\n   🟣     @spacemancallzsolana  just posted  Quantum Solana  at $16K marketcap.\n Pair age: 9 mins \n\nCA: RUtf7e9q71RpdAR5hQ9BjqVW6zxSCNVRtt5wQKfpump\n\n   ⚖️     Caller Consistency :\n Overall : 42% |  Recent : 30% |  Chain : 43% \n\n   📞    Total Calls For Project :  1 \n\n   👤     View Call      📈     View KOL Stats \n\n\n Links for specific chain SpyDefi Live feeds:  \n\n   🪶     SDL     😀     SDL     🤑     SDL      💙     SDL \n\n   🕵️     Powered by    @SpyDefi"
-  },
-  {
-   "channel": "SpyDefiLive",
-   "post": "SpyDefiLive/48756",
-   "time": "2026-12-10T04:46:52+00:00",
-   "mints": [
-    "3gNDxWeQL4jNam53wtukt4fmLotWYRuDTKtk7C3Mpump"
-   ],
-   "claims": [
-    "mcap"
-   ],
-   "text": "🐺    FIRST CALLER \n  📡    HIGH CONSISTENCY CALLER (55%) \n\n   🟣     @NiksGambles  just posted  Dot  at $34K marketcap.\n Pair age: 23 days \n\nCA: 3gNDxWeQL4jNam53wtukt4fmLotWYRuDTKtk7C3Mpump\n\n   ⚖️     Caller Consistency :\n Overall : 44% |  Recent : 55% |  Chain : 45% \n\n   📞    Total Calls For Project :  1 \n\n   👤     View Call      📈     View KOL Stats \n\n\n Links for specific chain SpyDefi Live feeds:  \n\n   🪶     SDL     😀     SDL     🤑     SDL      💙     SDL \n\n   🕵️     Powered by    @SpyDefi"
-  },
-  {
-   "channel": "SpyDefiLive",
-   "post": "SpyDefiLive/48755",
-   "time": "2026-12-10T04:46:38+00:00",
-   "mints": [
-    "66fD7QVhogvZ9ikbXUCkTTAvwAjqC8tffCijuc2Apump"
-   ],
-   "claims": [
-    "mcap"
-   ],
-   "text": "🐺    FIRST CALLER \n\n   🟣     @LeoClub69  just posted  Nebula  at $15K marketcap.\n Pair age: 24 mins \n\nCA: 66fD7QVhogvZ9ikbXUCkTTAvwAjqC8tffCijuc2Apump\n\n   ⚖️     Caller Consistency :\n Overall : 46% |  Recent : 20% |  Chain : 46% \n\n   📞    Total Calls For Project :  1 \n\n   👤     View Call      📈     View KOL Stats \n\n\n Links for specific chain SpyDefi Live feeds:  \n\n   🪶     SDL     😀     SDL     🤑     SDL      💙     SDL \n\n   🕵️     Powered by    @SpyDefi"
-  },
-  {
-   "channel": "SpyDefiLive",
-   "post": "SpyDefiLive/48754",
-   "time": "2026-12-10T04:46:09+00:00",
-   "mints": [
-    "D51jtmhhjvk9e3Jh7uWVT6UsE1KJidC51jPRqSq4pump"
-   ],
-   "claims": [
-    "mcap"
-   ],
-   "text": "🟣     @DoxxedChannel  just posted  Quantum Doge  at $123K marketcap.\n Pair age: 23 mins \n\nCA: D51jtmhhjvk9e3Jh7uWVT6UsE1KJidC51jPRqSq4pump\n\n   ⚖️     Caller Consistency :\n Overall : 44% |  Recent : 40% |  Chain : 41% \n\n   📞    Total Calls For Project :  3 \n\n   👤     View Call      📈     View KOL Stats \n\n\n Links for specific chain SpyDefi Live feeds:  \n\n   🪶     SDL     😀     SDL     🤑     SDL      💙     SDL \n\n   🕵️     Powered by    @SpyDefi"
   },
   {
    "channel": "tracker_solana",
@@ -1132,19 +1142,6 @@
     "pct_move"
    ],
    "text": "🏆    $MEMEMAN  made  73.0x  since its ATL at  $5383 \n\nLaunched  48 days ago \nCurrent Market Cap: $392,798\n\n  [   📈   CHART ]"
-  },
-  {
-   "channel": "memelottery2024",
-   "post": "memelottery2024/15053",
-   "time": "2026-12-10T03:33:26+00:00",
-   "mints": [
-    "96sKt7ZXVx7aJZzVF4yAa6MypZit4qQejDHbQr5Gpump"
-   ],
-   "claims": [
-    "liquidity",
-    "mcap"
-   ],
-   "text": "🟣   $SHRINCSnet · Solana\nMC $36K\n\nShrincsnet lit up the radar at 0.00003653 on Solana — way before the latest bounce. This one’s carving out space as a post-quantum memecoin with tiny marketcap vibes that scream early apes only.\n\nSignalmemeBNB2_bot flagged it sharp, and since the call, the volume’s been whispering potential. No whale dumps, clean liquidity, and a growing holder base hint at legit sendor energy brewing under the surface.\n\nDon’t sleep on this quantum throwback token quietly printing while others overheat. Dive in before it cooks up bigger moves.\n\n  📈   Chart & Trade:  https://gm"
   },
   {
    "channel": "GemsmineEth",
@@ -1375,6 +1372,19 @@
    "text": "🚀   Bondeko $DEKO  ·    🟣   Solana    💰   MCap: $33.8K   💧   Liquidity: $11.4K (34% of MCap)   💵   Price: $3.381e-05   🕒   Age: 2m   📊   1H: Vol $31.7K | +1.4%    🪙   CA: 7mqBGJqLjyBCfkFdkrnRYm3pN3d9aDN7Zu5DBLTS1EiP    📈   Chart: GMGN   🔗   X | Website   🤝   Trade: Cove | Maestro | Gmgn | Soltradingbot…"
   },
   {
+   "channel": "GemsmineEth",
+   "post": "GemsmineEth/29480",
+   "time": "2026-12-09T23:43:20+00:00",
+   "mints": [
+    "7mqBGJqLjyBCfkFdkrnRYm3pN3d9aDN7Zu5DBLTS1EiP"
+   ],
+   "claims": [
+    "liquidity",
+    "mcap"
+   ],
+   "text": "🚀   Bondeko $DEKO  ·    🟣   Solana    💰   MCap: $33.8K   💧   Liquidity: $11.4K (34% of MCap)   💵   Price: $3.381e-05   🕒   Age: 2m   📊   1H: Vol $31.7K | +1.4%    🪙   CA: 7mqBGJqLjyBCfkFdkrnRYm3pN3d9aDN7Zu5DBLTS1EiP    📈   Chart: GMGN   🔗   X | Website   🤝   Trade: Cove | Maestro | Gmgn | Soltradingbot…"
+  },
+  {
    "channel": "tracker_solana",
    "post": "tracker_solana/51552",
    "time": "2026-12-09T22:13:13+00:00",
@@ -1485,30 +1495,6 @@
     "pct_move"
    ],
    "text": "🏆    $worth  made  7.0x  since its ATL at  $1913 \n\nLaunched  2 days ago \nCurrent Market Cap: $13,414\n\n  [   📈   CHART ]"
-  },
-  {
-   "channel": "traders_gamble",
-   "post": "traders_gamble/3612",
-   "time": "2026-12-08T22:58:04+00:00",
-   "mints": [
-    "HkRQ6Qcadi5yuoNpZdA1Q7yVF3r7LdEmAw1aKkSxpump"
-   ],
-   "claims": [
-    "pct_move"
-   ],
-   "text": "🔥     MARVIN   @ Solana    🌐    gained  3x  [685.4K] since  @ChartMage  scanned it  12d  ago!  #UPDATE  $MARVIN    🔼       💪   \n   ⚙️      Customize    alerts: /updateconfig off, text, chart"
-  },
-  {
-   "channel": "traders_gamble",
-   "post": "traders_gamble/3611",
-   "time": "2026-12-08T22:57:46+00:00",
-   "mints": [
-    "GM8EysYT8NRSsoULdeYShbRsUdhoUoiB9EN4eW3YETCH"
-   ],
-   "claims": [
-    "pct_move"
-   ],
-   "text": "🔥     ETCHY   @ Solana    🌐    gained  3x  [3.6M] since  @ChartMage  scanned it  42d  ago!  #UPDATE  $ETCHY    🔼       💪   \n   ⚙️      Customize    alerts: /updateconfig off, text, chart"
   },
   {
    "channel": "SMOKERSCLUB420415",

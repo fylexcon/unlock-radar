@@ -1,0 +1,579 @@
+{
+ "summary": {
+  "posts_checked": 20,
+  "token_found": 17,
+  "price_evidence_at_or_before_post": 17,
+  "holders_evidence_at_or_before_post": 0,
+  "rpc_ok": 17,
+  "credits_total": 97,
+  "credits_per_post": 4.8,
+  "cg_latency_median_s": 0.506
+ },
+ "rows": [
+  {
+   "post": "SpyDefiLive/48777",
+   "time": "2026-12-10T06:54:03+00:00",
+   "mint": "368e2c43e5b35ce29e8f54b8cbe27777",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": false,
+   "pool": null,
+   "candle_closed_before_post": false,
+   "candle": null,
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "error": "HTTP Error 429: Too Many Requests"
+   },
+   "credits_this_post": 4
+  },
+  {
+   "post": "SpyDefiLive/48776",
+   "time": "2026-12-10T06:53:50+00:00",
+   "mint": "x7X6VfZGrxUZ3D2AKbjuAoRDHL7595jF1baFZ5Dpump",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": true,
+   "pool": "DtKykW4HAekNC9ZJeeXyp7xpBDtSTKE6pc3siqaoXsge",
+   "candle_closed_before_post": true,
+   "candle": [
+    1796885520,
+    3.685247900004521e-05,
+    3.797529564165205e-05,
+    2.9220720465466645e-05,
+    3.2092054156152805e-05,
+    5628.851387391269
+   ],
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "slot": 479707882,
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "supply": "964181208910323",
+    "decimals": 6,
+    "latency_s": 1.256
+   },
+   "credits_this_post": 5
+  },
+  {
+   "post": "SpyDefiLive/48775",
+   "time": "2026-12-10T06:53:48+00:00",
+   "mint": "66fD7QVhogvZ9ikbXUCkTTAvwAjqC8tffCijuc2Apump",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": true,
+   "pool": "AWBV5Wkggt7ecSEcEJXLog9QPE4cwMBYJisE1NxmQ6Cn",
+   "candle_closed_before_post": true,
+   "candle": [
+    1796885520,
+    1.230218015445462e-05,
+    1.2391146588935208e-05,
+    1.1817699670280164e-05,
+    1.1817699670280164e-05,
+    271.0469938532019
+   ],
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "slot": 479707912,
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "supply": "939304036279857",
+    "decimals": 6,
+    "latency_s": 1.124
+   },
+   "credits_this_post": 5
+  },
+  {
+   "post": "GemsmineEth/29501",
+   "time": "2026-12-10T06:53:45+00:00",
+   "mint": "x7X6VfZGrxUZ3D2AKbjuAoRDHL7595jF1baFZ5Dpump",
+   "claims": [
+    "liquidity",
+    "mcap"
+   ],
+   "token_found": true,
+   "pool": "DtKykW4HAekNC9ZJeeXyp7xpBDtSTKE6pc3siqaoXsge",
+   "candle_closed_before_post": true,
+   "candle": [
+    1796885520,
+    3.685247900004521e-05,
+    3.797529564165205e-05,
+    2.9220720465466645e-05,
+    3.2092054156152805e-05,
+    5628.851387391269
+   ],
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "slot": 479707927,
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "supply": "964181208910323",
+    "decimals": 6,
+    "latency_s": 1.793
+   },
+   "credits_this_post": 5
+  },
+  {
+   "post": "memelottery2024/15076",
+   "time": "2026-12-10T06:53:09+00:00",
+   "mint": "x7X6VfZGrxUZ3D2AKbjuAoRDHL7595jF1baFZ5Dpump",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": true,
+   "pool": "DtKykW4HAekNC9ZJeeXyp7xpBDtSTKE6pc3siqaoXsge",
+   "candle_closed_before_post": true,
+   "candle": [
+    1796885520,
+    3.685247900004521e-05,
+    3.797529564165205e-05,
+    2.9220720465466645e-05,
+    3.2092054156152805e-05,
+    5628.851387391269
+   ],
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "slot": 479707945,
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "supply": "964181208910323",
+    "decimals": 6,
+    "latency_s": 0.952
+   },
+   "credits_this_post": 5
+  },
+  {
+   "post": "SpyDefiLive/48774",
+   "time": "2026-12-10T06:49:51+00:00",
+   "mint": "55c6a1fc89b7fbfc644f976fdafaff94ffff",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": false,
+   "pool": null,
+   "candle_closed_before_post": false,
+   "candle": null,
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "error": "'result'"
+   },
+   "credits_this_post": 4
+  },
+  {
+   "post": "pumpfun_tracker/860491",
+   "time": "2026-12-10T06:48:29+00:00",
+   "mint": "6FVYupn2GRyQmNYFrQvroo6dt9246wPYaAPFuZFdpump",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": true,
+   "pool": "8c829ousn4wFa9QyHvAeWyC1fyr57WHk7XMMkvsF2RGh",
+   "candle_closed_before_post": true,
+   "candle": [
+    1796885220,
+    3.336346396511082e-05,
+    3.529335934514311e-05,
+    3.2884002123523754e-05,
+    3.527175325164473e-05,
+    350.5815950889853
+   ],
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "slot": 479708014,
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "supply": "925730547677138",
+    "decimals": 6,
+    "latency_s": 7.238
+   },
+   "credits_this_post": 5
+  },
+  {
+   "post": "pumpfun_tracker/860490",
+   "time": "2026-12-10T06:47:14+00:00",
+   "mint": "6FVYupn2GRyQmNYFrQvroo6dt9246wPYaAPFuZFdpump",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": true,
+   "pool": "8c829ousn4wFa9QyHvAeWyC1fyr57WHk7XMMkvsF2RGh",
+   "candle_closed_before_post": true,
+   "candle": [
+    1796885160,
+    3.291764317383717e-05,
+    3.4132185231529196e-05,
+    3.273029761753949e-05,
+    3.336346396511082e-05,
+    356.3610454983492
+   ],
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "slot": 479708065,
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "supply": "925730547677138",
+    "decimals": 6,
+    "latency_s": 0.707
+   },
+   "credits_this_post": 5
+  },
+  {
+   "post": "pumpfun_tracker/860489",
+   "time": "2026-12-10T06:45:59+00:00",
+   "mint": "6FVYupn2GRyQmNYFrQvroo6dt9246wPYaAPFuZFdpump",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": true,
+   "pool": "8c829ousn4wFa9QyHvAeWyC1fyr57WHk7XMMkvsF2RGh",
+   "candle_closed_before_post": true,
+   "candle": [
+    1796885040,
+    8.840235438163487e-06,
+    3.3560293090417635e-05,
+    8.840235438163487e-06,
+    3.289907357289374e-05,
+    3241.1169131826728
+   ],
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "slot": 479708089,
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "supply": "925730547677138",
+    "decimals": 6,
+    "latency_s": 1.732
+   },
+   "credits_this_post": 5
+  },
+  {
+   "post": "memelottery2024/15074",
+   "time": "2026-12-10T06:42:36+00:00",
+   "mint": "55c6a1FC89B7Fbfc644f976FDAFAfF94fffF",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": false,
+   "pool": null,
+   "candle_closed_before_post": false,
+   "candle": null,
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "error": "'result'"
+   },
+   "credits_this_post": 4
+  },
+  {
+   "post": "pumpfun_tracker/860488",
+   "time": "2026-12-10T06:42:20+00:00",
+   "mint": "6FVYupn2GRyQmNYFrQvroo6dt9246wPYaAPFuZFdpump",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": true,
+   "pool": "8c829ousn4wFa9QyHvAeWyC1fyr57WHk7XMMkvsF2RGh",
+   "candle_closed_before_post": true,
+   "candle": [
+    1796884860,
+    2.9125537656134393e-05,
+    2.9385571241904413e-05,
+    8.563322504485386e-06,
+    9.958732525167906e-06,
+    3082.2214187356476
+   ],
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "slot": 479708134,
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "supply": "925730547677138",
+    "decimals": 6,
+    "latency_s": 1.097
+   },
+   "credits_this_post": 5
+  },
+  {
+   "post": "pumpfun_tracker/860487",
+   "time": "2026-12-10T06:41:05+00:00",
+   "mint": "DX3QqVABKPbDNesa9CEZFdY1CQyRaNLkUAm7B81qpump",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": true,
+   "pool": "FVh6xJK3F4kPvV8MrMzCgAEX6KBLFfq5jxgBw12iENL3",
+   "candle_closed_before_post": true,
+   "candle": [
+    1796884800,
+    5.151419079784841e-05,
+    5.350399671581938e-05,
+    1.1703303902316558e-06,
+    1.1703303902316558e-06,
+    6644.533948120297
+   ],
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "slot": 479708154,
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "supply": "963092959450747",
+    "decimals": 6,
+    "latency_s": 1.653
+   },
+   "credits_this_post": 5
+  },
+  {
+   "post": "pumpfun_tracker/860486",
+   "time": "2026-12-10T06:38:33+00:00",
+   "mint": "CQvS5hovmDdV8ihX2cdYKraVhbpuemh4Ztb4qqwxpump",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": true,
+   "pool": "xYBEuBsY8UVEGQJxKzcuPLJEjN7be7fVUTDahDwxmQ5",
+   "candle_closed_before_post": true,
+   "candle": [
+    1796884620,
+    0.0001482525604111227,
+    0.00015189108614964365,
+    1.1979107684314145e-06,
+    1.2008763445378515e-06,
+    5997.291265779772
+   ],
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "slot": 479708172,
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "supply": "968345546485963",
+    "decimals": 6,
+    "latency_s": 0.923
+   },
+   "credits_this_post": 5
+  },
+  {
+   "post": "pumpfun_tracker/860485",
+   "time": "2026-12-10T06:32:27+00:00",
+   "mint": "851MCYC4PYDZzWKxRquBX4EPwrLf3w98FFpc3gYvpump",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": true,
+   "pool": "FrJVfzuC7pb4rZumDP8K2Lp2xRaU5c5Kof19FXr3K77W",
+   "candle_closed_before_post": true,
+   "candle": [
+    1796884260,
+    4.98711700667014e-05,
+    5.332893588572054e-05,
+    1.2613524859116787e-06,
+    1.2613524859116787e-06,
+    9303.447974462397
+   ],
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "slot": 479708194,
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "supply": "951876746300118",
+    "decimals": 6,
+    "latency_s": 0.525
+   },
+   "credits_this_post": 5
+  },
+  {
+   "post": "pumpfun_tracker/860484",
+   "time": "2026-12-10T06:32:23+00:00",
+   "mint": "RUtf7e9q71RpdAR5hQ9BjqVW6zxSCNVRtt5wQKfpump",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": true,
+   "pool": "ChjjpUYb7bL4RPnjx9XQWcEVd4jq83TSdVqq2kKHtQ21",
+   "candle_closed_before_post": true,
+   "candle": [
+    1796878860,
+    2.06222889472773e-05,
+    2.491538318946337e-05,
+    2.0600433586439206e-05,
+    2.491538318946337e-05,
+    1733.9699761141849
+   ],
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "slot": 479708216,
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "supply": "941458950804703",
+    "decimals": 6,
+    "latency_s": 1.075
+   },
+   "credits_this_post": 5
+  },
+  {
+   "post": "pumpfun_tracker/860483",
+   "time": "2026-12-10T06:31:13+00:00",
+   "mint": "CNNZZPCxHJaSx9NLGvf1FaMaT8Tx7VvqpmE2NGdcpump",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": true,
+   "pool": "GvTY2smDij3XP2uVEoUfJwFb8ctTRvS3PQbjgPbPcBBB",
+   "candle_closed_before_post": true,
+   "candle": [
+    1796884200,
+    1.4019952517091461e-05,
+    1.4589512085027455e-05,
+    1.1558544916507079e-05,
+    1.2775966172603884e-05,
+    1390.1728479654078
+   ],
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "slot": 479708230,
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "supply": "946871313252970",
+    "decimals": 6,
+    "latency_s": 0.455
+   },
+   "credits_this_post": 5
+  },
+  {
+   "post": "pumpfun_tracker/860482",
+   "time": "2026-12-10T06:31:10+00:00",
+   "mint": "RUtf7e9q71RpdAR5hQ9BjqVW6zxSCNVRtt5wQKfpump",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": true,
+   "pool": "ChjjpUYb7bL4RPnjx9XQWcEVd4jq83TSdVqq2kKHtQ21",
+   "candle_closed_before_post": true,
+   "candle": [
+    1796878860,
+    2.06222889472773e-05,
+    2.491538318946337e-05,
+    2.0600433586439206e-05,
+    2.491538318946337e-05,
+    1733.9699761141849
+   ],
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "slot": 479708248,
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "supply": "941458950804703",
+    "decimals": 6,
+    "latency_s": 0.592
+   },
+   "credits_this_post": 5
+  },
+  {
+   "post": "pumpfun_tracker/860481",
+   "time": "2026-12-10T06:29:56+00:00",
+   "mint": "RUtf7e9q71RpdAR5hQ9BjqVW6zxSCNVRtt5wQKfpump",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": true,
+   "pool": "ChjjpUYb7bL4RPnjx9XQWcEVd4jq83TSdVqq2kKHtQ21",
+   "candle_closed_before_post": true,
+   "candle": [
+    1796878860,
+    2.06222889472773e-05,
+    2.491538318946337e-05,
+    2.0600433586439206e-05,
+    2.491538318946337e-05,
+    1733.9699761141849
+   ],
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "slot": 479708260,
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "supply": "941458950804703",
+    "decimals": 6,
+    "latency_s": 0.688
+   },
+   "credits_this_post": 5
+  },
+  {
+   "post": "SpyDefiLive/48773",
+   "time": "2026-12-10T06:25:14+00:00",
+   "mint": "4CaJXJBSdswGbLtYYn9rvbAVJnPGRqTh7c4BpyYUpump",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": true,
+   "pool": "5gAAdHq1wKYapuckB5x4UAxNPSogFzigbJPWUC4iUHf2",
+   "candle_closed_before_post": true,
+   "candle": [
+    1796883840,
+    6.083833083961387e-06,
+    9.537757493113479e-06,
+    5.706657156907079e-06,
+    8.556194193757155e-06,
+    3756.0958527138023
+   ],
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "slot": 479708291,
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "supply": "999999999999999",
+    "decimals": 6,
+    "latency_s": 1.347
+   },
+   "credits_this_post": 5
+  },
+  {
+   "post": "pumpfun_tracker/860480",
+   "time": "2026-12-10T06:19:03+00:00",
+   "mint": "A37wZx8zLsdgioZcAyuoxRfXNmVVa3QD7jgChpYpmemo",
+   "claims": [
+    "mcap"
+   ],
+   "token_found": true,
+   "pool": "D61Yhtj1S1cBGi3knVHKxHTedSgV7mX8YpvM8KyTuYLz",
+   "candle_closed_before_post": true,
+   "candle": [
+    1796883480,
+    1.3429151147670582e-05,
+    1.440689227173079e-05,
+    8.457507163353447e-06,
+    1.005641965308614e-05,
+    6164.050570211495
+   ],
+   "holders_snapshot_before_post": null,
+   "listed_on_coingecko": false,
+   "rpc": {
+    "slot": 479708324,
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "supply": "876545230587861",
+    "decimals": 6,
+    "latency_s": 4.157
+   },
+   "credits_this_post": 5
+  }
+ ]
+}
