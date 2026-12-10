@@ -5,3 +5,4 @@
 # private Telegram exports (never commit)
 exports/
 *.telegram-export.json
+__pycache__/
