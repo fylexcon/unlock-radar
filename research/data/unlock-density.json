@@ -1,0 +1,131 @@
+{
+  "snapshot": "2026-12-10T07:30:31.144Z",
+  "requested": 1588,
+  "returned": 1457,
+  "eligible": 329,
+  "failed": 0,
+  "calls": 53,
+  "seconds": 82.95,
+  "material": [
+    {
+      "mint": "6Tk3uHQpLDtd4Qob5fduLjfhXxAasWgvdo8hYeswxMiL",
+      "symbol": "MIL",
+      "id": "mil",
+      "pump_suffix": false,
+      "value_usd": 224129.2066515,
+      "pct": 1.5300002862685687,
+      "reserve": 147850.6925889337,
+      "volume": 1935.5759701821
+    },
+    {
+      "mint": "DBTNHU51SBFi3dsoGGCRfKbno4teZXqsDSL37s4jgRKv",
+      "symbol": "$DBT",
+      "id": "dabba-token",
+      "pump_suffix": false,
+      "value_usd": 64344.55150592625,
+      "pct": 2.306455023903967,
+      "reserve": 10090.210354856199,
+      "volume": 415.9545902216
+    },
+    {
+      "mint": "BwgcBr42Zw5GsYQTiepwTng1pU2FRDK9oMvgj3tipump",
+      "symbol": "murph",
+      "id": null,
+      "pump_suffix": true,
+      "value_usd": 29306.616227592447,
+      "pct": 20.544283581874,
+      "reserve": 19016.086833131805,
+      "volume": 54524.9984424878
+    },
+    {
+      "mint": "PLAYs3GSSadH2q2JLS7djp7yzeT75NK78XgrE5YLrfq",
+      "symbol": "PLAY",
+      "id": "play-solana-token",
+      "pump_suffix": false,
+      "value_usd": 29041.64255087558,
+      "pct": 3.0125086719206293,
+      "reserve": 13195.0432487812,
+      "volume": 318.5478378773
+    },
+    {
+      "mint": "95kvFsVDJ5Lr4GH9Uau4dUgstft6gwnVagpKwYt2pump",
+      "symbol": "UAV",
+      "id": "uav",
+      "pump_suffix": true,
+      "value_usd": 11707.3214544,
+      "pct": 24.038252767254463,
+      "reserve": 9366.481244169656,
+      "volume": 8497.2397673634
+    },
+    {
+      "mint": "DGNHqQS2buSPcNzZDhDkzUfpMe6syWzb8hrjv9yJqUQc",
+      "symbol": "DEGO",
+      "id": null,
+      "pump_suffix": false,
+      "value_usd": 7971.116200094365,
+      "pct": 1.5883674809156,
+      "reserve": 22728.09313141228,
+      "volume": 422.7849114774
+    },
+    {
+      "mint": "GydpvgKppv8a4gGQqAQsyQJxtQN4S6Ym9gKxjnN3mfun",
+      "symbol": "SENSE",
+      "id": "sixth-sense-labs",
+      "pump_suffix": false,
+      "value_usd": 5023.0953104941345,
+      "pct": 1.7750646615896244,
+      "reserve": 23548.5002722263,
+      "volume": 6286.7620329845
+    },
+    {
+      "mint": "2gYhGaFMBiPC2bBibG7yKZk94uJw2fcq6DtpYP7ZUory",
+      "symbol": "LUMENA",
+      "id": "lumena",
+      "pump_suffix": false,
+      "value_usd": 3328.619527943891,
+      "pct": 1.37619169274327,
+      "reserve": 26756.52398382039,
+      "volume": 962.8385364871
+    },
+    {
+      "mint": "HNUrrvtDq6A4UgF7XWtpi3UEc2zmRo6mxerwD4Zapump",
+      "symbol": "GGT",
+      "id": null,
+      "pump_suffix": true,
+      "value_usd": 2801.90450936,
+      "pct": 45.848218244600645,
+      "reserve": 2717.5579389615677,
+      "volume": 0.6453190405
+    },
+    {
+      "mint": "DEJqUhPTarcaNqhT7c6fktUszcJWN6skqyWSxXchpJNm",
+      "symbol": "MATTLE",
+      "id": "mattlefun",
+      "pump_suffix": false,
+      "value_usd": 2447.0836417402115,
+      "pct": 2.1238194729114066,
+      "reserve": 8061.652034450879,
+      "volume": 713.0841356296
+    },
+    {
+      "mint": "A95kXpCnDtbmnj7HqVczRCNKDjVMdKy9vu1tri1vpump",
+      "symbol": "tygary",
+      "id": null,
+      "pump_suffix": true,
+      "value_usd": 2316.4686004444525,
+      "pct": 6.2873663066582,
+      "reserve": 6840.643026254768,
+      "volume": 1132.3628053233
+    },
+    {
+      "mint": "BB843oCDKgqZyQXiGfF5RAHF1ZYsEBQx8oxGq5dPZqHq",
+      "symbol": "BB84",
+      "id": "bb84",
+      "pump_suffix": false,
+      "value_usd": 1777.5128196535316,
+      "pct": 1.8523828759779832,
+      "reserve": 13205.042354554782,
+      "volume": 1835.4135295522
+    }
+  ]
+}

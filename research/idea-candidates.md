@@ -191,3 +191,7 @@ Critic: codex gpt-6.2-sol, low effort, 10 Dec ~10:45 TR, independent thread.
 **Adopted (CoinGecko central):** CoinGecko pool data decides which alerts fire. Each unlock is ranked by estimated USD vs DEX liquidity and 24h volume, with the pool inputs and timestamps shown, labelled as market-risk indicators. The demo shows two unlocks of similar size getting different alert levels because their markets differ.
 **Demo moment (adopted):** the scheduled agent posts a live warning for the doge-head-coin 25 Dec cliff (one recipient, ~$601k vs $418k liquidity, $113 24h volume, refreshed on demo day). Then it replays a clearly labelled historical event through the same monitor and opens the confirmed withdrawal transaction.
 **Where I differ:** the density concern stands. Phase 4 must widen the sample (more ranks + Jupiter Lock + unlisted pump.fun tokens via `/onchain`) before calling the event rate acceptable. Gate to fix in phase 4: at least ~5 material unlocks per week across the scanned universe, or the product becomes a weekly digest rather than an alerting agent.
+
+## Phase 4 correction
+
+Vestream already reads both Solana vesting programs, compares unlocks with DEX reserves and volume, and sends token watchlist alerts. This supersedes the sprint's coverage and alert novelty claims. Unlock Radar advances only as a transaction-backed follow-up agent that revisits its warning after the cliff. See the [phase 4 report](unlock-radar-report.md).
