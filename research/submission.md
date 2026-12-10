@@ -1,6 +1,6 @@
 # Unlock Radar submission draft
 
-**Live app:** https://longtail-agents.vercel.app/  
+**Live app:** https://unlockradar-app.vercel.app/  
 **Demo video:** to be added after recording  
 **Screenshots:** [Live desktop](../docs/screenshots/live-desktop.png) · [NEET replay relock](../docs/screenshots/replay-relock.png) · [Live mobile](../docs/screenshots/live-mobile.png)
 
@@ -24,11 +24,11 @@ Each run separates valid zero market figures from missing data, preserves timest
 
 | Time | On screen | Voiceover |
 |---|---|---|
-| 0:00–0:30 | Open `https://longtail-agents.vercel.app/` in Live mode. Point to `Live Scheduled Run`, coverage strip (`2/2 Streamflow escrows`), and the `doge-head-coin` Market Warning card. | “Token unlock calendars stop at the unlock date. Unlock Radar watches Streamflow escrows on its own, warns when an upcoming cliff outweighs DEX liquidity, and follows up with on-chain receipts after the cliff hits. Right now on the live feed, `doge-head-coin` has a `501,161`-token cliff on December 25th — valued around `$580,000` by CoinGecko against `$205,000` in DEX reserves and under `$100` in daily volume.” |
+| 0:00–0:30 | Open `https://unlockradar-app.vercel.app/` in Live mode. Point to `Live Scheduled Run`, coverage strip (`2/2 Streamflow escrows`), and the `doge-head-coin` Market Warning card. | “Token unlock calendars stop at the unlock date. Unlock Radar watches Streamflow escrows on its own, warns when an upcoming cliff outweighs DEX liquidity, and follows up with on-chain receipts after the cliff hits. Right now on the live feed, `doge-head-coin` has a `501,161`-token cliff on December 25th — valued around `$580,000` by CoinGecko against `$205,000` in DEX reserves and under `$100` in daily volume.” |
 | 0:30–1:00 | Hover the `Data powered by CoinGecko` badge, snapshot timestamp (`10:35:02 UTC`), and click the `doge-head-coin` Streamflow escrow link on Solscan. | “Every figure is grounded in a timestamped CoinGecko on-chain snapshot and a live Streamflow account decoded from Solana mainnet RPC. Ratios are surfaced as scale context against our `$1,000` and half-reserves or one-day volume threshold, not as price predictions.” |
 | 1:00–1:55 | Click **Open NEET Replay →**, then step through `1. Cliff Scheduled`, `2. Withdrawal Confirmed`, and `3. Relock Confirmed`. Open both Solscan receipt links. | “What happens after a cliff arrives? Let's replay our recorded `NEET` bundle offline using the exact same parser. Step 1 marks the May 31st `25.64 million` NEET cliff. Step 2 at `07:00:16 UTC` confirms the auto-claim because the Streamflow withdraw instruction matches the recipient token account's exact balance delta. Step 3, nearly eleven hours later, verifies that the account's first outgoing movement locked `78.05%` of those tokens into a brand-new Streamflow escrow — not a sell.” |
 | 1:55–2:30 | Return to Live Feed, scroll to **Persisted Event-State Updates** (`Run #2 · +0 new / 4 suppressed`), and point to `Explicit Unknown Boundaries`. | “In autonomous mode, GitHub Actions runs hourly at `:17 UTC`, spending one CoinGecko request per run — about 744 calls a month. State updates upsert by `(escrow:cliff, state)`, so Run 2 suppressed all four existing entries without duplicating the feed. When RPC history is missing or CoinGecko errors out, Unlock Radar keeps the prior snapshot age visible and labels unproven outcomes unknown.” |
-| 2:30–2:55 | Show `README.md` setup commands (`npm ci`, `npm test`, `npm run build`, `npm start`) and the live URL. | “Everything — including the 11-test suite and recorded replay — runs locally from the README with zero API keys, and the production feed is live at `longtail-agents.vercel.app`.” |
+| 2:30–2:55 | Show `README.md` setup commands (`npm ci`, `npm test`, `npm run build`, `npm start`) and the live URL. | “Everything — including the 11-test suite and recorded replay — runs locally from the README with zero API keys, and the production feed is live at `unlockradar-app.vercel.app`.” |
 
 Recording fallback: if Vercel or network access stalls while recording, run `npm run build` and `npm start` locally; `/?mode=replay` runs offline with zero keys and Live mode renders the bundled snapshot cleanly. [README](../README.md) · [NEET fixtures](../fixtures/neet-transactions.json)
 
@@ -46,7 +46,7 @@ Recording fallback: if Vercel or network access stalls while recording, run `npm
 
 ## Submission checklist
 
-- [x] Verify the deployed app (`/`, `/?mode=live`, `/?mode=replay`, 404, `375px` mobile, and live token-authenticated feed refresh) on `https://longtail-agents.vercel.app/` and add the live URL + screenshots to `README.md` and `research/submission.md`.
+- [x] Verify the deployed app (`/`, `/?mode=live`, `/?mode=replay`, 404, `375px` mobile, and live token-authenticated feed refresh) on `https://unlockradar-app.vercel.app/` and add the live URL + screenshots to `README.md` and `research/submission.md`.
 - [ ] Record the demo video (`<= 3 min`), upload public/unlisted to YouTube, Loom, or X, and add the link to `README.md` and `research/submission.md`.
 - [ ] Before flipping repository visibility public (target freeze `13 Dec 20:00 TR`): regenerate `package-lock.json` against `registry.npmjs.org`, re-run the full git-history secret scan, confirm with Selim/HEAD to flip `fylexcon/unlock-radar` public, and delete `RADAR_FEED_AUTH_TOKEN` from Vercel.
 - [ ] Run a fresh-clone end-to-end verification (`git clone` -> `npm ci` -> `npm test` -> `npm run build` -> `npm start`) following `README.md` (`15 Dec 18:00 TR`).
