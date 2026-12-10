@@ -2,10 +2,25 @@
 import { mergeUpdates } from "./state";
 import { observeMovement, observeWithdrawal, formatAmount, type Transaction } from "./transactions";
 import { assessMarket, eventFromSchedule, STREAMFLOW, WATCHLIST } from "./watchlist";
-import type { Feed, MarketState, RadarEvent, RunSummary, SourceHealth, Withdrawal } from "./types";
+import type {
+  Feed,
+  MarketState,
+  Movement,
+  RadarEvent,
+  RunSummary,
+  SourceHealth,
+  Withdrawal,
+} from "./types";
 
 type Signature = { signature: string; blockTime: number | null; err: unknown };
+type HistoryLookup<T> =
+  | { status: "found"; receipt: T }
+  | { status: "none" }
+  | { status: "incomplete"; reason: string };
+
 const HISTORY_LIMIT = 1000;
+const MAX_PAGES = 5;
+const STREAMFLOW_ACCOUNT_SIZE = 1104;
 
 export type RefreshOptions = {
   fetchImpl?: typeof fetch;
@@ -54,42 +69,111 @@ function transaction(rpc: Rpc, signature: string) {
   ]);
 }
 
-async function loadSchedule(rpc: Rpc, target: (typeof WATCHLIST)[number]) {
+type LoadedSchedule =
+  | { kind: "active"; event: RadarEvent; recipient: string }
+  | { kind: "canceled"; event: RadarEvent; canceledAt: string };
+
+async function loadSchedule(rpc: Rpc, target: (typeof WATCHLIST)[number]): Promise<LoadedSchedule> {
   const account = await rpc<{ value: { owner: string; data: [string, string] } | null }>(
     "getAccountInfo", [target.escrow, { commitment: "finalized", encoding: "base64" }],
   );
   if (account.value?.owner !== STREAMFLOW) throw new Error(`Unsupported or missing schedule for ${target.symbol}.`);
-  const stream = new Contract(decodeStream(Buffer.from(account.value.data[0], "base64")));
-  if (stream.mint !== target.mint || stream.canceledAt || stream.cliff <= 0) {
-    throw new Error(`Schedule is canceled or invalid for ${target.symbol}.`);
+  const rawBuf = Buffer.from(account.value.data[0], "base64");
+  if (rawBuf.length !== STREAMFLOW_ACCOUNT_SIZE) {
+    throw new Error(`Unsupported Streamflow schedule layout for ${target.symbol}.`);
   }
+  const raw = decodeStream(rawBuf);
+  const stream = new Contract(raw);
+  if (
+    raw.magic.toString() !== "4" ||
+    raw.version.toString() !== "4" ||
+    stream.mint !== target.mint
+  ) {
+    throw new Error(`Unsupported Streamflow schedule layout for ${target.symbol}.`);
+  }
+  const canceled = stream.canceledAt > 0;
+  const depositedAmount = BigInt(stream.depositedAmount.toString());
+  const cliffAmount = BigInt(stream.cliffAmount.toString());
+
+  if (!canceled) {
+    const validBounds =
+      stream.period > 0 &&
+      stream.start > 0 &&
+      stream.cliff >= stream.start &&
+      stream.end >= stream.cliff &&
+      Number(raw.currentPauseStart) === 0 &&
+      Number(raw.lastRateChangeTime) === 0 &&
+      depositedAmount > 0n &&
+      cliffAmount > 0n &&
+      cliffAmount <= depositedAmount &&
+      stream.cliff === stream.start &&
+      stream.end === stream.cliff + stream.period;
+    if (!validBounds) {
+      throw new Error(`Unsupported Streamflow schedule layout for ${target.symbol}.`);
+    }
+  }
+
   const supply = await rpc<{ value: { decimals: number } }>("getTokenSupply", [
     target.mint, { commitment: "finalized" },
   ]);
-  const amount = BigInt(stream.cliffAmount.toString());
-  if (amount <= 0n) throw new Error(`No cliff release found for ${target.symbol}.`);
   const event = eventFromSchedule({
     ...target,
-    scheduledAt: new Date(stream.cliff * 1000).toISOString(),
-    amount: formatAmount(amount, supply.value.decimals),
+    scheduledAt: stream.cliff > 0 ? new Date(stream.cliff * 1000).toISOString() : target.scheduledAt,
+    amount: formatAmount(cliffAmount > 0n ? cliffAmount : 0n, supply.value.decimals),
   });
-  return { event, recipient: stream.recipient };
+  if (canceled) {
+    return { kind: "canceled", event, canceledAt: new Date(stream.canceledAt * 1000).toISOString() };
+  }
+  return { kind: "active", event, recipient: stream.recipient };
 }
 
-async function withdrawalFor(rpc: Rpc, event: RadarEvent, recipient: string) {
-  const history = await rpc<Signature[]>("getSignaturesForAddress", [
-    event.escrow, { commitment: "finalized", limit: HISTORY_LIMIT },
-  ]);
-  if (history.length === HISTORY_LIMIT || history.some((row) => row.blockTime == null)) {
-    throw new Error("Incomplete escrow history.");
+async function withdrawalFor(
+  rpc: Rpc,
+  event: RadarEvent,
+  recipient: string,
+): Promise<HistoryLookup<Withdrawal>> {
+  const scheduledMs = Date.parse(event.scheduledAt);
+  const history: Signature[] = [];
+  let before: string | undefined;
+
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const params: Record<string, unknown> = { commitment: "finalized", limit: HISTORY_LIMIT };
+    if (before) params.before = before;
+    const rows = await rpc<Signature[]>("getSignaturesForAddress", [event.escrow, params]);
+    if (rows.some((row) => row.blockTime == null)) {
+      return { status: "incomplete", reason: "Incomplete escrow history: missing blockTime." };
+    }
+    history.push(...rows);
+    if (rows.length < HISTORY_LIMIT) break;
+    const oldest = rows[rows.length - 1];
+    if (oldest.blockTime! * 1000 <= scheduledMs) break;
+    if (page === MAX_PAGES - 1) {
+      return {
+        status: "incomplete",
+        reason: "Incomplete escrow history: pagination limit reached before scheduled cliff.",
+      };
+    }
+    before = oldest.signature;
   }
+
   for (const entry of history.reverse()) {
-    if (entry.err || entry.blockTime! * 1000 < Date.parse(event.scheduledAt)) continue;
+    if (entry.err || entry.blockTime! * 1000 < scheduledMs) continue;
     const tx = await transaction(rpc, entry.signature);
-    if (!tx) throw new Error("Escrow transaction unavailable.");
+    if (!tx || !tx.meta) {
+      return { status: "incomplete", reason: "Escrow transaction unavailable or missing metadata." };
+    }
     const receipt = observeWithdrawal(tx, event, recipient);
-    if (receipt) return receipt;
+    if (receipt) return { status: "found", receipt };
   }
+
+  if (history.length > 0 && !history.some((row) => row.blockTime! * 1000 <= scheduledMs)) {
+    return {
+      status: "incomplete",
+      reason: "Incomplete escrow history: provider history does not reach back to scheduled cliff.",
+    };
+  }
+
+  return { status: "none" };
 }
 
 function debitsTokenAccount(tx: Transaction, mint: string, account: string) {
@@ -99,20 +183,60 @@ function debitsTokenAccount(tx: Transaction, mint: string, account: string) {
   return BigInt(before?.uiTokenAmount.amount ?? 0) > BigInt(after?.uiTokenAmount.amount ?? 0);
 }
 
-async function movementFor(rpc: Rpc, event: RadarEvent, withdrawal: Withdrawal) {
-  const history = await rpc<Signature[]>("getSignaturesForAddress", [
-    withdrawal.tokenAccount, { until: withdrawal.signature, commitment: "finalized", limit: HISTORY_LIMIT },
-  ]);
-  if (history.length === HISTORY_LIMIT) throw new Error("Incomplete recipient token-account history.");
+async function movementFor(
+  rpc: Rpc,
+  event: RadarEvent,
+  withdrawal: Withdrawal,
+): Promise<HistoryLookup<Movement>> {
+  const history: Signature[] = [];
+  let before: string | undefined;
+
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const params: Record<string, unknown> = {
+      until: withdrawal.signature,
+      commitment: "finalized",
+      limit: HISTORY_LIMIT,
+    };
+    if (before) params.before = before;
+    const rows = await rpc<Signature[]>("getSignaturesForAddress", [withdrawal.tokenAccount, params]);
+    if (rows.some((row) => row.blockTime == null)) {
+      return {
+        status: "incomplete",
+        reason: "Incomplete recipient token-account history: missing blockTime.",
+      };
+    }
+    history.push(...rows);
+    if (rows.length < HISTORY_LIMIT) break;
+    if (page === MAX_PAGES - 1) {
+      return {
+        status: "incomplete",
+        reason: "Incomplete recipient token-account history: pagination limit reached.",
+      };
+    }
+    before = rows[rows.length - 1].signature;
+  }
+
   for (const entry of history.reverse()) {
     if (entry.err) continue;
     const tx = await transaction(rpc, entry.signature);
-    if (!tx || !tx.meta || tx.blockTime == null) throw new Error("Recipient transaction unavailable.");
+    if (!tx || !tx.meta || tx.blockTime == null) {
+      return {
+        status: "incomplete",
+        reason: "Recipient transaction unavailable or missing metadata.",
+      };
+    }
     if (!debitsTokenAccount(tx, event.mint, withdrawal.tokenAccount)) continue;
     const receipt = observeMovement(tx, event, withdrawal);
-    if (!receipt) throw new Error("First outgoing token movement could not be classified.");
-    return receipt;
+    if (!receipt) {
+      return {
+        status: "incomplete",
+        reason: "First outgoing token movement could not be classified.",
+      };
+    }
+    return { status: "found", receipt };
   }
+
+  return { status: "none" };
 }
 
 type CoinGeckoToken = {
@@ -125,8 +249,8 @@ type CoinGeckoToken = {
 type ParsedMarket = {
   at: string;
   priceUsd: number;
-  reserveUsd: number;
-  volumeUsd: number;
+  reserveUsd: number | null;
+  volumeUsd: number | null;
 };
 
 async function marketsFor(
@@ -153,15 +277,10 @@ async function marketsFor(
     const token = entry.attributes;
     if (!token?.address) continue;
     const priceUsd = parseCoinGeckoNumber(token.price_usd);
+    if (priceUsd === null || priceUsd <= 0) continue;
     const reserveUsd = parseCoinGeckoNumber(token.total_reserve_in_usd);
     const volumeUsd = parseCoinGeckoNumber(token.volume_usd?.h24);
-    if (
-      priceUsd === null || priceUsd <= 0 ||
-      reserveUsd === null || reserveUsd < 0 ||
-      volumeUsd === null || volumeUsd < 0
-    ) {
-      continue;
-    }
+    if (reserveUsd === null && volumeUsd === null) continue;
     map.set(token.address, { at, priceUsd, reserveUsd, volumeUsd });
   }
   return map;
@@ -186,28 +305,35 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
       try {
         const loaded = await loadSchedule(rpc, target);
         schedulesLoaded += 1;
-        const old =
-          previous?.events.find((entry) => entry.id === loaded.event.id) ??
-          previous?.events.find((entry) => entry.escrow === target.escrow);
-        return { scheduleOk: true, event: loaded.event, recipient: loaded.recipient, old };
+        const { event } = loaded;
+        event.scheduleSource = "solana_rpc";
+        event.scheduleVerifiedAt = nowIso;
+        const old = previous?.events.find((entry) => entry.id === event.id);
+        if (loaded.kind === "canceled") {
+          event.scheduleState = "canceled";
+          event.canceledAt = loaded.canceledAt;
+          return { event, old };
+        }
+        event.scheduleState = "verified";
+        return { event, recipient: loaded.recipient, old };
       } catch (err) {
         solanaErrors.push(
           err instanceof Error ? err.message : `Failed to load schedule for ${target.symbol}.`,
         );
         const old = previous?.events.find((entry) => entry.escrow === target.escrow);
-        const fallbackEvent = old ? { ...old } : eventFromSchedule(target);
-        const fallbackRecipient =
-          "recipient" in target && typeof target.recipient === "string"
-            ? target.recipient
-            : undefined;
-        return { scheduleOk: false, event: fallbackEvent, recipient: fallbackRecipient, old };
+        const event = old ? { ...old } : eventFromSchedule(target);
+        event.scheduleState = event.scheduleState === "canceled" ? "canceled" : "unavailable";
+        if (!event.scheduleSource) {
+          event.scheduleSource = "watchlist_fallback";
+        }
+        return { event, old };
       }
     }),
   );
 
   const upcoming = scheduleResults
     .map((row) => row.event)
-    .filter((event) => Date.parse(event.scheduledAt) > nowMs);
+    .filter((event) => event.scheduleState !== "canceled" && Date.parse(event.scheduledAt) > nowMs);
 
   const previousMarketAt =
     previous?.run?.coingecko?.lastOkAt ??
@@ -225,10 +351,10 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
 
   let upcomingPriced = 0;
   const events = await Promise.all(
-    scheduleResults.map(async ({ scheduleOk, event: baseEvent, recipient, old }): Promise<RadarEvent> => {
+    scheduleResults.map(async ({ event: baseEvent, recipient, old }): Promise<RadarEvent> => {
       const event: RadarEvent = { ...baseEvent };
 
-      if (Date.parse(event.scheduledAt) > nowMs) {
+      if (event.scheduleState !== "canceled" && Date.parse(event.scheduledAt) > nowMs) {
         const freshMarket = markets.get(event.mint);
         if (freshMarket) {
           event.market = assessMarket(event.amount, freshMarket);
@@ -241,7 +367,9 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
           event.market = undefined;
           event.marketState = "missing";
         }
-        event.evidenceState = scheduleOk ? "awaiting" : (old?.evidenceState ?? "unavailable");
+        event.evidenceState = event.scheduleState === "verified"
+          ? "awaiting"
+          : (old?.evidenceState ?? "unavailable");
         return event;
       }
 
@@ -250,19 +378,40 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
       event.withdrawal = old?.withdrawal ? { ...old.withdrawal } : undefined;
       event.movement = old?.movement ? { ...old.movement } : undefined;
 
-      if (!scheduleOk) {
+      if (event.scheduleState === "canceled") {
+        event.evidenceState = event.withdrawal ? "checked" : "awaiting";
+        return event;
+      }
+
+      if (event.scheduleState === "unavailable") {
         event.evidenceState = event.withdrawal && event.movement ? "checked" : "unavailable";
         return event;
       }
 
       try {
+        let incompleteReason: string | undefined;
         if (!event.withdrawal && recipient) {
-          event.withdrawal = await withdrawalFor(rpc, event, recipient);
+          const wResult = await withdrawalFor(rpc, event, recipient);
+          if (wResult.status === "found") {
+            event.withdrawal = wResult.receipt;
+          } else if (wResult.status === "incomplete") {
+            incompleteReason = wResult.reason;
+          }
         }
-        if (event.withdrawal && !event.movement) {
-          event.movement = await movementFor(rpc, event, event.withdrawal);
+        if (event.withdrawal && !event.movement && !incompleteReason) {
+          const mResult = await movementFor(rpc, event, event.withdrawal);
+          if (mResult.status === "found") {
+            event.movement = mResult.receipt;
+          } else if (mResult.status === "incomplete") {
+            incompleteReason = mResult.reason;
+          }
         }
-        event.evidenceState = event.withdrawal ? "checked" : "awaiting";
+        if (incompleteReason) {
+          solanaErrors.push(incompleteReason);
+          event.evidenceState = "incomplete_history";
+        } else {
+          event.evidenceState = event.withdrawal ? "checked" : "awaiting";
+        }
       } catch (err) {
         solanaErrors.push(
           err instanceof Error ? err.message : `Transaction evidence failed for ${event.symbol}.`,
@@ -330,6 +479,8 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
       throw new Error("All live sources failed and no previous snapshot is available.");
     }
     const preservedEvents = previous.events.map((event): RadarEvent => {
+      if (event.scheduleState === "canceled") return event;
+
       const marketState: MarketState | undefined = event.market ? "stale" : event.marketState;
       const isUpcoming = Date.parse(event.scheduledAt) > nowMs;
       const evidenceState: RadarEvent["evidenceState"] = isUpcoming
@@ -337,7 +488,7 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
         : event.withdrawal && event.movement
           ? "checked"
           : "unavailable";
-      return { ...event, marketState, evidenceState };
+      return { ...event, scheduleState: "unavailable", marketState, evidenceState };
     });
     const preservedUpdates = previous.updates ?? [];
     const run: RunSummary = {

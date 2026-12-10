@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: radar-feed-production
@@ -16,40 +16,95 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 8
-    env:
-      COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
-      SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    permissions:
+      contents: read
+    outputs:
+      use_branch: ${{ steps.mode.outputs.use_branch }}
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.2.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - name: Load previous feed
-        if: env.SUPABASE_URL == ''
+      - name: Install dependencies
+        run: npm ci
+      - id: mode
+        name: Detect storage mode
         shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          if [ -z "$SUPABASE_URL" ]; then
+            echo "use_branch=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "use_branch=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Load previous feed
+        if: steps.mode.outputs.use_branch == 'true'
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p .radar
-          if git fetch origin refs/heads/radar-feed; then
-            git show FETCH_HEAD:feed.json > .radar/feed.json
-            git worktree add --detach "$RUNNER_TEMP/radar-publish" FETCH_HEAD
-          else
-            git worktree add --detach "$RUNNER_TEMP/radar-publish" HEAD
-            git -C "$RUNNER_TEMP/radar-publish" switch --orphan radar-output
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          if git -c "http.https://github.com/.extraheader=$AUTH_HEADER" fetch --no-tags origin refs/heads/radar-feed; then
+            if git cat-file -e FETCH_HEAD:feed.json 2>/dev/null; then
+              git show FETCH_HEAD:feed.json > .radar/feed.json
+            fi
           fi
-      - run: npm run refresh
+      - name: Refresh feed
+        env:
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: npm run refresh
+      - name: Upload feed artifact
+        if: steps.mode.outputs.use_branch == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: radar-feed-snapshot
+          path: .radar/feed.json
+          retention-days: 1
+
+  publish:
+    needs: refresh
+    if: needs.refresh.outputs.use_branch == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Download feed artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: radar-feed-snapshot
+          path: feed-artifact
       - name: Publish public feed
-        if: env.SUPABASE_URL == ''
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          cp .radar/feed.json "$RUNNER_TEMP/radar-publish/feed.json"
-          git -C "$RUNNER_TEMP/radar-publish" add feed.json
-          if ! git -C "$RUNNER_TEMP/radar-publish" diff --cached --quiet; then
-            git -C "$RUNNER_TEMP/radar-publish" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh public radar snapshot"
-            git -C "$RUNNER_TEMP/radar-publish" push origin HEAD:refs/heads/radar-feed
+          set -euo pipefail
+          PUBLISH_DIR="$RUNNER_TEMP/radar-publish"
+          rm -rf "$PUBLISH_DIR"
+          mkdir -p "$PUBLISH_DIR"
+          git -C "$PUBLISH_DIR" init
+          git -C "$PUBLISH_DIR" remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          if git -C "$PUBLISH_DIR" -c "http.https://github.com/.extraheader=$AUTH_HEADER" fetch --no-tags origin refs/heads/radar-feed; then
+            git -C "$PUBLISH_DIR" checkout --detach FETCH_HEAD
+          else
+            git -C "$PUBLISH_DIR" checkout --orphan radar-output
+          fi
+          cp feed-artifact/feed.json "$PUBLISH_DIR/feed.json"
+          git -C "$PUBLISH_DIR" add feed.json
+          if ! git -C "$PUBLISH_DIR" diff --cached --quiet; then
+            git -C "$PUBLISH_DIR" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh public radar snapshot"
+            git -C "$PUBLISH_DIR" -c "http.https://github.com/.extraheader=$AUTH_HEADER" push origin HEAD:refs/heads/radar-feed
           else
             echo "No feed changes to commit."
           fi

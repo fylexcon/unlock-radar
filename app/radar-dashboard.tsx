@@ -2,7 +2,12 @@
 
 import { useMemo, useState } from "react";
 import type { Feed, RadarEvent } from "../lib/feed";
-import { buildReplaySteps, deriveEventBadge, projectFeedAtClock } from "../lib/state";
+import {
+  buildReplaySteps,
+  deriveEventBadge,
+  isActiveWarning,
+  projectFeedAtClock,
+} from "../lib/state";
 import type { EventStateKey, SourceHealth } from "../lib/types";
 import {
   formatAge,
@@ -31,6 +36,7 @@ const UPDATE_STATE_META: Record<
   withdrawn: { label: "Withdrawal Confirmed", tone: "sky" },
   new_lock: { label: "Relock Confirmed", tone: "emerald" },
   transfer: { label: "Transfer Confirmed", tone: "amber" },
+  canceled: { label: "Schedule Canceled", tone: "slate" },
 };
 
 function healthBadge(health: SourceHealth): { label: string; tone: "emerald" | "amber" | "slate" } {
@@ -57,14 +63,25 @@ function EventCard({
 }) {
   const status = deriveEventBadge(event, referenceIso);
   const market = event.market;
-  const reserveRatio = market ? formatRatio(market.estimatedUsd, market.reserveUsd) : null;
-  const volumeRatio = market ? formatRatio(market.estimatedUsd, market.volumeUsd) : null;
+  const activeWarning = isActiveWarning(event, referenceIso);
+  const reserveRatio =
+    market && market.reserveUsd !== null ? formatRatio(market.estimatedUsd, market.reserveUsd) : null;
+  const volumeRatio =
+    market && market.volumeUsd !== null ? formatRatio(market.estimatedUsd, market.volumeUsd) : null;
 
   const hitsReserve = Boolean(
-    market && market.reserveUsd > 0 && market.estimatedUsd >= market.reserveUsd / 2,
+    market &&
+      market.reserveUsd !== null &&
+      market.reserveUsd > 0 &&
+      market.estimatedUsd >= 1000 &&
+      market.estimatedUsd >= market.reserveUsd / 2,
   );
   const hitsVolume = Boolean(
-    market && market.volumeUsd > 0 && market.estimatedUsd >= market.volumeUsd,
+    market &&
+      market.volumeUsd !== null &&
+      market.volumeUsd > 0 &&
+      market.estimatedUsd >= 1000 &&
+      market.estimatedUsd >= market.volumeUsd,
   );
 
   const withdrawalDelta = event.withdrawal
@@ -81,11 +98,17 @@ function EventCard({
 
   const cardClass = event.movement?.kind === "new_lock"
     ? "event-card event-card-relock"
-    : market?.warning
+    : activeWarning
       ? "event-card event-card-warning"
       : "event-card";
 
   const cliffInFuture = Date.parse(event.scheduledAt) > Date.parse(referenceIso);
+  const scheduleSourceLabel =
+    event.scheduleSource === "solana_rpc"
+      ? "Solana RPC"
+      : event.scheduleSource === "recorded_fixture"
+        ? "Recorded fixture"
+        : "Watchlist fallback";
 
   return (
     <article className={cardClass}>
@@ -93,10 +116,15 @@ function EventCard({
         <div className="event-identity">
           <div className="event-title-row">
             <h2 className="event-symbol">{event.symbol}</h2>
-            {market?.warning ? (
+            {activeWarning ? (
               <span className="badge badge-amber">
                 <span className="dot dot-amber" />
                 Market Warning
+              </span>
+            ) : market?.warningStatus === "indeterminate" ? (
+              <span className="badge badge-amber">
+                <span className="dot dot-amber" />
+                Warning Indeterminate
               </span>
             ) : null}
             <span className={`badge badge-${status.tone}`}>{status.label}</span>
@@ -137,6 +165,12 @@ function EventCard({
           <div className="event-cliff-time mono">
             Cliff: {formatUtcTimestamp(event.scheduledAt)} ({formatAge(event.scheduledAt, referenceIso)})
           </div>
+          <div className="event-cliff-time mono">
+            Schedule verified:{" "}
+            {event.scheduleVerifiedAt
+              ? `${formatUtcTimestamp(event.scheduleVerifiedAt)} · ${scheduleSourceLabel}`
+              : `Unverified · ${scheduleSourceLabel}`}
+          </div>
         </div>
       </div>
 
@@ -163,7 +197,7 @@ function EventCard({
           </div>
 
           <div className="market-grid">
-            <div className={`metric-cell ${market.warning ? "metric-cell-alert" : ""}`}>
+            <div className={`metric-cell ${activeWarning ? "metric-cell-alert" : ""}`}>
               <span className="metric-name">Est. Unlock Value</span>
               <span className="metric-val mono">{formatUsd(market.estimatedUsd)}</span>
               <span className="metric-note">
@@ -177,31 +211,56 @@ function EventCard({
               <span className="metric-note">Spot at snapshot</span>
             </div>
 
-            <div className={`metric-cell ${hitsReserve && market.warning ? "metric-cell-alert" : ""}`}>
+            <div className={`metric-cell ${hitsReserve && activeWarning ? "metric-cell-alert" : ""}`}>
               <span className="metric-name">Aggregate DEX Reserves</span>
-              <span className="metric-val mono">{formatUsd(market.reserveUsd)}</span>
-              <span className={`metric-note mono ${hitsReserve && market.warning ? "metric-note-warn" : ""}`}>
-                {reserveRatio ? `${reserveRatio} of reserves (limit ≥ 0.50×)` : "Reserves reported as $0"}
+              <span className="metric-val mono">
+                {market.reserveUsd === null ? "Unavailable" : formatUsd(market.reserveUsd)}
+              </span>
+              <span className={`metric-note mono ${hitsReserve && activeWarning ? "metric-note-warn" : ""}`}>
+                {market.reserveUsd === null
+                  ? "Reserves unavailable from CoinGecko"
+                  : reserveRatio
+                    ? `${reserveRatio} of reserves (limit ≥ 0.50×)`
+                    : "Reported as $0 (ratio undefined)"}
               </span>
             </div>
 
-            <div className={`metric-cell ${hitsVolume && market.warning ? "metric-cell-alert" : ""}`}>
+            <div className={`metric-cell ${hitsVolume && activeWarning ? "metric-cell-alert" : ""}`}>
               <span className="metric-name">24h Reported Volume</span>
-              <span className="metric-val mono">{formatUsd(market.volumeUsd)}</span>
-              <span className={`metric-note mono ${hitsVolume && market.warning ? "metric-note-warn" : ""}`}>
-                {volumeRatio ? `${volumeRatio} of 24h turnover (limit ≥ 1.00×)` : "24h volume reported as $0"}
+              <span className="metric-val mono">
+                {market.volumeUsd === null ? "Unavailable" : formatUsd(market.volumeUsd)}
+              </span>
+              <span className={`metric-note mono ${hitsVolume && activeWarning ? "metric-note-warn" : ""}`}>
+                {market.volumeUsd === null
+                  ? "24h volume unavailable from CoinGecko"
+                  : volumeRatio
+                    ? `${volumeRatio} of 24h turnover (limit ≥ 1.00×)`
+                    : "Reported as $0 (ratio undefined)"}
               </span>
             </div>
           </div>
 
-          {market.warning ? (
+          {activeWarning ? (
             <div className="warning-reason">
               <strong>Policy Trigger:</strong>
               <span>
                 Estimated value {formatUsd(market.estimatedUsd)} ≥ $1,000
                 {hitsReserve && reserveRatio ? ` · ${reserveRatio} DEX reserves (≥ 0.50×)` : ""}
                 {hitsVolume && volumeRatio ? ` · ${volumeRatio} 24h volume (≥ 1.00×)` : ""}.
+                {market.reserveLeg === "missing" || market.reserveLeg === "zero_denominator"
+                  ? " DEX reserve leg unavailable or $0; triggered independently on 24h volume."
+                  : market.volumeLeg === "missing" || market.volumeLeg === "zero_denominator"
+                    ? " 24h volume leg unavailable or $0; triggered independently on DEX reserves."
+                    : ""}{" "}
                 Scale indicator only — not a price forecast.
+              </span>
+            </div>
+          ) : market.warningStatus === "indeterminate" ? (
+            <div className="warning-reason">
+              <strong>Warning Indeterminate:</strong>
+              <span>
+                Estimated value {formatUsd(market.estimatedUsd)} ≥ $1,000, but a missing or $0
+                denominator prevents ruling out an alert across both liquidity legs.
               </span>
             </div>
           ) : null}
@@ -267,7 +326,7 @@ function EventCard({
           className={
             event.withdrawal
               ? "stage-box stage-box-confirmed"
-              : event.evidenceState === "unavailable"
+              : event.evidenceState === "unavailable" || event.evidenceState === "incomplete_history"
                 ? "stage-box stage-box-unavailable"
                 : "stage-box"
           }
@@ -276,6 +335,8 @@ function EventCard({
             <span className="stage-num">Stage 2 · Withdrawal</span>
             {event.withdrawal ? (
               <span className="badge badge-sky">Confirmed Tx</span>
+            ) : event.evidenceState === "incomplete_history" ? (
+              <span className="badge badge-amber">History Incomplete</span>
             ) : event.evidenceState === "unavailable" ? (
               <span className="badge badge-amber">Unavailable</span>
             ) : (
@@ -322,11 +383,13 @@ function EventCard({
             </>
           ) : (
             <p className="stage-empty">
-              {event.evidenceState === "unavailable"
-                ? "Confirmed transaction history could not be fetched from RPC. Claim status remains unknown."
-                : cliffInFuture
-                  ? "Cliff has not arrived yet. Monitoring begins automatically once the schedule timestamp passes."
-                  : "Cliff reached; no confirmed Streamflow withdrawal receipt has been observed at this clock."}
+              {event.evidenceState === "incomplete_history"
+                ? "Incomplete RPC transaction history cannot establish that no withdrawal occurred. Claim status remains unknown."
+                : event.evidenceState === "unavailable"
+                  ? "Confirmed transaction history could not be fetched from RPC. Claim status remains unknown."
+                  : cliffInFuture
+                    ? "Cliff has not arrived yet. Monitoring begins automatically once the schedule timestamp passes."
+                    : "Cliff reached; no confirmed Streamflow withdrawal receipt has been observed at this clock."}
             </p>
           )}
         </section>
@@ -338,7 +401,7 @@ function EventCard({
               ? event.movement.kind === "new_lock"
                 ? "stage-box stage-box-relock"
                 : "stage-box stage-box-transfer"
-              : event.evidenceState === "unavailable"
+              : event.evidenceState === "unavailable" || event.evidenceState === "incomplete_history"
                 ? "stage-box stage-box-unavailable"
                 : "stage-box"
           }
@@ -351,6 +414,8 @@ function EventCard({
               ) : (
                 <span className="badge badge-amber">Transfer</span>
               )
+            ) : event.evidenceState === "incomplete_history" ? (
+              <span className="badge badge-amber">History Incomplete</span>
             ) : event.evidenceState === "unavailable" ? (
               <span className="badge badge-amber">Unknown</span>
             ) : (
@@ -370,8 +435,8 @@ function EventCard({
                   <span className="stage-key">Outcome</span>
                   <span className="stage-val">
                     {event.movement.kind === "new_lock"
-                      ? `New Streamflow Escrow${relockShare ? ` (${relockShare})` : ""}`
-                      : `Same-Mint Debit${relockShare ? ` (${relockShare})` : ""}`}
+                      ? `New Streamflow Escrow${relockShare ? ` (equivalent to ${relockShare} of the claim amount)` : ""}`
+                      : `Same-Mint Debit${relockShare ? ` (equivalent to ${relockShare} of the claim amount)` : ""}`}
                   </span>
                 </div>
                 <div className="stage-row">
@@ -415,13 +480,15 @@ function EventCard({
             </>
           ) : (
             <p className="stage-empty">
-              {event.evidenceState === "unavailable"
-                ? "Transaction history unavailable. Post-withdrawal intent, sales, and relocks remain unknown."
-                : event.withdrawal && event.evidenceState === "checked"
-                  ? "Recipient token account checked; no matching same-mint debit with instruction and balance agreement yet."
-                  : event.withdrawal
-                    ? "Withdrawal confirmed. Watching the recipient token account for the next verified same-mint debit."
-                    : "Follow-up activates after a confirmed withdrawal establishes the recipient token account."}
+              {event.evidenceState === "incomplete_history"
+                ? "Incomplete RPC transaction history cannot establish that no post-claim debit occurred. Post-withdrawal movement remains unknown."
+                : event.evidenceState === "unavailable"
+                  ? "Transaction history unavailable. Post-withdrawal intent, sales, and relocks remain unknown."
+                  : event.withdrawal && event.evidenceState === "checked"
+                    ? "Recipient token account checked; no matching same-mint debit with instruction and balance agreement yet."
+                    : event.withdrawal
+                      ? "Withdrawal confirmed. Watching the recipient token account for the next verified same-mint debit."
+                      : "Follow-up activates after a confirmed withdrawal establishes the recipient token account."}
             </p>
           )}
         </section>
@@ -462,7 +529,9 @@ export function RadarDashboard({
       ? (currentStep?.at ?? replayFeed.checkedAt)
       : renderedAt;
 
-  const warningCount = activeEvents.filter((event) => event.market?.warning).length;
+  const warningCount = activeEvents.filter((event) =>
+    isActiveWarning(event, referenceIso),
+  ).length;
   const receiptCount = activeEvents.reduce(
     (sum, event) => sum + (event.withdrawal ? 1 : 0) + (event.movement ? 1 : 0),
     0,

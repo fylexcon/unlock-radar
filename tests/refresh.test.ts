@@ -3,14 +3,46 @@ import assert from "node:assert/strict";
 import escrowAccounts from "../fixtures/escrow-accounts.json";
 import neetTransactions from "../fixtures/neet-transactions.json";
 import { parseCoinGeckoNumber, refreshFeed } from "../lib/refresh";
+import { deriveEventBadge, isActiveWarning } from "../lib/state";
 import type { Transaction } from "../lib/transactions";
-import { DOGE, NEET } from "../lib/watchlist";
+import { assessMarket, DOGE, NEET } from "../lib/watchlist";
 
 const MOCK_RPC_URL = "https://rpc.example.invalid";
 const MOCK_CG_KEY = "test-cg-key";
+// Byte offsets of the u64 fields in @streamflow/stream's Solana streamLayout.
+const MAGIC_OFFSET = 0;
+const CANCELED_AT_OFFSET = 25;
+const END_OFFSET = 33;
+const START_OFFSET = 409;
+const DEPOSITED_AMOUNT_OFFSET = 417;
+const CLIFF_OFFSET = 441;
+const CLIFF_AMOUNT_OFFSET = 449;
+type EscrowAccount = (typeof escrowAccounts.escrows)[keyof typeof escrowAccounts.escrows];
+const escrows: Record<string, EscrowAccount> = escrowAccounts.escrows;
+
+function escrowDataWithTimestamp(escrow: string, offset: number, timestamp: bigint): string {
+  const data = Buffer.from(escrows[escrow].value.data[0], "base64");
+  data.writeBigUInt64LE(timestamp, offset);
+  return data.toString("base64");
+}
+
+function escrowDataWithShiftedCliff(escrow: string, cliffSeconds: bigint): string {
+  const data = Buffer.from(escrows[escrow].value.data[0], "base64");
+  data.writeBigUInt64LE(cliffSeconds, START_OFFSET);
+  data.writeBigUInt64LE(cliffSeconds, CLIFF_OFFSET);
+  data.writeBigUInt64LE(cliffSeconds + 1n, END_OFFSET);
+  return data.toString("base64");
+}
 
 type MockOverrides = {
   rpcStatus?: number;
+  escrowData?: Record<string, string>;
+  emptyHistory?: boolean;
+  signaturesByAddress?: Record<
+    string,
+    (params: { before?: string; until?: string; limit?: number }) => { signature: string; blockTime: number | null; err: unknown }[]
+  >;
+  transactionsBySig?: Record<string, Transaction | null>;
   coingeckoStatus?: number;
   coingeckoAttributes?: {
     price_usd?: string | number | null;
@@ -21,7 +53,6 @@ type MockOverrides = {
 
 function createMockFetch(overrides: MockOverrides = {}): typeof fetch {
   const [claimTx, movementTx] = neetTransactions as Transaction[];
-  const escrows = escrowAccounts.escrows as Record<string, unknown>;
   const supplies = escrowAccounts.supplies as Record<string, unknown>;
 
   return (async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
@@ -38,7 +69,12 @@ function createMockFetch(overrides: MockOverrides = {}): typeof fetch {
 
       if (payload.method === "getAccountInfo") {
         const key = String(payload.params[0]);
-        return Response.json({ jsonrpc: "2.0", id: 1, result: escrows[key] ?? { value: null } });
+        const escrow = escrows[key];
+        const data = overrides.escrowData?.[key];
+        const result = escrow && data
+          ? { ...escrow, value: { ...escrow.value, data: [data, "base64"] } }
+          : (escrow ?? { value: null });
+        return Response.json({ jsonrpc: "2.0", id: 1, result });
       }
       if (payload.method === "getTokenSupply") {
         const key = String(payload.params[0]);
@@ -46,6 +82,15 @@ function createMockFetch(overrides: MockOverrides = {}): typeof fetch {
       }
       if (payload.method === "getSignaturesForAddress") {
         const address = String(payload.params[0]);
+        const opts = (payload.params[1] ?? {}) as { before?: string; until?: string; limit?: number };
+        if (overrides.signaturesByAddress?.[address]) {
+          return Response.json({
+            jsonrpc: "2.0",
+            id: 1,
+            result: overrides.signaturesByAddress[address](opts),
+          });
+        }
+        if (overrides.emptyHistory) return Response.json({ jsonrpc: "2.0", id: 1, result: [] });
         if (address === NEET.escrow) {
           return Response.json({
             jsonrpc: "2.0",
@@ -64,6 +109,9 @@ function createMockFetch(overrides: MockOverrides = {}): typeof fetch {
       }
       if (payload.method === "getTransaction") {
         const sig = String(payload.params[0]);
+        if (overrides.transactionsBySig && sig in overrides.transactionsBySig) {
+          return Response.json({ jsonrpc: "2.0", id: 1, result: overrides.transactionsBySig[sig] });
+        }
         const tx =
           sig === claimTx.transaction.signatures[0]
             ? claimTx
@@ -267,7 +315,13 @@ test("refreshFeed isolates Solana RPC HTTP 500 and preserves full cached snapsho
   assert.equal(rpcOutage.run?.solana.lastOkAt, t1.toISOString());
   assert.equal(rpcOutage.run?.coingecko.status, "ok");
   assert.equal(rpcOutage.run?.coingecko.lastOkAt, t2.toISOString());
-  assert.equal(rpcOutage.events.find((e) => e.symbol === DOGE.symbol)?.marketState, "fresh");
+  const previousDoge = run1.events.find((e) => e.symbol === DOGE.symbol);
+  assert.ok(previousDoge);
+  const rpcOutageDoge = rpcOutage.events.find((e) => e.symbol === DOGE.symbol);
+  assert.equal(rpcOutageDoge?.id, previousDoge.id);
+  assert.equal(rpcOutageDoge?.scheduledAt, previousDoge.scheduledAt);
+  assert.equal(rpcOutageDoge?.scheduleState, "unavailable");
+  assert.equal(rpcOutageDoge?.marketState, "fresh");
   assert.equal(rpcOutage.events.find((e) => e.symbol === NEET.symbol)?.evidenceState, "checked");
 
   // Case B: Both Solana RPC and CoinGecko fail -> cached mode preserving previous checkedAt verbatim
@@ -283,10 +337,307 @@ test("refreshFeed isolates Solana RPC HTTP 500 and preserves full cached snapsho
   assert.equal(totalOutage.lastAttemptAt, t3.toISOString());
   const outageDoge = totalOutage.events.find((e) => e.symbol === DOGE.symbol);
   const outageNeet = totalOutage.events.find((e) => e.symbol === NEET.symbol);
+  assert.equal(outageDoge?.id, previousDoge.id);
+  assert.equal(outageDoge?.scheduleState, "unavailable");
   assert.equal(outageDoge?.marketState, "stale");
   assert.equal(outageDoge?.evidenceState, "awaiting");
   assert.equal(outageNeet?.evidenceState, "checked");
   assert.equal(totalOutage.updates?.length, 4);
   assert.equal(totalOutage.run?.solana.status, "error");
   assert.equal(totalOutage.run?.coingecko.status, "error");
+});
+
+test("refreshFeed records a finalized cancellation and clears the active cliff warning", async (t) => {
+  const options = { rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY };
+  const previous = await refreshFeed(undefined, {
+    ...options,
+    fetchImpl: createMockFetch(),
+    now: () => new Date("2026-12-10T09:00:00.000Z"),
+  });
+  const old = previous.events.find((event) => event.escrow === DOGE.escrow);
+  assert.ok(old);
+  assert.equal(old.market?.warning, true);
+  assert.ok(previous.updates?.some((update) => update.id === `${old.id}:warning`));
+
+  const canceledAt = "2026-12-10T09:30:00.000Z";
+  const fetchImpl = t.mock.fn(createMockFetch({
+    escrowData: {
+      [DOGE.escrow]: escrowDataWithTimestamp(DOGE.escrow, CANCELED_AT_OFFSET, BigInt(Date.parse(canceledAt) / 1000)),
+    },
+  }));
+  const result = await refreshFeed(previous, {
+    ...options,
+    fetchImpl,
+    now: () => new Date("2026-12-10T10:00:00.000Z"),
+  });
+
+  const doge = result.events.find((event) => event.escrow === DOGE.escrow);
+  assert.ok(doge);
+  assert.equal(doge.id, old.id);
+  assert.equal(doge.scheduleState, "canceled");
+  assert.equal(doge.canceledAt, canceledAt);
+  assert.equal(doge.market, undefined);
+  assert.equal(doge.marketState, "missing");
+  assert.deepEqual(deriveEventBadge(doge, result.checkedAt), { label: "Canceled · Schedule Void", tone: "slate" });
+  assert.deepEqual(
+    result.updates?.filter((update) => update.eventId === doge.id).map(({ id, state, at }) => ({ id, state, at })),
+    [{ id: `${doge.id}:canceled`, state: "canceled", at: canceledAt }],
+  );
+  assert.equal(result.run?.solana.status, "ok");
+  assert.equal(result.run?.schedulesLoaded, previous.events.length);
+  assert.equal(result.run?.coingecko.status, "skipped");
+  assert.equal(fetchImpl.mock.calls.filter(({ arguments: [url] }) => String(url).includes("coingecko.com")).length, 0);
+
+  const outage = await refreshFeed(result, {
+    ...options,
+    fetchImpl: createMockFetch({ rpcStatus: 500 }),
+    now: () => new Date("2026-12-10T11:00:00.000Z"),
+  });
+  assert.equal(outage.mode, "cached");
+  assert.deepEqual(outage.events.find((event) => event.id === doge.id), doge);
+});
+
+test("refreshFeed checks a changed cliff without carrying over receipts from the prior event ID", async (t) => {
+  const options = { rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY };
+  const previous = await refreshFeed(undefined, {
+    ...options,
+    fetchImpl: createMockFetch(),
+    now: () => new Date("2026-12-10T09:00:00.000Z"),
+  });
+  const old = previous.events.find((event) => event.escrow === NEET.escrow);
+  assert.ok(old?.withdrawal);
+  assert.ok(old.movement);
+
+  const cliffMs = Date.parse(old.scheduledAt) - 60_000;
+  const fetchImpl = t.mock.fn(createMockFetch({
+    escrowData: { [NEET.escrow]: escrowDataWithShiftedCliff(NEET.escrow, BigInt(cliffMs / 1000)) },
+    emptyHistory: true,
+  }));
+  const result = await refreshFeed(previous, {
+    ...options,
+    fetchImpl,
+    now: () => new Date("2026-12-10T10:00:00.000Z"),
+  });
+
+  const neet = result.events.find((event) => event.escrow === NEET.escrow);
+  assert.ok(neet);
+  assert.notEqual(neet.id, old.id);
+  assert.equal(neet.scheduledAt, new Date(cliffMs).toISOString());
+  assert.equal(neet.scheduleState, "verified");
+  assert.equal(neet.withdrawal, undefined);
+  assert.equal(neet.movement, undefined);
+  assert.equal(neet.evidenceState, "awaiting");
+  assert.deepEqual(result.updates?.filter((update) => update.eventId === neet.id).map((update) => update.state), ["scheduled"]);
+  assert.ok(fetchImpl.mock.calls.some(({ arguments: [url, init] }) => {
+    if (url !== MOCK_RPC_URL || typeof init?.body !== "string") return false;
+    const { method, params } = JSON.parse(init.body);
+    return method === "getSignaturesForAddress" && params[0] === NEET.escrow;
+  }));
+});
+
+test("Finding #4: pruned escrow history and truncated recipient history yield incomplete_history", async () => {
+  const options = {
+    now: () => new Date("2026-12-10T09:00:00.000Z"),
+    rpcUrl: MOCK_RPC_URL,
+    coingeckoApiKey: MOCK_CG_KEY,
+  };
+
+  // Case A: Pruned escrow history (only a post-cliff non-claim tx, no signature at/before scheduledAt)
+  const postCliffSig = "NonClaimPostCliffSig111111111111111111111111111111";
+  const postCliffTime = Math.floor(Date.parse(NEET.scheduledAt) / 1000) + 120;
+  const nonClaimTx: Transaction = {
+    blockTime: postCliffTime,
+    transaction: {
+      signatures: [postCliffSig],
+      message: { accountKeys: [{ pubkey: NEET.escrow }], instructions: [] },
+    },
+    meta: { err: null, preTokenBalances: [], postTokenBalances: [] },
+  };
+  const prunedFeed = await refreshFeed(undefined, {
+    ...options,
+    fetchImpl: createMockFetch({
+      signaturesByAddress: {
+        [NEET.escrow]: () => [{ signature: postCliffSig, blockTime: postCliffTime, err: null }],
+      },
+      transactionsBySig: { [postCliffSig]: nonClaimTx },
+    }),
+  });
+  const prunedNeet = prunedFeed.events.find((event) => event.escrow === NEET.escrow);
+  assert.ok(prunedNeet);
+  assert.equal(prunedNeet.withdrawal, undefined);
+  assert.equal(prunedNeet.evidenceState, "incomplete_history");
+  assert.deepEqual(deriveEventBadge(prunedNeet, prunedFeed.checkedAt), {
+    label: "History Incomplete",
+    tone: "amber",
+  });
+
+  // Case B: Recipient history hits MAX_PAGES (5 pages x 1000 sigs) without reaching withdrawal signature
+  const recipientAta = "5sYvsCFdNxUxbWYxqbQt9zA9p8NAAcLndJ4sffeHduQC";
+  let recipientPageCalls = 0;
+  const truncatedFeed = await refreshFeed(undefined, {
+    ...options,
+    fetchImpl: createMockFetch({
+      signaturesByAddress: {
+        [recipientAta]: () => {
+          recipientPageCalls += 1;
+          const page = recipientPageCalls;
+          return Array.from({ length: 1000 }, (_, i) => ({
+            signature: `recipient-p${page}-tx-${i}`,
+            blockTime: postCliffTime + 50_000 - page * 1000 - i,
+            err: null,
+          }));
+        },
+      },
+    }),
+  });
+  const truncatedNeet = truncatedFeed.events.find((event) => event.escrow === NEET.escrow);
+  assert.ok(truncatedNeet);
+  assert.ok(truncatedNeet.withdrawal);
+  assert.equal(truncatedNeet.movement, undefined);
+  assert.equal(recipientPageCalls, 5);
+  assert.equal(truncatedNeet.evidenceState, "incomplete_history");
+  assert.deepEqual(deriveEventBadge(truncatedNeet, truncatedFeed.checkedAt), {
+    label: "Withdrawn · History Incomplete",
+    tone: "amber",
+  });
+});
+
+test("Finding #5: isActiveWarning gates on verified schedule and fresh market while keeping historical updates", async () => {
+  const t1 = new Date("2026-12-10T09:00:00.000Z");
+  const t2 = new Date("2026-12-10T10:00:00.000Z");
+
+  const run1 = await refreshFeed(undefined, {
+    fetchImpl: createMockFetch(),
+    now: () => t1,
+    rpcUrl: MOCK_RPC_URL,
+    coingeckoApiKey: MOCK_CG_KEY,
+  });
+  const doge1 = run1.events.find((event) => event.escrow === DOGE.escrow);
+  assert.ok(doge1);
+  assert.equal(doge1.scheduleSource, "solana_rpc");
+  assert.equal(doge1.scheduleVerifiedAt, t1.toISOString());
+  assert.equal(isActiveWarning(doge1, t1.toISOString()), true);
+  // Stale by clock (> 3h)
+  assert.equal(isActiveWarning(doge1, "2026-12-10T13:00:01.000Z"), false);
+
+  // Market becomes stale on CoinGecko 429 -> active warning false, historical warning preserved
+  const cgOutage = await refreshFeed(run1, {
+    fetchImpl: createMockFetch({ coingeckoStatus: 429 }),
+    now: () => t2,
+    rpcUrl: MOCK_RPC_URL,
+    coingeckoApiKey: MOCK_CG_KEY,
+  });
+  const dogeStale = cgOutage.events.find((event) => event.escrow === DOGE.escrow);
+  assert.ok(dogeStale);
+  assert.equal(dogeStale.marketState, "stale");
+  assert.equal(isActiveWarning(dogeStale, t2.toISOString()), false);
+  assert.ok(cgOutage.updates?.some((update) => update.id === `${dogeStale.id}:warning`));
+
+  // Schedule becomes unavailable on RPC 500 -> active warning false, historical warning preserved
+  const rpcOutage = await refreshFeed(run1, {
+    fetchImpl: createMockFetch({ rpcStatus: 500 }),
+    now: () => t2,
+    rpcUrl: MOCK_RPC_URL,
+    coingeckoApiKey: MOCK_CG_KEY,
+  });
+  const dogeUnverified = rpcOutage.events.find((event) => event.escrow === DOGE.escrow);
+  assert.ok(dogeUnverified);
+  assert.equal(dogeUnverified.scheduleState, "unavailable");
+  assert.equal(dogeUnverified.scheduleVerifiedAt, t1.toISOString());
+  assert.equal(isActiveWarning(dogeUnverified, t2.toISOString()), false);
+  assert.ok(rpcOutage.updates?.some((update) => update.id === `${dogeUnverified.id}:warning`));
+});
+
+test("Finding #6: assessMarket and refreshFeed evaluate warning legs independently and track indeterminate status", async () => {
+  const at = "2026-12-10T09:00:00.000Z";
+
+  // Missing reserve + triggering volume -> warning true, triggered
+  const missingReserveTrigger = assessMarket("10000", {
+    at,
+    priceUsd: 1,
+    reserveUsd: null,
+    volumeUsd: 500,
+  });
+  assert.equal(missingReserveTrigger.warning, true);
+  assert.equal(missingReserveTrigger.warningStatus, "triggered");
+  assert.equal(missingReserveTrigger.reserveLeg, "missing");
+  assert.equal(missingReserveTrigger.volumeLeg, "triggered");
+
+  // Zero reserve + non-triggering volume -> warning false, indeterminate
+  const zeroReserveClearVol = assessMarket("10000", {
+    at,
+    priceUsd: 1,
+    reserveUsd: 0,
+    volumeUsd: 5_000_000,
+  });
+  assert.equal(zeroReserveClearVol.warning, false);
+  assert.equal(zeroReserveClearVol.warningStatus, "indeterminate");
+  assert.equal(zeroReserveClearVol.reserveLeg, "zero_denominator");
+  assert.equal(zeroReserveClearVol.volumeLeg, "clear");
+
+  // Live refresh with missing reserve and triggering volume -> fresh market with warning true
+  const feed = await refreshFeed(undefined, {
+    fetchImpl: createMockFetch({
+      coingeckoAttributes: {
+        price_usd: "1.20",
+        total_reserve_in_usd: null,
+        volume_usd: { h24: "500" },
+      },
+    }),
+    now: () => new Date(at),
+    rpcUrl: MOCK_RPC_URL,
+    coingeckoApiKey: MOCK_CG_KEY,
+  });
+  const doge = feed.events.find((event) => event.escrow === DOGE.escrow);
+  assert.ok(doge);
+  assert.equal(doge.marketState, "fresh");
+  assert.equal(doge.market?.reserveUsd, null);
+  assert.equal(doge.market?.volumeUsd, 500);
+  assert.equal(doge.market?.warning, true);
+  assert.equal(doge.market?.warningStatus, "triggered");
+  assert.equal(feed.run?.coingecko.status, "ok");
+});
+
+test("Finding #10: invalid Streamflow layout, magic, or bounds are rejected and isolated cleanly", async () => {
+  const options = {
+    now: () => new Date("2026-12-10T09:00:00.000Z"),
+    rpcUrl: MOCK_RPC_URL,
+    coingeckoApiKey: MOCK_CG_KEY,
+  };
+
+  // Case 1: Truncated buffer (< 1104 bytes)
+  const truncated = Buffer.from(escrows[DOGE.escrow].value.data[0], "base64")
+    .subarray(0, 512)
+    .toString("base64");
+  const truncatedFeed = await refreshFeed(undefined, {
+    ...options,
+    fetchImpl: createMockFetch({ escrowData: { [DOGE.escrow]: truncated } }),
+  });
+  const dogeTruncated = truncatedFeed.events.find((event) => event.escrow === DOGE.escrow);
+  assert.equal(dogeTruncated?.scheduleState, "unavailable");
+  assert.equal(dogeTruncated?.scheduleSource, "watchlist_fallback");
+  assert.equal(truncatedFeed.run?.solana.status, "partial");
+  assert.match(truncatedFeed.run?.solana.error ?? "", /Unsupported Streamflow schedule layout/);
+
+  // Case 2: Bad magic
+  const badMagic = escrowDataWithTimestamp(DOGE.escrow, MAGIC_OFFSET, 99n);
+  const badMagicFeed = await refreshFeed(undefined, {
+    ...options,
+    fetchImpl: createMockFetch({ escrowData: { [DOGE.escrow]: badMagic } }),
+  });
+  assert.equal(badMagicFeed.events.find((event) => event.escrow === DOGE.escrow)?.scheduleState, "unavailable");
+  assert.equal(badMagicFeed.run?.solana.status, "partial");
+  assert.match(badMagicFeed.run?.solana.error ?? "", /Unsupported Streamflow schedule layout/);
+
+  // Case 3: cliffAmount > depositedAmount
+  const badBoundsBuf = Buffer.from(escrows[DOGE.escrow].value.data[0], "base64");
+  const deposited = badBoundsBuf.readBigUInt64LE(DEPOSITED_AMOUNT_OFFSET);
+  badBoundsBuf.writeBigUInt64LE(deposited + 1n, CLIFF_AMOUNT_OFFSET);
+  const badBoundsFeed = await refreshFeed(undefined, {
+    ...options,
+    fetchImpl: createMockFetch({ escrowData: { [DOGE.escrow]: badBoundsBuf.toString("base64") } }),
+  });
+  assert.equal(badBoundsFeed.events.find((event) => event.escrow === DOGE.escrow)?.scheduleState, "unavailable");
+  assert.equal(badBoundsFeed.run?.solana.status, "partial");
+  assert.match(badBoundsFeed.run?.solana.error ?? "", /Unsupported Streamflow schedule layout/);
 });

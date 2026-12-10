@@ -11,45 +11,134 @@ export type FeedRequest = {
   headers?: Record<string, string>;
 };
 
+const ALLOWED_FEED_HOSTS = new Set(["raw.githubusercontent.com", "api.github.com"]);
+const RAW_GITHUB_PATH_RE = /^\/([^/]+)\/([^/]+)\/([^/]+)\/(.+)$/;
+const API_GITHUB_CONTENTS_PATH_RE = /^\/repos\/([^/]+)\/([^/]+)\/contents\/(.+)$/;
+
+function extractRawPath(trimmedUrl: string): string {
+  if (!/^https:\/\//i.test(trimmedUrl)) {
+    throw new Error("RADAR_FEED_URL must use https://.");
+  }
+  const withoutScheme = trimmedUrl.slice("https://".length);
+  const pathStart = withoutScheme.search(/[/\\?#]/);
+  if (pathStart === -1) return "";
+  const ch = withoutScheme[pathStart];
+  if (ch === "?" || ch === "#") return "";
+  return withoutScheme.slice(pathStart).split(/[?#]/, 1)[0];
+}
+
+function assertSafePath(rawPath: string, normalizedPathname: string): void {
+  for (const candidate of [rawPath, normalizedPathname]) {
+    const segments = candidate.split(/[/\\]/);
+    for (const seg of segments) {
+      if (seg === "." || seg === "..") {
+        throw new Error("RADAR_FEED_URL must not contain path traversal segments.");
+      }
+      let decoded: string;
+      try {
+        decoded = decodeURIComponent(seg);
+      } catch {
+        throw new Error("RADAR_FEED_URL contains malformed percent-encoding.");
+      }
+      if (
+        decoded === "." ||
+        decoded === ".." ||
+        decoded.includes("/") ||
+        decoded.includes("\\")
+      ) {
+        throw new Error("RADAR_FEED_URL must not contain path traversal segments.");
+      }
+    }
+  }
+}
+
 export function resolveFeedRequest(rawUrl: string, token?: string): FeedRequest {
-  const url = rawUrl.trim();
+  const trimmedUrl = rawUrl.trim();
   const trimmedToken = token?.trim() ?? "";
-  const rawMatch = url.match(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\/(.+)$/);
 
-  if (trimmedToken && rawMatch) {
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmedUrl);
+  } catch {
+    throw new Error("RADAR_FEED_URL must be a valid URL.");
+  }
+
+  if (parsed.protocol !== "https:") {
+    throw new Error("RADAR_FEED_URL must use https:.");
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error("RADAR_FEED_URL must not include embedded credentials.");
+  }
+  if (parsed.port) {
+    throw new Error("RADAR_FEED_URL must not specify an explicit port.");
+  }
+  if (!ALLOWED_FEED_HOSTS.has(parsed.hostname)) {
+    throw new Error(`RADAR_FEED_URL host "${parsed.hostname}" is not allowed.`);
+  }
+
+  const rawPath = extractRawPath(trimmedUrl);
+  assertSafePath(rawPath, parsed.pathname);
+
+  if (parsed.hostname === "raw.githubusercontent.com") {
+    if (parsed.search || parsed.hash) {
+      throw new Error(
+        "raw.githubusercontent.com feed URL must not include query parameters or fragments.",
+      );
+    }
+    const rawMatch = parsed.pathname.match(RAW_GITHUB_PATH_RE);
+    if (!rawMatch) {
+      throw new Error(
+        "raw.githubusercontent.com feed URL must match /<owner>/<repo>/<ref>/<path>.",
+      );
+    }
     const [, owner, repo, ref, filePath] = rawMatch;
-    const cleanPath = filePath.split("?")[0].split("/").map(encodeURIComponent).join("/");
-    return {
-      url: `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${cleanPath}?ref=${encodeURIComponent(ref)}`,
-      headers: {
-        Authorization: `Bearer ${trimmedToken}`,
-        Accept: "application/vnd.github.raw+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "unlock-radar",
-      },
-    };
+    const fileSegments = filePath.split("/");
+    if (fileSegments.some((segment) => segment.length === 0)) {
+      throw new Error(
+        "raw.githubusercontent.com feed URL contains an invalid empty path segment.",
+      );
+    }
+
+    if (trimmedToken) {
+      const cleanPath = fileSegments
+        .map((segment) => encodeURIComponent(decodeURIComponent(segment)))
+        .join("/");
+      return {
+        url: `https://api.github.com/repos/${encodeURIComponent(decodeURIComponent(owner))}/${encodeURIComponent(decodeURIComponent(repo))}/contents/${cleanPath}?ref=${encodeURIComponent(decodeURIComponent(ref))}`,
+        headers: {
+          Authorization: `Bearer ${trimmedToken}`,
+          Accept: "application/vnd.github.raw+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          "User-Agent": "unlock-radar",
+        },
+      };
+    }
+
+    return { url: parsed.toString() };
   }
 
-  if (url.startsWith("https://api.github.com/")) {
-    return {
-      url,
-      headers: {
-        Accept: "application/vnd.github.raw+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "unlock-radar",
-        ...(trimmedToken ? { Authorization: `Bearer ${trimmedToken}` } : {}),
-      },
-    };
+  if (parsed.hash) {
+    throw new Error("api.github.com feed URL must not include a URL fragment.");
+  }
+  const contentsMatch = parsed.pathname.match(API_GITHUB_CONTENTS_PATH_RE);
+  if (!contentsMatch) {
+    throw new Error(
+      "api.github.com feed URL must target the /repos/<owner>/<repo>/contents/<path> endpoint.",
+    );
+  }
+  if (contentsMatch[3].split("/").some((segment) => segment.length === 0)) {
+    throw new Error("api.github.com feed URL contains an invalid empty path segment.");
   }
 
-  if (trimmedToken) {
-    return {
-      url,
-      headers: { Authorization: `Bearer ${trimmedToken}` },
-    };
-  }
-
-  return { url };
+  return {
+    url: parsed.toString(),
+    headers: {
+      Accept: "application/vnd.github.raw+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "unlock-radar",
+      ...(trimmedToken ? { Authorization: `Bearer ${trimmedToken}` } : {}),
+    },
+  };
 }
 
 function supabase() {
@@ -82,9 +171,13 @@ export async function storedFeed(
     const request = resolveFeedRequest(publicFeedUrl, process.env.RADAR_FEED_AUTH_TOKEN);
     const response = await fetchImpl(request.url, {
       ...(request.headers ? { headers: request.headers } : {}),
+      redirect: "manual",
       next: { revalidate: 60 },
       signal: AbortSignal.timeout(7000),
     });
+    if (response.status >= 300 && response.status < 400) {
+      throw new Error(`Public feed rejected redirect (HTTP ${response.status}).`);
+    }
     if (!response.ok) throw new Error(`Public feed returned HTTP ${response.status}.`);
     return (await response.json()) as Feed;
   }

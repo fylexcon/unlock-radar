@@ -1,7 +1,12 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getLive, getReplay } from "../lib/feed";
-import { buildReplaySteps, deriveEventBadge, projectFeedAtClock } from "../lib/state";
+import {
+  buildReplaySteps,
+  deriveEventBadge,
+  deriveEventUpdates,
+  projectFeedAtClock,
+} from "../lib/state";
 import transactions from "../fixtures/neet-transactions.json";
 import { observeWithdrawal, observeMovement, type Transaction } from "../lib/transactions";
 import { eventFromSchedule, NEET } from "../lib/watchlist";
@@ -49,4 +54,41 @@ test("replay clock steps emit deterministic event states and badges matching liv
   const step2 = projectFeedAtClock(replay, steps[2].clockMs);
   assert.deepEqual(step2.updates?.map((u) => u.state), ["new_lock", "withdrawn", "scheduled"]);
   assert.equal(deriveEventBadge(step2.events[0], steps[2].at).label, "Relocked · New Escrow");
+});
+
+test("Finding #8 & #9: replay uses attribution-neutral claim wording and preserves first-seen recordedAt across steps", async () => {
+  const replay = await getReplay();
+  const [event] = replay.events;
+  assert.equal(event.scheduleState, "verified");
+  assert.equal(event.scheduleSource, "recorded_fixture");
+  assert.equal(event.scheduleVerifiedAt, NEET.scheduledAt);
+
+  const steps = buildReplaySteps(replay.events);
+  const movementStep = steps.find((step) => step.stage === "movement");
+  assert.ok(movementStep);
+  assert.match(movementStep.description, /equivalent to 78\.05% of the claim amount/);
+
+  const derivedUpdates = deriveEventUpdates(event, replay.checkedAt);
+  const relockUpdate = derivedUpdates.find((update) => update.state === "new_lock");
+  assert.ok(relockUpdate);
+  assert.match(relockUpdate.summary, /equivalent to 78\.05% of the claim amount/);
+
+  const step0 = projectFeedAtClock(replay, steps[0].clockMs);
+  const step1 = projectFeedAtClock(replay, steps[1].clockMs);
+  const step2 = projectFeedAtClock(replay, steps[2].clockMs);
+
+  const sched0 = step0.updates?.find((u) => u.state === "scheduled");
+  const sched1 = step1.updates?.find((u) => u.state === "scheduled");
+  const sched2 = step2.updates?.find((u) => u.state === "scheduled");
+  assert.equal(sched0?.recordedAt, event.scheduledAt);
+  assert.equal(sched1?.recordedAt, event.scheduledAt);
+  assert.equal(sched2?.recordedAt, event.scheduledAt);
+
+  const withdraw1 = step1.updates?.find((u) => u.state === "withdrawn");
+  const withdraw2 = step2.updates?.find((u) => u.state === "withdrawn");
+  assert.equal(withdraw1?.recordedAt, event.withdrawal?.at);
+  assert.equal(withdraw2?.recordedAt, event.withdrawal?.at);
+
+  const lock2 = step2.updates?.find((u) => u.state === "new_lock");
+  assert.equal(lock2?.recordedAt, event.movement?.at);
 });

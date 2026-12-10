@@ -1,14 +1,20 @@
 ﻿export type MarketState = "fresh" | "stale" | "missing";
 
-export type EventStateKey = "scheduled" | "warning" | "withdrawn" | "new_lock" | "transfer";
+export type EventStateKey = "scheduled" | "warning" | "withdrawn" | "new_lock" | "transfer" | "canceled";
+
+export type MarketLegStatus = "triggered" | "clear" | "missing" | "zero_denominator";
+export type MarketWarningStatus = "triggered" | "clear" | "indeterminate";
 
 export type Market = {
   at: string;
   priceUsd: number;
-  reserveUsd: number;
-  volumeUsd: number;
+  reserveUsd: number | null;
+  volumeUsd: number | null;
   estimatedUsd: number;
   warning: boolean;
+  warningStatus?: MarketWarningStatus;
+  reserveLeg?: MarketLegStatus;
+  volumeLeg?: MarketLegStatus;
 };
 
 type Receipt = { signature: string; at: string; amount: string };
@@ -22,11 +28,15 @@ export type RadarEvent = {
   escrow: string;
   scheduledAt: string;
   amount: string;
+  scheduleState?: "verified" | "canceled" | "unavailable";
+  scheduleVerifiedAt?: string;
+  scheduleSource?: "solana_rpc" | "watchlist_fallback" | "recorded_fixture";
+  canceledAt?: string;
   market?: Market;
   marketState?: MarketState;
   withdrawal?: Withdrawal;
   movement?: Movement;
-  evidenceState?: "awaiting" | "checked" | "unavailable";
+  evidenceState?: "awaiting" | "checked" | "incomplete_history" | "unavailable";
 };
 
 export type RadarUpdate = {

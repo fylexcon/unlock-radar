@@ -1,4 +1,4 @@
-﻿import type { Market, RadarEvent } from "./types";
+﻿import type { Market, MarketLegStatus, MarketWarningStatus, RadarEvent } from "./types";
 
 export const STREAMFLOW = "strmRqUCoQUgGUan5YhzUZa6KqdzwX5L6FpUxfmKg5m";
 export const NEET = {
@@ -24,14 +24,54 @@ export function eventFromSchedule(schedule: Omit<RadarEvent, "id">): RadarEvent 
   return { id: `${escrow}:${scheduledAt}`, symbol, mint, escrow, scheduledAt, amount };
 }
 
-export function assessMarket(amount: string, input: Omit<Market, "warning" | "estimatedUsd">): Market {
+type MarketInput = {
+  at: string;
+  priceUsd: number;
+  reserveUsd: number | null;
+  volumeUsd: number | null;
+};
+
+export function assessMarket(amount: string, input: MarketInput): Market {
   const estimatedUsd = Number(amount) * input.priceUsd;
+  const reserveLeg: MarketLegStatus =
+    input.reserveUsd === null
+      ? "missing"
+      : input.reserveUsd === 0
+        ? "zero_denominator"
+        : estimatedUsd >= 1000 && estimatedUsd >= input.reserveUsd / 2
+          ? "triggered"
+          : "clear";
+  const volumeLeg: MarketLegStatus =
+    input.volumeUsd === null
+      ? "missing"
+      : input.volumeUsd === 0
+        ? "zero_denominator"
+        : estimatedUsd >= 1000 && estimatedUsd >= input.volumeUsd
+          ? "triggered"
+          : "clear";
+
+  let warning = false;
+  let warningStatus: MarketWarningStatus;
+  if (estimatedUsd < 1000) {
+    warning = false;
+    warningStatus = "clear";
+  } else if (reserveLeg === "triggered" || volumeLeg === "triggered") {
+    warning = true;
+    warningStatus = "triggered";
+  } else if (reserveLeg === "clear" && volumeLeg === "clear") {
+    warning = false;
+    warningStatus = "clear";
+  } else {
+    warning = false;
+    warningStatus = "indeterminate";
+  }
+
   return {
     ...input,
     estimatedUsd,
-    warning: estimatedUsd >= 1000 && (
-      (input.reserveUsd > 0 && estimatedUsd >= input.reserveUsd / 2) ||
-      (input.volumeUsd > 0 && estimatedUsd >= input.volumeUsd)
-    ),
+    warning,
+    warningStatus,
+    reserveLeg,
+    volumeLeg,
   };
 }

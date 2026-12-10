@@ -11,6 +11,7 @@ export type ReplayStep = {
 };
 
 const STATE_PRIORITY: Record<EventStateKey, number> = {
+  canceled: 5,
   new_lock: 4,
   transfer: 4,
   withdrawn: 3,
@@ -97,8 +98,8 @@ export function buildReplaySteps(events: RadarEvent[]): ReplayStep[] {
           label: event.movement.kind === "new_lock" ? "3. Relock Confirmed" : "3. Transfer Confirmed",
           description:
             event.movement.kind === "new_lock"
-              ? `Funded new Streamflow escrow${share ? ` (${share} of claim)` : ""}${delta ? ` ${delta} later` : ""}.`
-              : `Same-mint debit transferred from recipient account${delta ? ` ${delta} later` : ""}.`,
+              ? `Funded new Streamflow escrow${share ? ` (equivalent to ${share} of the claim amount)` : ""}${delta ? ` ${delta} later` : ""}.`
+              : `Same-mint debit transferred from recipient account${share ? ` (equivalent to ${share} of the claim amount)` : ""}${delta ? ` ${delta} later` : ""}.`,
           symbol: event.symbol,
           stage: "movement",
         });
@@ -123,16 +124,38 @@ export function buildReplaySteps(events: RadarEvent[]): ReplayStep[] {
   }));
 }
 
+export function isActiveWarning(
+  event: RadarEvent,
+  referenceIso: string,
+  maxMarketAgeMs = 3 * 60 * 60 * 1000,
+): boolean {
+  if (event.scheduleState !== "verified") return false;
+  if (event.marketState !== "fresh") return false;
+  if (event.market?.warning !== true) return false;
+  const refMs = Date.parse(referenceIso);
+  const schedMs = Date.parse(event.scheduledAt);
+  const marketMs = Date.parse(event.market.at);
+  if (Number.isNaN(refMs) || Number.isNaN(schedMs) || Number.isNaN(marketMs)) return false;
+  if (schedMs <= refMs) return false;
+  return refMs - marketMs <= maxMarketAgeMs;
+}
+
 export function deriveEventBadge(
   event: RadarEvent,
   referenceIso: string,
 ): { label: string; tone: "emerald" | "amber" | "sky" | "slate" } {
+  if (event.scheduleState === "canceled") {
+    return { label: "Canceled · Schedule Void", tone: "slate" };
+  }
   if (event.movement) {
     return event.movement.kind === "new_lock"
       ? { label: "Relocked · New Escrow", tone: "emerald" }
       : { label: "Post-Claim Transfer", tone: "amber" };
   }
   if (event.withdrawal) {
+    if (event.evidenceState === "incomplete_history") {
+      return { label: "Withdrawn · History Incomplete", tone: "amber" };
+    }
     if (event.evidenceState === "unavailable") {
       return { label: "Withdrawn · Follow-Up Unavailable", tone: "amber" };
     }
@@ -140,6 +163,9 @@ export function deriveEventBadge(
       return { label: "Withdrawn · No Debit Observed", tone: "sky" };
     }
     return { label: "Withdrawn · Awaiting Follow-Up", tone: "sky" };
+  }
+  if (event.evidenceState === "incomplete_history") {
+    return { label: "History Incomplete", tone: "amber" };
   }
   if (event.evidenceState === "unavailable") {
     return { label: "History Unavailable", tone: "amber" };
@@ -161,15 +187,32 @@ export function deriveEventUpdates(
   const schedMs = Date.parse(event.scheduledAt);
   const cliffReached = !Number.isNaN(nowMs) && !Number.isNaN(schedMs) && schedMs <= nowMs;
 
-  if (!cliffReached) {
-    if (event.market?.warning) {
+  if (event.scheduleState === "canceled") {
+    candidates.push({
+      id: `${event.id}:canceled`,
+      eventId: event.id,
+      symbol: event.symbol,
+      state: "canceled",
+      at: event.canceledAt ?? nowIso,
+      summary: "Streamflow schedule canceled on-chain; active unlock warnings suppressed.",
+    });
+  } else if (!cliffReached) {
+    if (isActiveWarning(event, nowIso) && event.market) {
+      const reserveText =
+        event.market.reserveUsd === null
+          ? "unavailable"
+          : formatRoundedUsd(event.market.reserveUsd);
+      const volumeText =
+        event.market.volumeUsd === null
+          ? "unavailable"
+          : formatRoundedUsd(event.market.volumeUsd);
       candidates.push({
         id: `${event.id}:warning`,
         eventId: event.id,
         symbol: event.symbol,
         state: "warning",
         at: event.market.at,
-        summary: `Advance warning: ${formatCompactAmount(event.amount)} ${event.symbol} (${formatRoundedUsd(event.market.estimatedUsd)}) vs ${formatRoundedUsd(event.market.reserveUsd)} DEX reserves and ${formatRoundedUsd(event.market.volumeUsd)} 24h volume.`,
+        summary: `Advance warning: ${formatCompactAmount(event.amount)} ${event.symbol} (${formatRoundedUsd(event.market.estimatedUsd)}) vs ${reserveText} DEX reserves and ${volumeText} 24h volume.`,
       });
     } else {
       candidates.push({
@@ -217,8 +260,8 @@ export function deriveEventUpdates(
       txSignature: event.movement.signature,
       summary:
         event.movement.kind === "new_lock"
-          ? `Recipient funded a new Streamflow escrow with ${formatCompactAmount(event.movement.amount)} ${event.symbol}${share ? ` (${share} of claim)` : ""}${delta ? ` ${delta} later` : ""}.`
-          : `Confirmed same-mint debit of ${formatCompactAmount(event.movement.amount)} ${event.symbol}${share ? ` (${share} of claim)` : ""}${delta ? ` ${delta} later` : ""}.`,
+          ? `Recipient funded a new Streamflow escrow with ${formatCompactAmount(event.movement.amount)} ${event.symbol}${share ? ` (equivalent to ${share} of the claim amount)` : ""}${delta ? ` ${delta} later` : ""}.`
+          : `Confirmed same-mint debit of ${formatCompactAmount(event.movement.amount)} ${event.symbol}${share ? ` (equivalent to ${share} of the claim amount)` : ""}${delta ? ` ${delta} later` : ""}.`,
     });
   }
 
@@ -239,8 +282,15 @@ export function mergeUpdates(
   let suppressedDuplicates = 0;
 
   for (const event of events) {
+    if (event.scheduleState === "canceled") {
+      map.delete(`${event.id}:warning`);
+      map.delete(`${event.id}:scheduled`);
+    }
     for (const candidate of deriveEventUpdates(event, nowIso)) {
-      if (map.has(candidate.id)) {
+      if (
+        map.has(candidate.id) ||
+        (candidate.state === "scheduled" && map.has(`${event.id}:warning`))
+      ) {
         suppressedDuplicates += 1;
       } else {
         map.set(candidate.id, { ...candidate, recordedAt: nowIso });
@@ -283,7 +333,12 @@ export function projectEventAtClock(event: RadarEvent, clockMs: number): RadarEv
 export function projectFeedAtClock(feed: Feed, clockMs: number): Feed {
   const clockIso = new Date(clockMs).toISOString();
   const events = feed.events.map((event) => projectEventAtClock(event, clockMs));
-  const { updates } = mergeUpdates(undefined, events, clockIso);
+  const existingById = new Map((feed.updates ?? []).map((update) => [update.id, update]));
+  const { updates: rawUpdates } = mergeUpdates(undefined, events, clockIso);
+  const updates = rawUpdates.map((update) => ({
+    ...update,
+    recordedAt: existingById.get(update.id)?.recordedAt ?? update.at,
+  }));
   return {
     ...feed,
     checkedAt: clockIso,

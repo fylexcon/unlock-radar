@@ -4,24 +4,81 @@ import { mergeUpdates } from "./state";
 import { storedFeed } from "./store";
 import { observeMovement, observeWithdrawal, type Transaction } from "./transactions";
 import { assessMarket, DOGE, eventFromSchedule, NEET } from "./watchlist";
-import type { Feed, RadarEvent } from "./types";
+import type { Feed, Movement, RadarEvent, Withdrawal } from "./types";
 
 export type { Feed, RadarEvent } from "./types";
 
+function debitsTokenAccount(tx: Transaction, mint: string, account: string): boolean {
+  const index = tx.transaction.message.accountKeys.findIndex((key) => key.pubkey === account);
+  if (index < 0) return false;
+  const before = tx.meta?.preTokenBalances?.find((row) => row.accountIndex === index && row.mint === mint);
+  const after = tx.meta?.postTokenBalances?.find((row) => row.accountIndex === index && row.mint === mint);
+  return BigInt(before?.uiTokenAmount.amount ?? 0) > BigInt(after?.uiTokenAmount.amount ?? 0);
+}
+
+function verifyRecordedNeet(
+  recorded: Transaction[],
+  event: RadarEvent,
+): { withdrawal: Withdrawal; movement: Movement } {
+  const ordered = [...recorded];
+  if (ordered.some((tx) => tx.blockTime == null)) {
+    throw new Error("Recorded NEET evidence contains a transaction with missing blockTime.");
+  }
+  ordered.sort((a, b) => a.blockTime! - b.blockTime!);
+
+  let withdrawalIndex = -1;
+  let withdrawal: Withdrawal | undefined;
+  for (let i = 0; i < ordered.length; i += 1) {
+    const candidate = observeWithdrawal(ordered[i], event, NEET.recipient);
+    if (candidate) {
+      withdrawalIndex = i;
+      withdrawal = candidate;
+      break;
+    }
+  }
+  if (!withdrawal) throw new Error("Recorded NEET evidence failed to verify.");
+
+  let movement: Movement | undefined;
+  for (let i = withdrawalIndex + 1; i < ordered.length; i += 1) {
+    const tx = ordered[i];
+    if (!tx.meta || tx.meta.err) continue;
+    if (!debitsTokenAccount(tx, event.mint, withdrawal.tokenAccount)) continue;
+    const candidate = observeMovement(tx, event, withdrawal);
+    if (!candidate || candidate.kind !== "new_lock") {
+      throw new Error("Intervening same-mint debit occurred before recorded NEET relock.");
+    }
+    movement = candidate;
+    break;
+  }
+  if (!movement) throw new Error("Recorded NEET evidence failed to verify.");
+  return { withdrawal, movement };
+}
+
 export async function getReplay(): Promise<Feed> {
   const event = eventFromSchedule(NEET);
-  const [claim, next] = transactions as Transaction[];
-  const withdrawal = observeWithdrawal(claim, event, NEET.recipient);
-  const movement = withdrawal && observeMovement(next, event, withdrawal);
-  if (!withdrawal || !movement) throw new Error("Recorded NEET evidence failed to verify.");
+  const { withdrawal, movement } = verifyRecordedNeet(transactions as Transaction[], event);
   const replayEvent: RadarEvent = {
     ...event,
+    scheduleState: "verified",
+    scheduleSource: "recorded_fixture",
+    scheduleVerifiedAt: NEET.scheduledAt,
     marketState: "missing",
     withdrawal,
     movement,
     evidenceState: "checked",
   };
-  const { updates } = mergeUpdates(undefined, [replayEvent], movement.at);
+  const { updates: merged } = mergeUpdates(undefined, [replayEvent], movement.at);
+  const updates = merged.map((update) => ({
+    ...update,
+    recordedAt:
+      update.state === "scheduled"
+        ? replayEvent.scheduledAt
+        : update.state === "withdrawn"
+          ? withdrawal.at
+          : update.state === "new_lock" || update.state === "transfer"
+            ? movement.at
+            : update.at,
+  }));
   return {
     mode: "replay",
     checkedAt: movement.at,
@@ -47,17 +104,28 @@ export async function getLive(): Promise<Feed> {
   const dogeBase = eventFromSchedule(DOGE);
   const dogeEvent: RadarEvent = {
     ...dogeBase,
+    scheduleState: "verified",
+    scheduleSource: "recorded_fixture",
+    scheduleVerifiedAt: dogeMarket.at,
     market: assessMarket(dogeBase.amount, dogeMarket),
     marketState: "stale",
     evidenceState: "awaiting",
   };
 
   const neetBase = eventFromSchedule(NEET);
-  const [claim, next] = transactions as Transaction[];
-  const withdrawal = observeWithdrawal(claim, neetBase, NEET.recipient);
-  const movement = withdrawal ? observeMovement(next, neetBase, withdrawal) : undefined;
+  let withdrawal: Withdrawal | undefined;
+  let movement: Movement | undefined;
+  try {
+    ({ withdrawal, movement } = verifyRecordedNeet(transactions as Transaction[], neetBase));
+  } catch {
+    withdrawal = undefined;
+    movement = undefined;
+  }
   const neetEvent: RadarEvent = {
     ...neetBase,
+    scheduleState: "verified",
+    scheduleSource: "recorded_fixture",
+    scheduleVerifiedAt: NEET.scheduledAt,
     marketState: "missing",
     withdrawal,
     movement,
