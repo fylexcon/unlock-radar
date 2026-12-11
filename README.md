@@ -1,65 +1,177 @@
 ﻿# Unlock Radar
 
-Unlock Radar is an autonomous Solana Streamflow cliff monitor built for the **AI Agents with CoinGecko Data** track of the December 2026 Long Tail hackathon. Before an upcoming cliff, it prices the scheduled release against CoinGecko on-chain DEX reserves and 24-hour turnover to issue an advance market warning. After a cliff passes, its scheduled worker tracks finalized Solana transactions from the escrow withdrawal to the recipient token account's first subsequent debit and records verified receipts without duplicating prior states.
+**What happens when a Solana token unlocks?** Unlock Radar is an autonomous monitor for Streamflow vesting cliffs on Solana. Before a cliff, it sizes the scheduled release against CoinGecko onchain DEX reserves and 24-hour volume and raises an advance warning when the release is large for its market. After a cliff, it follows the tokens from the escrow withdrawal to the recipient token account's first outgoing move, and links every step to a Solana transaction.
 
-**Examples:**
-- **Upcoming warning (`doge-head-coin`):** Escrow [`9RrqCZ…27PD`](https://solscan.io/account/9RrqCZDTX3ZE7zSb3kqJNCSAddi84H9x1EgsLL3S27PD) schedules `501,161` tokens for `2026-12-25 09:50 UTC`. In the `2026-12-10 10:35 UTC` live run, CoinGecko priced the release at `$579,528` (`$1.1564/token`) against `$204,623` in aggregate DEX reserves (`2.83×`) and `$88.02` in 24-hour volume (`6,584×`). [Separate bundled fallback](fixtures/doge-market.json)
-- **Post-claim follow-up (`NEET`):** Escrow [`6BAe3e…LPhX`](https://solscan.io/account/6BAe3es9sNWi3t7xmL7M4Evo66oVqf6r55ntghweLPhX) released `25,642,128.23` NEET at `2026-05-31 07:00:16 UTC`. Almost eleven hours later (`17:56:21 UTC`), the first outgoing transaction from the recipient token account deposited `20,014,555.45` NEET (equivalent to `78.05%` of the claimed amount) into a new Streamflow escrow. [Withdrawal tx](https://solscan.io/tx/3C7rAsf2noPPgFqmdm6tMJsAu7Uwb7Ah9kdH2mQzpLQBhAfxGMv65nGZh54pX4hL2BK5JGRAyCjY5wyT6YBvhcgp) · [Relock tx](https://solscan.io/tx/2i38b7A8mFcBrkhHkqeAUeSZbrZEMAcZY3WbwEzidLnrvcgF7nccj8tJJGkFnAw6WCM3L2xf9XkHLybp8qkFvTg2) · [Recorded fixtures](fixtures/neet-transactions.json)
+Built for the Long Tail hackathon (CoinGecko × Superteam), track: **AI Agents with CoinGecko Data**. Built from Dec 10, 2026.
 
-**Live app:** [unlockradar-app.vercel.app](https://unlockradar-app.vercel.app/) · **Repository:** [github.com/fylexcon/unlock-radar](https://github.com/fylexcon/unlock-radar) · **Demo video:** to be added once recorded.  
-**Pages:** [Landing](https://unlockradar-app.vercel.app/) · [Live radar](https://unlockradar-app.vercel.app/app?mode=live) · [NEET replay](https://unlockradar-app.vercel.app/app?mode=replay) · [Methodology](https://unlockradar-app.vercel.app/methodology) · [Status](https://unlockradar-app.vercel.app/status) · [Changelog](https://unlockradar-app.vercel.app/changelog)  
-Built from scratch during the Long Tail hackathon (from 1 Dec 2026).
+Website: [unlockradar-app.vercel.app](https://unlockradar-app.vercel.app) · **Powered by [CoinGecko API](https://www.coingecko.com/en/api)**
 
-## Screenshots
+| Landing | Live monitor | NEET replay |
+|---|---|---|
+| [![Unlock Radar landing page with the doge-head-coin market warning](docs/images/landing.png)](https://unlockradar-app.vercel.app) | [![Live monitor with the doge-head-coin warning and CoinGecko market context](docs/images/live.png)](https://unlockradar-app.vercel.app/app?mode=live) | [![NEET replay at step 3, relock confirmed](docs/images/replay.png)](https://unlockradar-app.vercel.app/app?mode=replay) |
+| doge-head-coin warning from the Dec 10, 14:42 UTC run | $579,609 release vs $206,445 DEX reserves (2.81×) | NEET: withdrawn 16s after the cliff, 78.05% relocked 10h 56m later |
 
-![Unlock Radar landing page with an active market warning](docs/screenshots/v2/landing-1440.png)
+**Why it matters:** an unlock calendar tells you when tokens become claimable. It doesn't tell you whether the tokens left escrow, or whether the recipient moved them or locked them up again. On Dec 10, a scan of the Streamflow program found **41,256** open vesting contracts, **28,433** of them with locked balances across **15,630** mints, and **1,588** mints with a release due in the next seven days ([research](research/unlock-radar-report.md#feasibility-and-coverage), [snapshot](research/data/streamflow-open.json)). The recorded NEET cliff shows why the outcome matters: **25,642,128.23** NEET became claimable on May 31, and the first move out of the recipient's token account put **20,014,555.45** NEET (**78.05%** of the claim) into a new Streamflow escrow instead of the market. Details on the [methodology page](https://unlockradar-app.vercel.app/methodology).
 
-![NEET replay with the verified withdrawal and new escrow deposit](docs/screenshots/v2/replay-1440.png)
+## Try it
 
-[Live monitor on mobile](docs/screenshots/v2/live-375.png)
+| | |
+|---|---|
+| **Website** | https://unlockradar-app.vercel.app |
+| **Live monitor** | [/app?mode=live](https://unlockradar-app.vercel.app/app?mode=live): the watched escrows, CoinGecko market context, source health and activity history from the latest worker run |
+| **NEET replay** | [/app?mode=replay](https://unlockradar-app.vercel.app/app?mode=replay): step from the cliff to the withdrawal to the relock, with both Solscan receipts |
+| **Methodology** | https://unlockradar-app.vercel.app/methodology: schedule checks, the warning rule, receipt rules and limits |
+| **Status** | https://unlockradar-app.vercel.app/status: time of the last check and the health of each data source |
+| **Repo** | https://github.com/fylexcon/unlock-radar |
 
-## Run locally
+### How the demo works
 
-Use Node.js 24 and npm. From a fresh clone, run:
+1. The **landing page** shows the newest warning from the live feed, the number of watched escrows and the time of the last check. A snapshot older than three hours is labeled **Cached**.
+2. Open the **live monitor**. The Streamflow escrow [`9RrqCZ…27PD`](https://solscan.io/account/9RrqCZDTX3ZE7zSb3kqJNCSAddi84H9x1EgsLL3S27PD) schedules **501,160.9999** doge-head-coin for **2026-12-25 09:50 UTC**. The worker decoded this from Solana, not from a calendar.
+3. In the **CoinGecko market context**, the Dec 10, 14:42:27 UTC run priced the token at **$1.1565**, so the release is worth about **$579,609**. That is **2.81×** the token's aggregate DEX reserves ($206,445) and **6,299×** its 24-hour volume ($92.01). Both legs pass the rule, so the card shows a **Market Warning**.
+4. The **activity history** records each state once. A rerun adds nothing new: the latest run logged **+0 new · 4 duplicates suppressed**.
+5. Switch to the **NEET replay** and press **Next Step**. The cliff unlocked **25,642,128.2269** NEET at **07:00:00 UTC** on May 31. A Streamflow withdrawal credited the recipient token account **16 seconds** later ([withdrawal tx](https://solscan.io/tx/3C7rAsf2noPPgFqmdm6tMJsAu7Uwb7Ah9kdH2mQzpLQBhAfxGMv65nGZh54pX4hL2BK5JGRAyCjY5wyT6YBvhcgp)).
+6. At **17:56:21 UTC**, the first debit from that token account funded a new Streamflow escrow with **20,014,555.4497** NEET, **78.05%** of the claim ([relock tx](https://solscan.io/tx/2i38b7A8mFcBrkhHkqeAUeSZbrZEMAcZY3WbwEzidLnrvcgF7nccj8tJJGkFnAw6WCM3L2xf9XkHLybp8qkFvTg2)). The replay is never priced with today's CoinGecko data, so it shows **Unpriced**.
+
+## Building in public
+
+- **Real data, not a mockup.** The live feed comes from a worker that reads Solana mainnet and CoinGecko and publishes each snapshot to the [`radar-feed`](https://github.com/fylexcon/unlock-radar/tree/radar-feed) branch. The NEET replay runs the same transaction parser over the [recorded transactions](fixtures/neet-transactions.json).
+- **Tested.** **46** tests cover the warning rule, CoinGecko number parsing, schedule and receipt checks, duplicate suppression, feed storage, the form endpoints and rate limits, plus a link crawl of the production build (`npm test` after `npm run build`).
+- **Built in the open.** [28 commits](https://github.com/fylexcon/unlock-radar/commits/main) and [2 merged pull requests](https://github.com/fylexcon/unlock-radar/pulls?q=is%3Apr+is%3Amerged) since Dec 10, with the research, kill test and build plan in [`research/`](research).
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph Browser
+    LAND["Landing page /"]
+    LIVE["Live monitor /app?mode=live"]
+    REPLAY["NEET replay /app?mode=replay"]
+    DOCS["Methodology · Status · Changelog"]
+  end
+
+  subgraph Vercel["Vercel (Next.js 16)"]
+    PAGES["Server-rendered pages"]
+    FEEDREAD["lib/feed.ts<br/>reads the latest snapshot"]
+    FIXTURES[("Recorded fixtures<br/>NEET transactions · doge market")]
+    FORMS["Routes /api/feedback · /api/subscribe"]
+  end
+
+  subgraph Worker["Scheduled worker (GitHub Actions, :47 every hour)"]
+    REFRESH["scripts/refresh.ts"]
+    STATE["lib/state.ts<br/>one update per (escrow:cliff, state)"]
+  end
+
+  subgraph Data["Market data (CoinGecko API)"]
+    MULTI["onchain/networks/solana/tokens/multi/:addresses"]
+  end
+
+  subgraph Solana["Solana mainnet (Helius JSON-RPC)"]
+    ACCT["getAccountInfo · getTokenSupply"]
+    TXS["getSignaturesForAddress · getTransaction"]
+    SCAN["Solscan links"]
+  end
+
+  STORE[("Feed snapshot<br/>radar-feed branch or Supabase")]
+  RESEND["Resend<br/>feedback and alert sign-ups"]
+  REDIS[("Upstash Redis<br/>form limits")]
+
+  LAND --> LIVE
+  LAND --> REPLAY
+  LAND --> DOCS
+  LIVE --> PAGES
+  REPLAY --> PAGES
+  DOCS --> PAGES
+  PAGES --> FEEDREAD
+  FEEDREAD --> STORE
+  FEEDREAD -- "replay, or no snapshot" --> FIXTURES
+  LIVE --> SCAN
+  REPLAY --> SCAN
+  LAND -- "feedback, sign-up" --> FORMS
+  FORMS --> REDIS
+  FORMS --> RESEND
+  REFRESH -- "decode Streamflow escrows" --> ACCT
+  REFRESH -- "withdrawal and first debit" --> TXS
+  REFRESH -- "upcoming cliffs" --> MULTI
+  REFRESH --> STATE
+  STATE --> STORE
+```
+
+- **Why a scheduled worker:** the agent works on its own clock. Visitors read the last snapshot, so page loads make **0** CoinGecko or Solana calls, and the pages always show when the data was checked.
+- **Why decode the escrow:** the cliff time and amount come from the Streamflow account itself, decoded with the official `@streamflow/stream` SDK after checking the program owner and mint. A canceled escrow switches its warning off.
+- **Why two warning legs:** a release can be large against liquidity, against trading volume, or both. Each leg is checked on its own, and a missing or zero figure makes the result indeterminate instead of clear.
+- **Why receipts need exact balance changes:** a withdrawal or relock counts only when the Streamflow instruction, the SPL transfer and the token account's pre/post balance all agree. Anything less stays **unknown**, never "no movement".
+
+## CoinGecko API usage
+
+CoinGecko is the market layer of the agent: it decides whether an upcoming unlock is large for its market.
+
+| Endpoint | Use |
+|---|---|
+| `GET /onchain/networks/solana/tokens/multi/{addresses}` | Price, aggregate DEX reserves (`total_reserve_in_usd`) and 24-hour volume (`volume_usd.h24`) for every upcoming cliff in one call per run ([`lib/refresh.ts`](lib/refresh.ts)) |
+
+**Warning rule:** the estimated unlock value is the cliff amount times `price_usd`. A warning needs a value of at least **$1,000** that is at least **50%** of aggregate DEX reserves or at least **1×** the 24-hour volume, a verified schedule, and market data younger than three hours ([`lib/watchlist.ts`](lib/watchlist.ts), [`lib/state.ts`](lib/state.ts)). The ratios describe the size of a release, not a price forecast. Valid zeros are kept apart from missing or empty fields (`parseCoinGeckoNumber`), so missing data never creates a zero-liquidity alarm.
+
+**Call budget:** one call per worker run. At the scheduled hourly rate that is at most **744** calls in a 31-day month, about **0.15%** of the hackathon plan's **500,000** calls a month. Visitor page loads and the replay make **0** calls. The research scan that sized the market used **53** calls in batches of 30 mints ([`scripts/unlock_density.py`](scripts/unlock_density.py), [output](research/data/unlock-density.json)).
+
+## Repo map
+
+| Folder | What |
+|---|---|
+| [`app/`](app) | Next.js App Router: landing page, `/app` monitor and replay, `/methodology`, `/status`, `/changelog` and the form components |
+| [`app/api/`](app/api) | Route handlers: `feedback` and `subscribe` |
+| [`lib/`](lib) | Worker and app logic: watchlist and warning rule, refresh, transaction parser, state and duplicate suppression, feed storage, forms and rate limits |
+| [`scripts/`](scripts) | `refresh.ts` (the worker entry) and the research probes |
+| [`fixtures/`](fixtures) | Recorded NEET transactions, escrow accounts and a doge-head-coin market snapshot for replay and offline fallback |
+| [`supabase/`](supabase) | Optional schema for storing events and state updates in Supabase |
+| [`.github/workflows/`](.github/workflows) | The hourly refresh workflow |
+| [`tests/`](tests) | Unit tests and the route crawl |
+| [`research/`](research) | Idea research, kill test, coverage scans, build plan and the submission draft |
+| [`docs/images/`](docs/images) | README screenshots from the live site |
+
+## Run it locally
+
+Requirements: Node.js 24 and npm.
 
 ```bash
+git clone https://github.com/fylexcon/unlock-radar.git
+cd unlock-radar
 npm ci
 npm run build
 npm test
-npm start
+npm start                    # http://localhost:3000
 ```
 
-Open [localhost:3000](http://localhost:3000). **Recorded Replay** (`/app?mode=replay`) and the **Live** (`/app?mode=live`) cached fallback run end to end without any credentials or upstream network calls. For development, use `npm run dev` in place of `npm run build` and `npm start`.
+No keys are needed: the NEET replay (`/app?mode=replay`) and the live monitor's cached fallback run end to end from the recorded fixtures. Use `npm run dev` while developing.
 
-To run the live collector yourself, copy [.env.example](.env.example) to `.env`, set server-side `SOLANA_RPC_URL` and `COINGECKO_API_KEY`, and run:
+To run the worker yourself, copy `.env.example` to `.env`, set `SOLANA_RPC_URL` and `COINGECKO_API_KEY`, then:
 
 ```bash
 npm run refresh
 ```
 
-Snapshots write atomically to `.radar/feed.json` locally, to Supabase via [the schema](supabase/schema.sql) when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set, or to the `radar-feed` branch in [the scheduled workflow](.github/workflows/radar.yml). Keep all API keys and bearer tokens server-side only; never commit `.env`. [Environment template](.env.example) · [Worker entry](scripts/refresh.ts)
+Snapshots are written to `.radar/feed.json`, or to Supabase when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set. The feedback and alert forms need the Resend variables in [`.env.example`](.env.example) and show "opens soon" until they're set. All variables are server-only.
 
-## Feedback and email alerts
+## Limits
 
-`POST /api/feedback` (rating 1–5, message, optional reply email) sends plain text to `FEEDBACK_TO_EMAIL` through Resend. `POST /api/subscribe` (email plus explicit consent) saves a pending, unsubscribed contact in `RESEND_AUDIENCE_ID`. Signup sends no confirmation email. When the Resend key or destination is missing, the forms show an "opens soon" state.
+- **Small, fixed watchlist.** Two Streamflow escrows: one upcoming cliff (doge-head-coin) and one historical cliff (NEET). It is not a scan of every Solana unlock.
+- **Streamflow only.** Jupiter Lock and other vesting programs aren't tracked yet.
+- **One token account.** Receipts follow the recipient's token account only. Moves through other wallets or token accounts aren't followed, and a transfer is never labeled a sale.
+- **Schedule depends on GitHub.** The worker is set to run every hour, but GitHub can delay or skip scheduled runs. So far it has run 7 times (the scheduled run on Dec 11 at 08:15 UTC and 6 started by hand), and the site labels any snapshot older than three hours as Cached.
+- **One market snapshot per run.** Market figures can lag fast markets, and the historical NEET replay is never priced with current data.
+- **Not financial advice.** The ratios show the scale of a release, not where the price will go.
 
-Both endpoints accept same-origin JSON up to 8 KiB, validate input, and ignore submissions that fill the honeypot. Upstash Redis limits each client to five submissions per form in ten minutes and reserves at most 50 feedback sends in a rolling 24-hour window. Redis stores expiring admission timestamps keyed by a client digest or aggregate budget. A configured Redis failure stops the submission before Resend is called. Vercel Production and Preview require `KV_REST_API_URL` and `KV_REST_API_TOKEN`, or the corresponding `UPSTASH_REDIS_REST_*` pair. Local development can use in-memory limits without Redis. [Environment template](.env.example) · [Resend](https://resend.com) · [Upstash Vercel integration](https://upstash.com/docs/redis/howto/vercelintegration)
+## Built with
 
-## How CoinGecko API is used
+- **[CoinGecko API](https://www.coingecko.com/en/api)**: Solana onchain token price, aggregate DEX reserves and 24-hour volume for the warning rule ([`lib/refresh.ts`](lib/refresh.ts)).
+- **[Solana](https://solana.com)**: finalized mainnet state over [Helius](https://www.helius.dev) JSON-RPC for escrow schedules and transaction receipts, linked to [Solscan](https://solscan.io).
+- **[Streamflow](https://streamflow.finance)**: the vesting program, decoded with the `@streamflow/stream` SDK ([`lib/refresh.ts`](lib/refresh.ts)), with receipts matched in [`lib/transactions.ts`](lib/transactions.ts).
+- **[Next.js](https://nextjs.org)**: App Router pages and Route Handlers.
+- **[GitHub Actions](https://github.com/features/actions)**: the scheduled worker ([`radar.yml`](.github/workflows/radar.yml)).
+- **[Vercel](https://vercel.com)**: hosting for the site and the form routes.
+- **[Resend](https://resend.com)**: feedback email and alert sign-ups ([`lib/feedback.ts`](lib/feedback.ts)).
+- **[Upstash](https://upstash.com)**: Redis for shared rate limits on the forms ([`lib/form-rate-limit.ts`](lib/form-rate-limit.ts)).
 
-During each refresh, the worker calls CoinGecko Pro's Solana on-chain multi-token endpoint (`GET /api/v3/onchain/networks/solana/tokens/multi/{addresses}` with `x-cg-pro-api-key` held strictly server-side) for upcoming watchlist cliffs (`lib/refresh.ts`). From each response it extracts `price_usd`, `total_reserve_in_usd`, and `volume_usd.h24`, separating valid `0` metrics from missing or empty values (`parseCoinGeckoNumber`).
+## Team
 
-- **Advance warning policy:** Flags a market warning only when estimated unlock value (`amount × price_usd`) is at least `$1,000` and reaches at least `50%` of aggregate DEX reserves or `1.0×` reported 24-hour volume (`lib/watchlist.ts`). Ratios are labeled as scale indicators, not price forecasts.
-- **Historical & outage discipline:** Past cliffs (such as the May 2026 `NEET` release) are never priced with current spot CoinGecko data. If CoinGecko fails or returns empty fields, prior snapshots keep their original timestamp and are marked `Stale Snapshot · Preserved`.
-- **Credit budget & attribution:** One multi-token call prices the upcoming watchlist (`1` API call per hourly run = ~`744` calls/month, or `0.15%` of the `500,000`/month Analyst budget). Visitor page loads make zero CoinGecko requests. Market data powered by [CoinGecko](https://www.coingecko.com/en/api).
-
-## How Solana is used
-
-The engine reads live Solana mainnet finalized state in two stages (`lib/refresh.ts`, `lib/transactions.ts`):
-
-1. **Schedule verification:** Queries `getAccountInfo` on each watched Streamflow escrow, verifies `strmRqUCoQUgGUan5YhzUZa6KqdzwX5L6FpUxfmKg5m` ownership, decodes the binary account with `@streamflow/stream`, validates the mint and non-canceled cliff, and fetches `getTokenSupply` decimals.
-2. **Transaction-backed post-claim evidence:** Queries `getSignaturesForAddress` and `getTransaction` (`jsonParsed`) for the escrow and recipient token account. A withdrawal is recorded only when a Streamflow `withdraw` instruction matches both the SPL inner transfer and the recipient token account's exact pre/post token balance delta. The first subsequent same-mint debit on that token account is recorded as a `new_lock` only when paired with a Streamflow `create` instruction funding the new escrow; unproven claims and off-account wallet movements stay explicitly marked unknown.
-
-## Autonomous schedule and duplicate suppression
-
-The scheduled worker in [.github/workflows/radar.yml](.github/workflows/radar.yml) is configured for `:47 UTC` each hour (`47 * * * *`). GitHub can delay or skip scheduled runs. The [status page](https://unlockradar-app.vercel.app/status) shows when the last successful refresh completed. State transitions are keyed by `(escrow:cliff, state)` in `mergeUpdates` (`lib/state.ts`) and `public.radar_event_updates` (`supabase/schema.sql`), so rerunning the worker logs `newUpdates: 0` and suppresses duplicate feed entries while updating run telemetry (`Run #`, Solana RPC health, CoinGecko health, and source timestamps).
+- **Selim** ([@fylexcon](https://github.com/fylexcon)): research, worker, app and site
