@@ -37,7 +37,7 @@ Website: [unlockradar-app.vercel.app](https://unlockradar-app.vercel.app) · **P
 
 - **Real data, not a mockup.** The live feed comes from a worker that reads Solana mainnet and CoinGecko and publishes each snapshot to the [`radar-feed`](https://github.com/fylexcon/unlock-radar/tree/radar-feed) branch. The NEET replay runs the same transaction parser over the [recorded transactions](fixtures/neet-transactions.json).
 - **Tested.** **46** tests cover the warning rule, CoinGecko number parsing, schedule and receipt checks, duplicate suppression, feed storage, the form endpoints and rate limits, plus a link crawl of the production build (`npm test` after `npm run build`).
-- **Built in the open.** [28 commits](https://github.com/fylexcon/unlock-radar/commits/main) and [2 merged pull requests](https://github.com/fylexcon/unlock-radar/pulls?q=is%3Apr+is%3Amerged) since Dec 10, with the research, kill test and build plan in [`research/`](research).
+- **Built in the open.** [31+ commits](https://github.com/fylexcon/unlock-radar/commits/main) and [3 merged pull requests](https://github.com/fylexcon/unlock-radar/pulls?q=is%3Apr+is%3Amerged) since Dec 10, with the research, kill test and build plan in [`research/`](research).
 
 ## Architecture
 
