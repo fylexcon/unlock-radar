@@ -41,7 +41,9 @@ Snapshots write atomically to `.radar/feed.json` locally, to Supabase via [the s
 
 ## Feedback and email alerts
 
-`POST /api/feedback` (rating 1–5, message, optional reply email) sends a plain-text email to `FEEDBACK_TO_EMAIL` through the [Resend](https://resend.com) REST API. `POST /api/subscribe` (email plus explicit consent) adds a contact to the Resend audience `RESEND_AUDIENCE_ID`. Both validate input, include a honeypot field, rate-limit per client with a salted in-memory hash and store nothing themselves. When `RESEND_API_KEY` or the target variable is missing, the forms show an "opens soon" state and the endpoints return `503`. Code: [lib/feedback.ts](lib/feedback.ts) · Tests: [tests/feedback.test.ts](tests/feedback.test.ts)
+`POST /api/feedback` (rating 1–5, message, optional reply email) sends plain text to `FEEDBACK_TO_EMAIL` through Resend. `POST /api/subscribe` (email plus explicit consent) saves a pending, unsubscribed contact in `RESEND_AUDIENCE_ID`. Signup sends no confirmation email. When the Resend key or destination is missing, the forms show an "opens soon" state.
+
+Both endpoints accept same-origin JSON up to 8 KiB, validate input, and ignore submissions that fill the honeypot. Upstash Redis limits each client to five submissions per form in ten minutes and reserves at most 50 feedback sends in a rolling 24-hour window. Redis stores expiring admission timestamps keyed by a client digest or aggregate budget. A configured Redis failure stops the submission before Resend is called. Vercel Production and Preview require `KV_REST_API_URL` and `KV_REST_API_TOKEN`, or the corresponding `UPSTASH_REDIS_REST_*` pair. Local development can use in-memory limits without Redis. [Environment template](.env.example) · [Resend](https://resend.com) · [Upstash Vercel integration](https://upstash.com/docs/redis/howto/vercelintegration)
 
 ## How CoinGecko API is used
 

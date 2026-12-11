@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formError } from "./form-response";
 
 type Phase = "idle" | "sending" | "done" | "error";
 
@@ -23,7 +24,7 @@ export function SubscribeForm({ enabled }: { enabled: boolean }) {
   if (phase === "done") {
     return (
       <div className="feedback-card" role="status" aria-live="polite">
-        <strong>You&apos;re on the list.</strong>
+        <strong>Signup saved.</strong>
         <p>{note}</p>
       </div>
     );
@@ -46,12 +47,12 @@ export function SubscribeForm({ enabled }: { enabled: boolean }) {
       });
       const body: { ok?: boolean; message?: string } = await response.json().catch(() => ({}));
       if (response.ok && body.ok) {
-        setNote(body.message ?? "Every email has an unsubscribe link.");
+        setNote(body.message ?? "Your signup is pending. No confirmation email was sent.");
         setPhase("done");
         return;
       }
       setPhase("error");
-      setNote(body.message ?? "Signup could not be saved. Try again later.");
+      setNote(formError(response, body.message, "Signup could not be saved."));
     } catch {
       setPhase("error");
       setNote("Signup could not be saved. Check your connection and try again.");
@@ -79,7 +80,7 @@ export function SubscribeForm({ enabled }: { enabled: boolean }) {
       </div>
       <label className="consent">
         <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
-        <span>I agree to receive Unlock Radar alerts and product updates by email. I can unsubscribe at any time from any email. My address is stored only with the email provider, Resend.</span>
+        <span>I agree to receive Unlock Radar alerts and product updates when available. My address is saved as pending with Resend.</span>
       </label>
       <div className="honeypot" aria-hidden="true">
         <label htmlFor="subscribe-website">Website</label>
