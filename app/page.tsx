@@ -64,7 +64,7 @@ export default async function HomePage({ searchParams }: {
             <CoinGeckoBadge />
           </div>
           <div className="hero-visual">
-            <div className="radar-disc" aria-hidden="true"><span /><span /><span /><i /><b /></div>
+            <div className="radar-disc" aria-hidden="true"><span /><span /><span /><i /><b /><div className="radar-sweep" /></div>
             <article className="hero-signal">
               <div className="signal-top">
                 <span className={event ? "signal-warning" : "signal-neutral"}>{event ? "⚠ Market warning" : isLive ? "Monitoring" : "Cached snapshot"}</span>
