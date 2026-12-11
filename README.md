@@ -157,7 +157,7 @@ Snapshots are written to `.radar/feed.json`, or to Supabase when `SUPABASE_URL` 
 - **Small, fixed watchlist.** Two Streamflow escrows: one upcoming cliff (doge-head-coin) and one historical cliff (NEET). It is not a scan of every Solana unlock.
 - **Streamflow only.** Jupiter Lock and other vesting programs aren't tracked yet.
 - **One token account.** Receipts follow the recipient's token account only. Moves through other wallets or token accounts aren't followed, and a transfer is never labeled a sale.
-- **Schedule depends on GitHub.** The worker is set to run every hour, but GitHub can delay or skip scheduled runs. So far it has run 6 times (the scheduled run on Dec 11 at 08:15 UTC and 5 started by hand), and the site labels any snapshot older than three hours as Cached.
+- **Schedule depends on GitHub.** The worker is set to run every hour, but GitHub can delay or skip scheduled runs. So far it has run 7 times (the scheduled run on Dec 11 at 08:15 UTC and 6 started by hand), and the site labels any snapshot older than three hours as Cached.
 - **One market snapshot per run.** Market figures can lag fast markets, and the historical NEET replay is never priced with current data.
 - **Not financial advice.** The ratios show the scale of a release, not where the price will go.
 
