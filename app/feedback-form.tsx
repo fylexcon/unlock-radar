@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formError } from "./form-response";
 
 type Phase = "idle" | "sending" | "sent" | "error";
 
@@ -51,7 +52,7 @@ export function FeedbackForm({ enabled, page }: { enabled: boolean; page: string
         return;
       }
       setPhase("error");
-      setNote(body.message ?? "Feedback could not be sent. Try again later.");
+      setNote(formError(response, body.message, "Feedback could not be sent."));
     } catch {
       setPhase("error");
       setNote("Feedback could not be sent. Check your connection and try again.");

@@ -1,8 +1,8 @@
-import { createRateLimiter, feedbackEnabled, handleFeedback } from "../../../lib/feedback";
-import { clientKey } from "../request-key";
+import { feedbackEnabled, formResponse, handleFeedback } from "../../../lib/feedback";
+import { reserveFormSubmission } from "../../../lib/form-rate-limit";
+import { clientAddress } from "../request-key";
 
 export const dynamic = "force-dynamic";
-const allow = createRateLimiter();
 const headers = { "Cache-Control": "no-store" };
 
 export async function GET() {
@@ -10,9 +10,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const result = await handleFeedback({
-    rawBody: await request.text(), contentType: request.headers.get("content-type"),
-    clientKey: clientKey(request), allow,
-  });
-  return Response.json(result.body, { status: result.status, headers });
+  return formResponse(await handleFeedback({
+    request,
+    reserve: () => reserveFormSubmission("feedback", clientAddress(request)),
+  }));
 }

@@ -75,10 +75,11 @@ test("every internal link and route answers 200 or its intended redirect", { ski
     assert.equal(missing.status, 404);
     assert.match(await missing.text(), /off the radar/);
 
-    const feedback = await fetch(BASE + "/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rating: 5, message: "hello" }) });
+    const headers = { Origin: BASE, "Content-Type": "application/json" };
+    const feedback = await fetch(BASE + "/api/feedback", { method: "POST", headers, body: JSON.stringify({ rating: 5, message: "hello" }) });
     assert.equal(feedback.status, 503);
     assert.equal((await fetch(BASE + "/api/feedback")).status, 200);
-    const subscribe = await fetch(BASE + "/api/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "a@b.co", consent: true }) });
+    const subscribe = await fetch(BASE + "/api/subscribe", { method: "POST", headers, body: JSON.stringify({ email: "a@b.co", consent: true }) });
     assert.equal(subscribe.status, 503);
     const app = await (await fetch(BASE + "/app?mode=live")).text();
     assert.match(app, /Feedback opens soon/);
