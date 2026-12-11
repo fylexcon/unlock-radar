@@ -635,7 +635,7 @@ export function RadarDashboard({
       ) : viewMode === "live" ? (
         <section className="banner banner-emerald" aria-live="polite">
           <div className="banner-text">
-            <span className="badge badge-emerald">Live Scheduled Run</span>
+            <span className="badge badge-emerald">Fresh snapshot</span>
             <span>
               Last verified refresh:{" "}
               <strong className="mono">{formatUtcTimestamp(liveFeed.checkedAt)}</strong> (
@@ -687,9 +687,7 @@ export function RadarDashboard({
             {viewMode === "replay" ? "Replay clock" : "Last snapshot"}
           </span>
           <span className="kpi-value mono">
-            {viewMode === "replay"
-              ? formatShortUtc(currentStep?.at ?? replayFeed.checkedAt)
-              : formatShortUtc(liveFeed.checkedAt)}
+            {formatShortUtc(viewMode === "replay" ? currentStep?.at ?? replayFeed.checkedAt : liveFeed.checkedAt).replace(/ (UTC)$/, "\u00a0$1")}
           </span>
           <span className="kpi-sub">
             {viewMode === "replay"
