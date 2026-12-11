@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getLive } from "../../lib/feed";
 import { formatAge, formatUtcTimestamp } from "../format";
 import { SiteFooter, SiteNav } from "../site";
@@ -48,7 +47,7 @@ export default async function StatusPage() {
             {run && <small>{run.schedulesLoaded}/{run.watchlistTotal} schedules decoded · {run.upcomingPriced} upcoming priced</small>}
           </article>
         </div>
-        <p><Link className="button button-small" href="/app?mode=live">Open the live radar →</Link></p>
+        <p><a className="button button-small" href="/app?mode=live">Open the live radar →</a></p>
       </main>
       <SiteFooter />
     </div>

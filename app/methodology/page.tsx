@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { STREAMFLOW } from "../../lib/watchlist";
 import { CoinGeckoBadge } from "../brand";
 import { SiteFooter, SiteNav } from "../site";
@@ -62,7 +61,7 @@ export default function MethodologyPage() {
           <p className="doc-note"><strong>Not financial advice.</strong> Verify every receipt on Solscan.</p>
         </section>
 
-        <p><Link className="button button-small" href="/app?mode=live">Open the live radar →</Link></p>
+        <p><a className="button button-small" href="/app?mode=live">Open the live radar →</a></p>
       </main>
       <SiteFooter />
     </div>
