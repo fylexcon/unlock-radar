@@ -35,7 +35,7 @@
 .radar-board .kpi-card { padding:22px; }
 .radar-board .kpi-card:first-child { background:var(--soft-primary); }
 .radar-board .kpi-value { font:650 clamp(25px,3vw,40px)/1.2 var(--display),sans-serif; letter-spacing:-.045em; }
-.radar-board .kpi-card:first-child .kpi-value { font-size:clamp(20px,2.1vw,28px); color:var(--primary); }
+.radar-board .kpi-card:first-child .kpi-value { font-size:clamp(16px,1.45vw,21px); text-wrap:balance; color:var(--primary); }
 .radar-board :is(.kpi-label,.metric-name,.telemetry-label,.stage-num,.market-label,.replay-heading) { font-weight:650; }
 .radar-board :is(.kpi-sub,.metric-note,.telemetry-sub,.stage-key,.banner-meta,.event-links,.event-cliff-time,.stage-empty,.step-pill-desc,.update-time,.update-no-tx,.updates-subtitle,.policy-copy,.footer-note) { color:var(--muted); font-size:13px; }
 .radar-board :is(.health-details,.replay-panel,.updates-panel,.empty-card) { padding:18px 22px; }
