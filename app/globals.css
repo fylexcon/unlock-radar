@@ -25,8 +25,10 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .radar-mark::before { content: ""; width: 19px; height: 19px; border: 2px solid currentColor; border-radius: 50%; opacity: .55; }
 .radar-mark i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .radar-mark i::after { content: ""; position: absolute; width: 14px; height: 2px; background: currentColor; transform: rotate(-44deg); transform-origin: 3px 1px; top: 2px; }
-.button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; color: #fff; background: var(--primary); border-radius: 999px; padding: 15px 22px; font-weight: 650; white-space: nowrap; transition: background .15s; }
-.button:hover { background: #1b2fb3; }
+.button { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 12px; color: #fff; background: var(--primary); border-radius: 999px; padding: 15px 22px; font-weight: 650; white-space: nowrap; }
+/* Hover colour is an overlay so only its opacity animates. */
+.button::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: #1b2fb3; opacity: 0; }
+.button:hover::after { opacity: 1; }
 .button-small { padding: 10px 16px; font-size: 14px; }
 .button-dark { background: var(--ink); }
 .text-link { display: inline-flex; align-items: center; gap: 8px; color: var(--primary); font-weight: 650; }
@@ -222,32 +224,111 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .consent input { width: 18px; height: 18px; margin-top: 2px; flex: 0 0 18px; accent-color: var(--primary); }
 @media (max-width: 480px) { .subscribe-row { flex-direction: column; } }
 
+/* ---------- Motion ----------
+   Everything below is off for prefers-reduced-motion: reduce. Reveal and
+   count-up states are set by JavaScript only (see app/motion.tsx), so content
+   is fully visible without it. Only transform and opacity are animated. */
+:root { --ease-motion: cubic-bezier(.19, 1, .22, 1); }
+
 .radar-sweep {
   position: absolute;
   inset: 0;
   border-radius: 50%;
   pointer-events: none;
   opacity: 0;
-  background: conic-gradient(from 30deg, transparent 0deg 306deg, #5977ff 352deg, #e3e8ff 359deg, transparent 360deg);
+  background: conic-gradient(from 30deg, transparent 0deg 286deg, #5977ff40 318deg, #5977ff 352deg, #e3e8ff 359deg, transparent 360deg);
 }
+
+.countup { display: inline-grid; font-variant-numeric: tabular-nums; }
+.countup > span { grid-area: 1 / 1; justify-self: start; }
+.countup-sizer { visibility: hidden; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .landing-hero .hero-copy,
-  .landing-hero .hero-signal,
-  .radar-board .board-heading {
-    animation: radar-enter 450ms ease-out both;
+  /* Route change between pages: a short cross-document fade. */
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: 200ms ease-out both motion-fade-out; }
+  ::view-transition-new(root) { animation: 360ms var(--ease-motion) both motion-fade-in; }
+
+  /* Landing entrance: copy first, the radar visual 140 ms later. */
+  .landing-hero .hero-copy { animation: motion-rise 860ms var(--ease-motion) backwards; }
+  .landing-hero .radar-disc { animation: motion-disc 1100ms var(--ease-motion) 140ms backwards; }
+  .landing-hero .hero-signal { animation: motion-rise 860ms var(--ease-motion) 260ms backwards; }
+
+  /* Slow, continuous radar sweep once the disc has settled. */
+  .radar-sweep { opacity: .5; animation: sweep-in 900ms ease-out 700ms backwards, radar-spin 7.2s linear 700ms infinite; }
+
+  /* Blips pulse once after the first pass of the sweep. */
+  .landing-hero .radar-disc i, .landing-hero .radar-disc b { animation: blip-pulse 900ms var(--ease-motion) 1500ms; }
+  .landing-hero .radar-disc b { animation-delay: 1900ms; }
+  .landing-hero .radar-disc i::after, .landing-hero .radar-disc b::after {
+    content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid #fff; opacity: 0;
+    animation: ring-pulse 1300ms var(--ease-motion) 1500ms;
   }
-  .landing-hero .hero-signal { animation-delay: 110ms; }
-  .radar-sweep { animation: radar-sweep 1280ms 100ms ease-out; }
+  .landing-hero .radar-disc b::after { animation-delay: 1900ms; }
+  .landing-hero .signal-warning, .radar-board .event-card-warning .badge-warning { animation: badge-pulse 900ms var(--ease-motion) 1300ms; }
+
+  /* Monitor entrance: heading, banner, KPIs in sequence, then alert cards slide in. */
+  .radar-board .board-heading { animation: motion-rise 820ms var(--ease-motion) backwards; }
+  .radar-board .banner { animation: motion-rise 820ms var(--ease-motion) 120ms backwards; }
+  .radar-board .kpi-card { animation: motion-rise 800ms var(--ease-motion) 220ms backwards; }
+  .radar-board .kpi-card:nth-child(2) { animation-delay: 320ms; }
+  .radar-board .kpi-card:nth-child(3) { animation-delay: 420ms; }
+  .radar-board .kpi-card:nth-child(4) { animation-delay: 520ms; }
+  .radar-board .event-card { animation: card-slide 900ms var(--ease-motion) 480ms backwards; }
+  .radar-board .event-card:nth-of-type(2) { animation-delay: 590ms; }
+  .radar-board .event-card:nth-of-type(3) { animation-delay: 700ms; }
+  .radar-board .event-card:nth-of-type(n+4) { animation-delay: 810ms; }
+
+  /* Hover and press: short transform-only transitions. */
+  .button, .radar-board :is(.mode-btn, .ctrl-btn, .inline-action, .receipt-btn, .step-pill),
+  .data-grid article, .status-card, .radar-board .event-card, .radar-board .stage-box,
+  .button > span[aria-hidden], .text-link > span[aria-hidden], .gecko-badge > span[aria-hidden],
+  .proof-receipts a span:last-child, .radar-board .update-row .solscan-link {
+    transition: transform 320ms var(--ease-motion);
+  }
+  .button::after { transition: opacity 280ms var(--ease-motion); }
+  .button > span[aria-hidden], .text-link > span[aria-hidden], .gecko-badge > span[aria-hidden], .proof-receipts a span:last-child, .radar-board .update-row .solscan-link { display: inline-block; }
+  .button:active, .radar-board :is(.mode-btn, .ctrl-btn, .inline-action, .receipt-btn, .step-pill):active { transform: scale(.97); transition-duration: 250ms; }
+
+  @media (hover: hover) {
+    .button:hover { transform: translateY(-2px); }
+    .button:hover > span[aria-hidden], .text-link:hover > span[aria-hidden], .gecko-badge:hover > span[aria-hidden], .proof-receipts a:hover span:last-child { transform: translateX(3px); }
+    .radar-board :is(.ctrl-btn, .receipt-btn, .step-pill):not(:disabled):hover { transform: translateY(-2px); }
+    .data-grid article:hover, .status-card:hover, .radar-board .stage-box:hover { transform: translateY(-3px); }
+    .radar-board .event-card:hover { transform: translateY(-2px); }
+    .radar-board .update-row:hover .solscan-link { transform: translateX(3px); }
+  }
+
+  /* Scroll reveal (states set by app/motion.tsx). */
+  .motion [data-reveal="hidden"] { opacity: 0; transform: translateY(26px); }
+  .motion [data-reveal="shown"] {
+    opacity: 1; transform: none;
+    transition: opacity 820ms var(--ease-motion) var(--reveal-delay, 0ms), transform 820ms var(--ease-motion) var(--reveal-delay, 0ms);
+  }
+
+  /* Count-up: hidden only until it hydrates, with a safety timeout. */
+  .motion [data-countup]:not([data-countup-ready]) { opacity: 0; animation: motion-fade-in 1ms linear 2.5s forwards; }
 }
 
-@keyframes radar-enter {
-  from { opacity: 0; transform: translateY(9px); }
+@keyframes motion-rise {
+  from { opacity: 0; transform: translateY(22px); }
   to { opacity: 1; transform: translateY(0); }
 }
-@keyframes radar-sweep {
-  0% { opacity: 0; transform: rotate(0deg); }
-  16% { opacity: .65; }
-  85% { opacity: .55; }
-  100% { opacity: 0; transform: rotate(360deg); }
+@keyframes motion-disc {
+  from { opacity: 0; transform: translateX(-50%) scale(.92) rotate(-12deg); }
+  to { opacity: 1; transform: translateX(-50%) scale(1) rotate(0deg); }
 }
+@keyframes card-slide {
+  from { opacity: 0; transform: translateX(-28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes sweep-in { from { opacity: 0; } to { opacity: .5; } }
+@keyframes motion-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes motion-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes radar-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes blip-pulse { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.7); } }
+@keyframes ring-pulse {
+  from { opacity: .9; transform: scale(.6); }
+  to { opacity: 0; transform: scale(2.6); }
+}
+@keyframes badge-pulse { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.08); } }

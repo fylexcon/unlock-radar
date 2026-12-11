@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLive, getReplay } from "../lib/feed";
 import { isActiveWarning } from "../lib/state";
@@ -6,9 +5,10 @@ import { STREAMFLOW } from "../lib/watchlist";
 import { CoinGeckoBadge } from "./brand";
 import { FeedbackForm } from "./feedback-form";
 import { SubscribeForm } from "./subscribe-form";
+import { CountUp } from "./motion";
 import { SiteFooter, SiteNav } from "./site";
 import { feedbackEnabled, subscribeEnabled } from "../lib/feedback";
-import { formatShortUtc, formatRatio, formatTokenAmount, formatUsd, formatPercentShare, solscanTxUrl } from "./format";
+import { formatShortUtc, formatRatio, formatTokenAmount, formatPercentShare, solscanTxUrl } from "./format";
 
 export const dynamic = "force-dynamic";
 
@@ -58,8 +58,8 @@ export default async function HomePage({ searchParams }: {
             <h1>See the <em>unlock</em> coming.</h1>
             <p className="hero-description">Get early warnings on large Solana token unlocks, with market context and receipts you can verify on-chain.</p>
             <div className="hero-actions">
-              <Link className="button button-dark" href="/app?mode=live">Open live radar <span aria-hidden="true">→</span></Link>
-              <Link className="text-link" href="/app?mode=replay">Replay an unlock <span aria-hidden="true">↗</span></Link>
+              <a className="button button-dark" href="/app?mode=live">Open live radar <span aria-hidden="true">→</span></a>
+              <a className="text-link" href="/app?mode=replay">Replay an unlock <span aria-hidden="true">↗</span></a>
             </div>
             <CoinGeckoBadge />
           </div>
@@ -75,7 +75,7 @@ export default async function HomePage({ searchParams }: {
                   <h2>{event.symbol}</h2>
                   <p>{formatTokenAmount(event.amount)} tokens · {formatShortUtc(event.scheduledAt)}</p>
                   <dl className="signal-metrics">
-                    <div><dt>Est. unlock value</dt><dd>{formatUsd(market.estimatedUsd)}</dd></div>
+                    <div><dt>Est. unlock value</dt><dd><CountUp value={market.estimatedUsd} format="usd" /></dd></div>
                     <div><dt>Relative to 24h volume</dt><dd>{market.volumeUsd === null ? "Unavailable" : formatRatio(market.estimatedUsd, market.volumeUsd) ?? "Undefined"}</dd></div>
                   </dl>
                 </>
@@ -85,14 +85,14 @@ export default async function HomePage({ searchParams }: {
                   <p>{isLive ? "The worker continues to check watched escrows." : "Review the last available snapshot in the monitor."}</p>
                 </>
               )}
-              <Link className="text-link" href="/app?mode=live">View feed <span aria-hidden="true">↗</span></Link>
+              <a className="text-link" href="/app?mode=live">View feed <span aria-hidden="true">↗</span></a>
             </article>
           </div>
         </section>
         <div className="stats-band">
           <dl className="landing-stats wrap">
-            <div><dt>Watched escrows</dt><dd>{feed.run?.watchlistTotal ?? feed.events.length}</dd></div>
-            <div><dt>Active warnings</dt><dd>{isLive ? warnings.length : "Unavailable"}</dd></div>
+            <div><dt>Watched escrows</dt><dd><CountUp value={feed.run?.watchlistTotal ?? feed.events.length} /></dd></div>
+            <div><dt>Active warnings</dt><dd>{isLive ? <CountUp value={warnings.length} /> : "Unavailable"}</dd></div>
             <div><dt>Last check{isLive ? "" : " · Cached"}</dt><dd><time dateTime={feed.checkedAt}>{formatShortUtc(feed.checkedAt)}</time></dd></div>
           </dl>
         </div>
@@ -123,7 +123,7 @@ export default async function HomePage({ searchParams }: {
           <div>
             <h2>Follow an unlock, step by step.</h2>
             <p>Replay NEET from the scheduled cliff through the verified withdrawal and relock.</p>
-            <Link className="text-link" href="/app?mode=replay">Open interactive replay <span aria-hidden="true">→</span></Link>
+            <a className="text-link" href="/app?mode=replay">Open interactive replay <span aria-hidden="true">→</span></a>
           </div>
           <div className="demo-placeholder">
             <div className="radar-disc" aria-hidden="true"><span /><span /><span /></div>
@@ -151,7 +151,7 @@ export default async function HomePage({ searchParams }: {
         <section className="landing-section feedback-section wrap" id="feedback">
           <div>
             <h2>Didn&apos;t find your answer?</h2>
-            <p>Tell us what is missing or which unlock we should watch next. Read the <Link className="text-link" href="/methodology">methodology</Link> for the full rules.</p>
+            <p>Tell us what is missing or which unlock we should watch next. Read the <a className="text-link" href="/methodology">methodology</a> for the full rules.</p>
           </div>
           <FeedbackForm enabled={feedbackEnabled()} page="/" />
         </section>

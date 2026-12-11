@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Brand, CoinGeckoBadge } from "./brand";
 
 export const REPO_URL = process.env.PUBLIC_REPO_URL?.startsWith("https://github.com/")
@@ -10,12 +9,12 @@ export function SiteNav() {
     <header className="site-nav wrap">
       <Brand />
       <nav aria-label="Main navigation">
-        <Link href="/#how">How it works</Link>
-        <Link href="/methodology">Methodology</Link>
-        <Link href="/#faq">FAQ</Link>
-        <Link href="/status">Status</Link>
+        <a href="/#how">How it works</a>
+        <a href="/methodology">Methodology</a>
+        <a href="/#faq">FAQ</a>
+        <a href="/status">Status</a>
       </nav>
-      <Link className="button button-small" href="/app?mode=live">Open radar <span aria-hidden="true">→</span></Link>
+      <a className="button button-small" href="/app?mode=live">Open radar <span aria-hidden="true">→</span></a>
     </header>
   );
 }
@@ -31,18 +30,18 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Product">
           <h2>Product</h2>
-          <Link href="/app?mode=live">Live radar</Link>
-          <Link href="/app?mode=replay">NEET replay</Link>
-          <Link href="/#how">How it works</Link>
-          <Link href="/#faq">FAQ</Link>
+          <a href="/app?mode=live">Live radar</a>
+          <a href="/app?mode=replay">NEET replay</a>
+          <a href="/#how">How it works</a>
+          <a href="/#faq">FAQ</a>
         </nav>
         <nav aria-label="Trust">
           <h2>Trust</h2>
-          <Link href="/methodology">Methodology</Link>
-          <Link href="/status">Status</Link>
-          <Link href="/changelog">Changelog</Link>
-          <Link href="/#feedback">Feedback</Link>
-          <Link href="/#alerts">Email alerts</Link>
+          <a href="/methodology">Methodology</a>
+          <a href="/status">Status</a>
+          <a href="/changelog">Changelog</a>
+          <a href="/#feedback">Feedback</a>
+          <a href="/#alerts">Email alerts</a>
         </nav>
         <nav aria-label="Sources">
           <h2>Sources</h2>

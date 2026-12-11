@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 
 import { Brand, CoinGeckoBadge } from "./brand";
 
 import "./dashboard.css";
 import { useMemo, useState } from "react";
+import { CountUp } from "./motion";
 
 import type { Feed, RadarEvent } from "../lib/feed";
 import {
@@ -573,9 +573,9 @@ export function RadarDashboard({
       <nav className="board-nav" aria-label="Site navigation">
         <Brand />
         <div className="board-links">
-          <Link href="/methodology">Methodology</Link>
-          <Link href="/status">Status</Link>
-          <Link href="/#faq">FAQ</Link>
+          <a href="/methodology">Methodology</a>
+          <a href="/status">Status</a>
+          <a href="/#faq">FAQ</a>
           <a href="#feedback">Feedback</a>
         </div>
       </nav>
@@ -700,19 +700,19 @@ export function RadarDashboard({
 
         <div className="kpi-card">
           <span className="kpi-label">Watched Escrows</span>
-          <span className="kpi-value mono">{activeEvents.length}</span>
+          <span className="kpi-value mono"><CountUp value={activeEvents.length} /></span>
           <span className="kpi-sub">Streamflow schedules</span>
         </div>
 
         <div className="kpi-card">
           <span className="kpi-label">Active Market Warnings</span>
-          <span className="kpi-value mono">{warningCount}</span>
+          <span className="kpi-value mono"><CountUp value={warningCount} /></span>
           <span className="kpi-sub">≥ $1k &amp; ≥ 0.5× reserves or ≥ 1× vol</span>
         </div>
 
         <div className="kpi-card">
           <span className="kpi-label">Verified receipts</span>
-          <span className="kpi-value mono">{receiptCount}</span>
+          <span className="kpi-value mono"><CountUp value={receiptCount} /></span>
           <span className="kpi-sub">Confirmed on Solana</span>
         </div>
       </section>

@@ -20,6 +20,7 @@ jobs:
       contents: read
     outputs:
       use_branch: ${{ steps.mode.outputs.use_branch }}
+      skip: ${{ steps.fresh.outputs.skip }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,7 +55,26 @@ jobs:
               git show FETCH_HEAD:feed.json > .radar/feed.json
             fi
           fi
+      # The hourly external cron dispatches this workflow (docs/refresh-trigger.md).
+      # GitHub's own schedule is a backup: it skips when a run in the last 40 minutes
+      # already refreshed the feed, so the worker still makes one run per hour.
+      - id: fresh
+        name: Skip a backup run when the feed is fresh
+        if: github.event_name == 'schedule' && steps.mode.outputs.use_branch == 'true'
+        shell: bash
+        run: |
+          skip=false
+          if [ -f .radar/feed.json ]; then
+            checked=$(jq -r '.checkedAt // empty' .radar/feed.json)
+            if [ -n "$checked" ]; then
+              age=$(( $(date -u +%s) - $(date -u -d "$checked" +%s) ))
+              echo "Feed last checked at $checked (${age}s ago)."
+              if [ "$age" -ge 0 ] && [ "$age" -lt 2400 ]; then skip=true; fi
+            fi
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
       - name: Refresh feed
+        if: steps.fresh.outputs.skip != 'true'
         env:
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
           SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
@@ -62,7 +82,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: npm run refresh
       - name: Upload feed artifact
-        if: steps.mode.outputs.use_branch == 'true'
+        if: steps.mode.outputs.use_branch == 'true' && steps.fresh.outputs.skip != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: radar-feed-snapshot
@@ -71,7 +91,7 @@ jobs:
 
   publish:
     needs: refresh
-    if: needs.refresh.outputs.use_branch == 'true'
+    if: needs.refresh.outputs.use_branch == 'true' && needs.refresh.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
