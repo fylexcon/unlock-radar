@@ -793,22 +793,32 @@ function scanFixture() {
   };
 }
 
-test("rank verified individual cliffs by USD, deduplicate mints, then follow through the cliff", async () => {
+test("rank verified cliffs grouped by mint by summed USD, deduplicate mints, then follow through the cliff", async () => {
   const scan = scanFixture();
   const feed = await refreshFeed(undefined, scan.options());
-  assert.deepEqual(feed.run?.ranking, { complete: true, candidates: 33, priced: 32, ranked: 25, marketCalls: 2 });
+  assert.deepEqual(feed.run?.ranking, {
+    complete: true, candidates: 33, priced: 32, pricedTokens: 31, ranked: 25, rankedEscrows: 26, marketCalls: 2,
+  });
   assert.deepEqual(scan.batches.map(batch => batch.length), [30, 3]);
   assert.equal(new Set(scan.batches.flat()).size, 33);
-  assert.equal(feed.events.length, 27);
+  assert.equal(feed.events.length, 28);
   assert.equal(feed.run?.watchlistTotal, feed.events.length);
   assert.equal(feed.events[0].escrow, "escrow-0");
+  assert.equal(feed.events[0].rank, 1);
   assert.equal(feed.events[0].market?.estimatedUsd, 9000);
   assert.equal(feed.events[0].market?.warningStatus, "indeterminate");
+  assert.equal(feed.events[0].market?.thinPool, false);
+  // escrow-32 ($3,300) and escrow-31 ($3,200) share mint 31 and group together at rank #2 ($6,500 combined).
   assert.equal(feed.events[1].mint, feed.events[2].mint);
+  assert.equal(feed.events[1].rank, 2);
+  assert.equal(feed.events[2].rank, 2);
   assert.equal(feed.events[1].market?.estimatedUsd, 3300);
   assert.equal(feed.events[2].market?.estimatedUsd, 3200);
-  assert.equal(feed.events[24].rank, 25);
+  assert.equal(feed.events[1].market?.thinPool, true);
+  assert.equal(feed.events[25].rank, 25);
+  assert.equal(new Set(feed.events.filter(e => e.rank).map(e => e.mint)).size, 25);
   assert.ok(healthySnapshot(feed));
+  // Splitting a rank across two mints or putting a mint out of rank order fails the health check.
   const badRank = { ...feed.events[0], rank: 2 };
   assert.equal(healthySnapshot({ ...feed, events: [badRank, ...feed.events.slice(1)] }), false);
 
@@ -867,11 +877,15 @@ test("a Solana outage keeps the previous ranking, and a failed prior batch canno
     return base.fetchImpl(input, init);
   } });
   assert.equal(failed.run?.ranking?.complete, false);
-  assert.equal(failed.events[0].escrow, "escrow-0");
-  assert.equal(failed.events[0].rank, 1);
-  assert.equal(failed.events[0].scheduleState, "verified");
+  // At now + 1h, escrow-33 ($3,400) joins mint 31 ($3,300 + $3,200 = $9,900 combined),
+  // moving mint 31 to rank #1 while prior leader escrow-0 ($9,000) is still reloaded via scan at rank #2.
+  assert.deepEqual(failed.events.filter(e => e.rank === 1).map(e => e.escrow), ["escrow-33", "escrow-32", "escrow-31"]);
+  const leader = failed.events.find(e => e.escrow === "escrow-0")!;
+  assert.equal(leader.rank, 2);
+  assert.equal(leader.scheduleState, "verified");
   assert.equal(new Set(failed.events.map(e => e.escrow)).size, failed.events.length);
-  assert.equal(failed.events.filter(e => e.rank).length, 25);
+  assert.equal(failed.events.filter(e => e.rank).length, 27);
+  assert.equal(new Set(failed.events.filter(e => e.rank).map(e => e.mint)).size, 25);
 });
 
 test("a failed first price batch keeps the previous ranking, and history lookups stop at the run budget", async () => {
@@ -906,16 +920,16 @@ test("a few unlisted watches stay healthy, a missing price batch or many unprice
   const feed = await refreshFeed(undefined, scan.options());
   const ranked = feed.events.filter(e => e.rank);
   const singleMint = ranked.filter(e => ranked.filter(other => other.mint === e.mint).length === 1);
-  // Two single-escrow ranked tokens lose their CoinGecko listing: 26 of 28 upcoming watches priced (>= 90%).
-  scan.unlist(singleMint.slice(0, 2).map(e => e.mint));
+  // Three single-escrow ranked tokens lose their CoinGecko listing: 27 of 30 upcoming watches priced (exact 90%).
+  scan.unlist(singleMint.slice(0, 3).map(e => e.mint));
   const next = await refreshFeed(feed, scan.options(scan.now + 3600000));
   assert.equal(next.run?.upcomingPriced, next.events.filter(e => e.marketState === "fresh").length);
   assert.ok(next.events.some(e => e.marketState === "stale"));
   assert.equal(next.run?.coingecko.status, "ok");
   assert.equal(next.runHistory?.[0].status, "healthy");
   assert.equal(healthySnapshot(next), true);
-  // A third unlisted token drops upcoming coverage to 26 of 29 (< 90%).
-  scan.unlist(singleMint.slice(0, 3).map(e => e.mint));
+  // A fourth unlisted token drops upcoming coverage to 27 of 31 (< 90%).
+  scan.unlist(singleMint.slice(0, 4).map(e => e.mint));
   const thin = await refreshFeed(feed, scan.options(scan.now + 3600000));
   assert.equal(thin.run?.coingecko.status, "partial");
   assert.equal(thin.runHistory?.[0].status, "partial");

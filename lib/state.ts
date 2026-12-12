@@ -1,6 +1,7 @@
 import { formatUsd, formatUtcTimestamp } from "../app/format";
 import { MAX_SNAPSHOT_AGE_MS } from "./cadence";
 import type { EventStateKey, Feed, RadarEvent, RadarUpdate } from "./types";
+import { isThinPool } from "./watchlist";
 
 export type ReplayStep = {
   id: string;
@@ -187,7 +188,10 @@ export function deriveEventBadge(
 export function warningSummary(event?: RadarEvent): string {
   const market = event?.market;
   if (!market) return "Advance warning recorded. No current market quote.";
-  return `Advance warning recorded. Estimated unlock value ${formatUsd(market.estimatedUsd)} as of ${formatUtcTimestamp(market.at)}.`;
+  const reserves = market.reserveUsd === null ? "reserves unavailable" : `reserves ${formatUsd(market.reserveUsd)}`;
+  const volume = market.volumeUsd === null ? "24h vol unavailable" : `24h vol ${formatUsd(market.volumeUsd)}`;
+  const thin = isThinPool(market) ? " Thin pool." : "";
+  return `Advance warning recorded. Estimated unlock value ${formatUsd(market.estimatedUsd)} as of ${formatUtcTimestamp(market.at)} (${reserves}, ${volume}).${thin}`;
 }
 
 export function deriveEventUpdates(

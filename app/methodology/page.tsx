@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PRICE_TOLERANCE } from "../../lib/cadence";
-import { STREAMFLOW } from "../../lib/watchlist";
+import { STREAMFLOW, THIN_POOL_RESERVE_USD } from "../../lib/watchlist";
+import { formatUsd } from "../format";
 import { CoinGeckoBadge } from "../brand";
 import { SiteFooter, SiteNav } from "../site";
 
@@ -21,8 +22,8 @@ export default function MethodologyPage() {
 
         <section aria-labelledby="m-schedule">
           <h2 id="m-schedule">1. Schedule</h2>
-          <p>Each run scans open Streamflow accounts with <code>getProgramAccounts</code>. The worker fetches full candidate accounts and mint decimals in batches with <code>getMultipleAccounts</code>. It ranks up to 25 individual cliffs due in the next seven days by estimated USD value. Several escrows can release the same token.</p>
-          <p>The ranking excludes recurring installments, paused or rate-modified schedules, and cliffs without a current price. The monitor shows the number priced among eligible cliffs. A missing batch makes the scan partial.</p>
+          <p>Each run scans open Streamflow accounts with <code>getProgramAccounts</code>. The worker fetches full candidate accounts and mint decimals in batches with <code>getMultipleAccounts</code>. It groups eligible cliffs by token mint and ranks up to 25 tokens due in the next seven days by summed estimated USD value. Expanding a token row reveals each individual Streamflow escrow.</p>
+          <p>The ranking excludes recurring installments, paused or rate-modified schedules, and cliffs without a current price. The monitor shows both priced tokens and eligible cliffs. A missing batch makes the scan partial.</p>
           <p>The worker reads each watched Streamflow escrow from finalized Solana mainnet state with <code>getAccountInfo</code> and decodes it with the official Streamflow SDK. It checks the account owner, the mint, the cliff time and the cliff amount. A canceled escrow is published as <strong>canceled</strong>, and its warnings are switched off. If the account cannot be read, the schedule is marked <strong>unavailable</strong>, never assumed.</p>
           <p>Program: <a className="text-link" href={"https://solscan.io/account/" + STREAMFLOW} rel="noopener">Streamflow {STREAMFLOW.slice(0, 6)}…{STREAMFLOW.slice(-4)} ↗</a></p>
         </section>
@@ -37,6 +38,7 @@ export default function MethodologyPage() {
               <li>Volume leg: value ≥ <code>1×</code> reported 24-hour volume.</li>
             </ul>
             <p>Each leg is checked on its own. A missing or zero figure makes that leg <strong>indeterminate</strong>, not clear. An active warning also needs a verified schedule and market data younger than three hours.</p>
+            <p>Every ranked row displays aggregate DEX reserves and reported 24-hour volume from the run. A large unlock against a small pool is still a valid warning, and any token with aggregate DEX reserves below <code>{formatUsd(THIN_POOL_RESERVE_USD)}</code> is labeled <strong>thin pool</strong>.</p>
           </div>
           <p>These ratios show how big a release is compared with the market. They do not predict the price.</p>
           <CoinGeckoBadge />

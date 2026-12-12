@@ -20,6 +20,13 @@ export const DOGE = {
 export const WATCHLIST = [DOGE, NEET];
 export const WEEK = 7 * 86_400_000;
 export const RANK_LIMIT = 25;
+export const THIN_POOL_RESERVE_USD = 5_000;
+
+export function isThinPool(market?: Pick<Market, "reserveUsd" | "thinPool">): boolean {
+  if (!market) return false;
+  if (typeof market.thinPool === "boolean") return market.thinPool;
+  return market.reserveUsd !== null && Number.isFinite(market.reserveUsd) && market.reserveUsd < THIN_POOL_RESERVE_USD;
+}
 
 export function eventFromSchedule(schedule: Omit<RadarEvent, "id">): RadarEvent {
   const { symbol, mint, escrow, scheduledAt, amount } = schedule;
@@ -68,6 +75,8 @@ export function assessMarket(amount: string, input: MarketInput): Market {
     warningStatus = "indeterminate";
   }
 
+  const thinPool = input.reserveUsd !== null && input.reserveUsd < THIN_POOL_RESERVE_USD;
+
   return {
     ...input,
     estimatedUsd,
@@ -75,5 +84,6 @@ export function assessMarket(amount: string, input: MarketInput): Market {
     warningStatus,
     reserveLeg,
     volumeLeg,
+    thinPool,
   };
 }

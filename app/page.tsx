@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getLive, getReplay } from "../lib/feed";
 import { healthySnapshot } from "../lib/cadence";
 import { isActiveWarning, relockSummary } from "../lib/state";
-import { STREAMFLOW } from "../lib/watchlist";
+import { isThinPool, STREAMFLOW, THIN_POOL_RESERVE_USD } from "../lib/watchlist";
 import { CoinGeckoBadge } from "./brand";
 import { FeedbackForm } from "./feedback-form";
 import { SubscribeForm } from "./subscribe-form";
@@ -13,15 +13,15 @@ import { formatUsd, formatDurationBetween, formatShortUtc, formatRatio, formatTo
 export const dynamic = "force-dynamic";
 
 const steps = [
-  ["Watch the schedule", "The worker scans Streamflow escrows on Solana and ranks the next seven days of cliffs by estimated USD value."],
+  ["Watch the schedule", "The worker scans Streamflow escrows on Solana, groups cliffs by token mint, and ranks up to 25 tokens due in the next seven days by summed USD value."],
   ["Verify on-chain", "Each cliff is checked against finalized Solana accounts. Receipts are matched to token balance changes."],
-  ["Flag large unlocks", "CoinGecko DEX reserves and 24-hour volume put the size of each upcoming release in context."],
+  ["Flag large unlocks", "CoinGecko DEX reserves and 24-hour volume put the size of each upcoming release in context and flag thin pools."],
 ];
 
 const questions = [
-  ["What does Unlock Radar do?", "It watches up to 25 of the highest-value priced Streamflow cliffs due in the next seven days, plus pinned escrows and recent follow-ups. Before a cliff, it compares the size of the release with DEX liquidity and trading volume. After a cliff, it looks for the withdrawal and the first outgoing transaction from the recipient token account, and links each step to the transaction on Solscan."],
+  ["What does Unlock Radar do?", "It groups verified Streamflow cliffs by token mint and watches up to 25 of the highest-value priced tokens due in the next seven days (with each token expandable to its individual escrows), plus pinned escrows and recent follow-ups. Before a cliff, it compares the size of the release with DEX liquidity and trading volume. After a cliff, it looks for the withdrawal and the first outgoing transaction from the recipient token account, and links each step to the transaction on Solscan."],
   ["What is a token unlock?", "A token unlock makes previously locked tokens available to claim. A cliff is a scheduled release at a specific time."],
-  ["What triggers a market warning?", "An upcoming verified unlock qualifies when its estimated value is at least $1,000 and reaches at least 50% of aggregate DEX reserves or one times reported 24-hour volume. These ratios describe the scale of a release, not a price forecast."],
+  ["What triggers a market warning?", `An upcoming verified unlock qualifies when its estimated value is at least $1,000 and reaches at least 50% of aggregate DEX reserves or one times reported 24-hour volume. Tokens with aggregate DEX reserves below ${formatUsd(THIN_POOL_RESERVE_USD)} are also labeled thin pool. These ratios describe the scale of a release, not a price forecast.`],
   ["Where does the data come from?", "Schedules, withdrawals and transfers come from finalized Solana mainnet data read over Helius JSON-RPC. Token price, aggregate DEX reserves and 24-hour volume come from the CoinGecko Pro on-chain API."],
   ["How often is the feed checked?", "An external scheduler triggers the worker hourly, with GitHub’s schedule as a backup. The radar shows the snapshot time and labels a snapshot older than three hours as cached."],
   ["What can a receipt prove?", "A receipt proves a withdrawal and the first same-mint debit from the recipient token account. A relock needs a matching Streamflow escrow deposit. If transaction history is incomplete, the outcome stays unknown."],
@@ -77,7 +77,7 @@ export default async function HomePage({ searchParams }: {
             <div className="radar-disc" aria-hidden="true"><span /><span /><span /><i /><b /><div className="radar-sweep" /></div>
             <article className="hero-signal">
               <div className="signal-top">
-                <span className={event ? "signal-warning" : "signal-neutral"}>{event ? "⚠ Market warning" : isLive ? "Monitoring" : showReplay ? "Confirmed relock" : "Cached snapshot"}</span>
+                <span className={event ? "signal-warning" : "signal-neutral"}>{event ? (isThinPool(market) ? "⚠ Market warning · Thin pool" : "⚠ Market warning") : isLive ? "Monitoring" : showReplay ? "Confirmed relock" : "Cached snapshot"}</span>
                 <span className="signal-live"><span className={"dot " + (isLive ? "dot-emerald" : "dot-amber")} />{isLive ? "Live feed" : showReplay ? "Recorded replay" : partial ? "Partial check" : "Latest available"}</span>
               </div>
               {event && market ? (
@@ -88,7 +88,10 @@ export default async function HomePage({ searchParams }: {
                     <div><dt>Est. unlock value</dt><dd>{formatUsd(market.estimatedUsd)}</dd></div>
                     <div><dt>Relative to 24h volume</dt><dd>{market.volumeUsd === null ? "Unavailable" : formatRatio(market.estimatedUsd, market.volumeUsd) ?? "Undefined"}</dd></div>
                   </dl>
-                  <small>As of {formatShortUtc(market.at)}</small>
+                  <small>
+                    {market.reserveUsd === null ? "Reserves unavailable" : `Reserves ${formatUsd(market.reserveUsd)}`} ·{" "}
+                    {market.volumeUsd === null ? "24h vol unavailable" : `24h vol ${formatUsd(market.volumeUsd)}`} · As of {formatShortUtc(market.at)}
+                  </small>
                 </>
               ) : showReplay && proof.withdrawal && proof.movement ? (
                 <>

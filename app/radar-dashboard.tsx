@@ -8,6 +8,7 @@ import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react"
 
 import { healthySnapshot, MAX_SNAPSHOT_AGE_MS, snapshotMode } from "../lib/cadence";
 import type { Feed, RadarEvent } from "../lib/feed";
+import { formatLiquidityLine, groupRankedEvents } from "../lib/ranking";
 import {
   buildReplaySteps,
   deriveEventBadge,
@@ -16,6 +17,7 @@ import {
   type ReplayStep,
 } from "../lib/state";
 import type { EventStateKey, SourceHealth } from "../lib/types";
+import { isThinPool, THIN_POOL_RESERVE_USD } from "../lib/watchlist";
 import {
   formatAge,
   formatDurationBetween,
@@ -631,6 +633,7 @@ function EventCard({
   const status = deriveEventBadge(event, referenceIso);
   const market = event.market;
   const activeWarning = isActiveWarning(event, referenceIso);
+  const thinPool = isThinPool(market);
   const reserveRatio =
     market && market.reserveUsd !== null ? formatRatio(market.estimatedUsd, market.reserveUsd) : null;
   const volumeRatio =
@@ -701,6 +704,7 @@ function EventCard({
                 Warning Indeterminate
               </span>
             ) : null}
+            {thinPool ? <span className="badge badge-amber">Thin pool</span> : null}
             <span className={`badge badge-${status.tone}`}>{status.label}</span>
           </div>
           <div className="event-links">
@@ -794,8 +798,8 @@ function EventCard({
                 {market.reserveUsd === null
                   ? "Reserves unavailable from CoinGecko"
                   : reserveRatio
-                    ? `${reserveRatio} of reserves (limit ≥ 0.50×)`
-                    : "Reported as $0 (ratio undefined)"}
+                    ? `${reserveRatio} of reserves (limit ≥ 0.50×)${thinPool ? ` · Thin pool (< ${formatUsd(THIN_POOL_RESERVE_USD)})` : ""}`
+                    : `Reported as $0 (ratio undefined)${thinPool ? " · Thin pool" : ""}`}
               </span>
             </div>
 
@@ -1136,8 +1140,16 @@ export function RadarDashboard({
 
   const activeEvents = activeFeed.events;
   const ranking = activeFeed.run?.ranking;
-  const ranked = activeEvents.filter(event => event.rank);
-  const unranked = activeEvents.filter(event => !event.rank);
+  const referenceIso =
+    viewMode === "replay"
+      ? (currentStep?.at ?? replayFeed.checkedAt)
+      : now;
+  const rankedGroups = useMemo(
+    () => groupRankedEvents(activeEvents, referenceIso),
+    [activeEvents, referenceIso],
+  );
+  const rankedEscrowCount = rankedGroups.reduce((sum, group) => sum + group.events.length, 0);
+  const unranked = activeEvents.filter(event => event.rank === undefined);
   const activeUpdates = useMemo(() => [...(activeFeed.updates ?? [])].sort((a, b) =>
     Date.parse(b.recordedAt) - Date.parse(a.recordedAt) ||
     Number(a.state === "scheduled") - Number(b.state === "scheduled")
@@ -1147,11 +1159,6 @@ export function RadarDashboard({
       ? (activeEvents.find((event) => currentStep.id.startsWith(`${event.id}:`)) ??
         activeEvents[0])
       : undefined;
-
-  const referenceIso =
-    viewMode === "replay"
-      ? (currentStep?.at ?? replayFeed.checkedAt)
-      : now;
 
   const warningCount = activeEvents.filter((event) =>
     isActiveWarning(event, referenceIso),
@@ -1334,7 +1341,7 @@ export function RadarDashboard({
           <span className="kpi-label">Watched Escrows</span>
           <span className="kpi-value mono">{activeEvents.length}</span>
           <span className="kpi-sub">{ranking
-            ? `${ranked.length} ranked · ${unranked.length} other schedules`
+            ? `${rankedGroups.length} ranked tokens (${rankedEscrowCount} escrows) · ${unranked.length} other`
             : "Streamflow schedules"}</span>
         </div>
 
@@ -1441,27 +1448,55 @@ export function RadarDashboard({
       <section className="feed-list" aria-label="Unlock evidence feed">
         {ranking && (
           <section className="cliff-ranking" aria-labelledby="ranking-title">
-            <h2 className="feed-title" id="ranking-title">Next 7 days · ranked by unlock value</h2>
+            <h2 className="feed-title" id="ranking-title">Next 7 days · ranked by token unlock value</h2>
             <p className="banner-meta">
               {ranking.complete ? "" : "Partial scan · "}
-              {ranking.priced} of {ranking.candidates} eligible cliffs priced · as of {formatUtcTimestamp(activeFeed.checkedAt)}.
-              {" "}Expand a row for market context and receipts.
+              {ranking.pricedTokens !== undefined
+                ? `${ranking.pricedTokens} priced tokens (${ranking.priced} of ${ranking.candidates} eligible cliffs) · top ${rankedGroups.length} shown`
+                : `${ranking.priced} of ${ranking.candidates} eligible cliffs priced · ${rankedGroups.length} tokens shown`}
+              {" "}· as of {formatUtcTimestamp(activeFeed.checkedAt)}.
+              {" "}Expand a token for individual escrows, market context and receipts.
             </p>
-            {!ranked.length && <p>No priced cliffs to rank in this snapshot.</p>}
-            {ranked.map(event => (
-              <details className="ranked-cliff" key={event.id}>
+            {!rankedGroups.length && <p>No priced cliffs to rank in this snapshot.</p>}
+            {rankedGroups.map(group => (
+              <details className="ranked-cliff" key={group.mint}>
                 <summary>
-                  <span className="rank-number mono">#{event.rank}</span>
+                  <span className="rank-number mono">#{group.rank}</span>
                   <span className="rank-asset">
-                    <strong>{event.symbol}</strong>
-                    <span className="banner-meta">{formatShortUtc(event.scheduledAt)} · {shortenAddress(event.escrow, 4, 4)}</span>
+                    <span className="rank-asset-top">
+                      <strong>{group.symbol}</strong>
+                      <span className="rank-escrow-count mono">
+                        {group.events.length === 1 ? "1 escrow" : `${group.events.length} escrows`}
+                      </span>
+                    </span>
+                    <span className="banner-meta">
+                      Next {formatShortUtc(group.earliestAt)} · {formatLiquidityLine(group.market)} · as of {formatShortUtc(group.market?.at ?? activeFeed.checkedAt)}
+                    </span>
                   </span>
                   <span className="rank-quote">
-                    <strong className="mono">{event.market && formatUsd(event.market.estimatedUsd)}</strong>
-                    {isActiveWarning(event, referenceIso) && <span className="badge badge-warning">Warning</span>}
+                    <strong className="mono">{formatUsd(group.totalEstimatedUsd)}</strong>
+                    <span className="rank-badges">
+                      {group.warningCount > 0 && (
+                        <span className="badge badge-warning">
+                          {group.warningCount > 1 ? `Warning (${group.warningCount})` : "Warning"}
+                        </span>
+                      )}
+                      {group.thinPool && <span className="badge badge-amber">Thin pool</span>}
+                    </span>
                   </span>
                 </summary>
-                <EventCard event={event} referenceIso={referenceIso} isReplay={false} />
+                <div className="ranked-group-body">
+                  {group.events.length > 1 && (
+                    <p className="banner-meta ranked-group-note">
+                      {group.events.length} upcoming Streamflow escrows for {group.symbol} · summed{" "}
+                      <strong className="mono">{formatUsd(group.totalEstimatedUsd)}</strong> as of{" "}
+                      {formatUtcTimestamp(group.market?.at ?? activeFeed.checkedAt)}.
+                    </p>
+                  )}
+                  {group.events.map(event => (
+                    <EventCard key={event.id} event={event} referenceIso={referenceIso} isReplay={false} />
+                  ))}
+                </div>
               </details>
             ))}
           </section>
@@ -1558,8 +1593,9 @@ export function RadarDashboard({
             Flags a warning only when CoinGecko estimated unlock value is at least{" "}
             <strong className="mono">$1,000</strong> and reaches either{" "}
             <strong className="mono">≥ 50%</strong> of aggregate DEX reserves or{" "}
-            <strong className="mono">≥ 1.0×</strong> reported 24-hour turnover. Ratios are scale
-            indicators, not price predictions.
+            <strong className="mono">≥ 1.0×</strong> reported 24-hour turnover. Tokens with DEX
+            reserves below <strong className="mono">{formatUsd(THIN_POOL_RESERVE_USD)}</strong> are
+            also labeled <strong>Thin pool</strong>. Ratios are scale indicators, not price predictions.
           </p>
         </div>
 

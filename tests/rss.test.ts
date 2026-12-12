@@ -66,3 +66,32 @@ test("RSS excludes fixtures and unverified transfers and safely encodes token me
   delete receipt.txSignature;
   assert.doesNotMatch(buildRss(feed, site), /Post-claim transfer/);
 });
+
+test("RSS marks thin-pool warnings and includes reserves and 24h volume", async () => {
+  const feed = await snapshot();
+  const thinEvent: RadarEvent = {
+    ...eventFromSchedule({
+      symbol: "BORN",
+      mint: "627WnCNfThinMint1111111111111111111111111111",
+      escrow: "BornEscrow111111111111111111111111111111111",
+      scheduledAt: DOGE.scheduledAt,
+      amount: "19392974.776095",
+    }),
+    scheduleState: "verified",
+    scheduleSource: "solana_rpc",
+    marketState: "fresh",
+    market: assessMarket("19392974.776095", {
+      at,
+      priceUsd: 0.0000687479,
+      reserveUsd: 550.01,
+      volumeUsd: 0.41,
+    }),
+  };
+  feed.events.push(thinEvent);
+  feed.updates = mergeUpdates(feed.updates, feed.events, at).updates;
+  const xml = buildRss(feed, site);
+  assert.match(xml, /BORN · Market warning \(Thin pool\)/);
+  assert.match(xml, /reserves \$550\.01, 24h vol \$0\.4100\)\. Thin pool\./);
+  // Liquid warning does not carry the thin-pool tag.
+  assert.doesNotMatch(xml, /doge-head-coin · Market warning \(Thin pool\)/);
+});

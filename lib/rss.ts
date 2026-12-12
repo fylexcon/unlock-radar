@@ -1,6 +1,7 @@
 import { formatUtcTimestamp, solscanAccountUrl, solscanTxUrl } from "../app/format";
 import { warningSummary } from "./state";
 import type { Feed, RadarUpdate } from "./types";
+import { isThinPool } from "./watchlist";
 
 const labels = {
   warning: "Market warning",
@@ -32,7 +33,10 @@ export function buildRss(feed: Feed | undefined, site: string) {
     Date.parse(b.recordedAt) - Date.parse(a.recordedAt) || Date.parse(b.at) - Date.parse(a.at)
   ).slice(0, 100).map(update => {
     const event = events.get(update.eventId);
-    const label = labels[update.state as keyof typeof labels];
+    const baseLabel = labels[update.state as keyof typeof labels];
+    const label = update.state === "warning" && isThinPool(event?.market)
+      ? `${baseLabel} (Thin pool)`
+      : baseLabel;
     const escrow = event?.escrow ?? update.eventId.split(":")[0];
     const link = update.txSignature ? solscanTxUrl(update.txSignature) : solscanAccountUrl(escrow);
     const description = update.state === "warning"

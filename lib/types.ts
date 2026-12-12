@@ -15,6 +15,7 @@ export type Market = {
   warningStatus?: MarketWarningStatus;
   reserveLeg?: MarketLegStatus;
   volumeLeg?: MarketLegStatus;
+  thinPool?: boolean;
 };
 
 type Receipt = { signature: string; at: string; amount: string };
@@ -85,7 +86,9 @@ export type RunSummary = {
     complete: boolean;
     candidates: number;
     priced: number;
+    pricedTokens?: number;
     ranked: number;
+    rankedEscrows?: number;
     marketCalls: number;
   };
   // Receipt checks for cliffs that have passed. They never change the health label.

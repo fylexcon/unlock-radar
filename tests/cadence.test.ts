@@ -166,3 +166,65 @@ test("pending or incomplete follow-ups and a tolerated unpriced watch keep a run
   assert.equal(refreshedThisHour({ ...degraded, run: { ...degraded.run!, ranking: { ...degraded.run!.ranking!, complete: false } } }, now), false);
   assert.equal(refreshedThisHour({ ...degraded, run: { ...degraded.run!, coingecko: { ...ok, status: "partial" } } }, now), false);
 });
+
+test("grouped-by-mint ranking validates summed token order and rejects split or collided ranks", () => {
+  const [doge, neet] = live.events;
+  const soon = "2026-12-14T00:00:00Z";
+  const makeRanked = (escrow: string, mint: string, rank: number, usd: number) => ({
+    ...doge,
+    id: `${escrow}:${soon}`,
+    escrow,
+    mint,
+    scheduledAt: soon,
+    rank,
+    market: { ...doge.market!, estimatedUsd: usd, at: checkedAt },
+  });
+  // Rank 1: mint-a has two escrows ($3000 + $2500 = $5500). Rank 2: mint-b has one ($4000).
+  const groupedEvents = [
+    makeRanked("e-a1", "mint-a", 1, 3000),
+    makeRanked("e-a2", "mint-a", 1, 2500),
+    makeRanked("e-b1", "mint-b", 2, 4000),
+    doge,
+    neet,
+  ];
+  const validGrouped: Feed = {
+    ...live,
+    events: groupedEvents,
+    run: {
+      ...live.run!,
+      watchlistTotal: groupedEvents.length,
+      schedulesLoaded: groupedEvents.length,
+      upcomingPriced: 4,
+      ranking: { complete: true, candidates: 3, priced: 3, pricedTokens: 2, ranked: 2, rankedEscrows: 3, marketCalls: 1 },
+    },
+  };
+  assert.equal(refreshedThisHour(validGrouped, now), true);
+
+  // Two different mints sharing rank 1 must fail.
+  const collided = {
+    ...validGrouped,
+    events: [makeRanked("e-a1", "mint-a", 1, 3000), makeRanked("e-b1", "mint-b", 1, 2500), makeRanked("e-c1", "mint-c", 2, 2000), doge, neet],
+  };
+  assert.equal(refreshedThisHour(collided, now), false);
+
+  // Summed token values out of order (rank 1 total $3500 < rank 2 total $4000) must fail.
+  const inverted = {
+    ...validGrouped,
+    events: [makeRanked("e-a1", "mint-a", 1, 2000), makeRanked("e-a2", "mint-a", 1, 1500), makeRanked("e-b1", "mint-b", 2, 4000), doge, neet],
+  };
+  assert.equal(refreshedThisHour(inverted, now), false);
+
+  // Same mint split across ranks 1 and 2 must fail.
+  const split = {
+    ...validGrouped,
+    events: [makeRanked("e-a1", "mint-a", 1, 5000), makeRanked("e-a2", "mint-a", 2, 4000), doge, neet],
+    run: {
+      ...validGrouped.run!,
+      watchlistTotal: 4,
+      schedulesLoaded: 4,
+      upcomingPriced: 3,
+      ranking: { complete: true, candidates: 2, priced: 2, pricedTokens: 2, ranked: 2, rankedEscrows: 2, marketCalls: 1 },
+    },
+  };
+  assert.equal(refreshedThisHour(split, now), false);
+});

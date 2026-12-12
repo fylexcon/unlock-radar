@@ -71,14 +71,44 @@ export function healthySnapshot(feed: Feed): boolean {
     event.marketState === "fresh" && event.market?.at === checkedAt;
 
   if (run.ranking) {
-    const { complete, candidates, priced, ranked } = run.ranking;
+    const { complete, candidates, priced, pricedTokens, ranked, rankedEscrows } = run.ranking;
     const rows = events.filter(event => event.rank !== undefined);
-    if (!complete || candidates < priced || ranked !== Math.min(priced, RANK_LIMIT) ||
-        rows.length !== ranked || rows.some((event, i) =>
-          event.rank !== i + 1 || event.scheduleState !== "verified" || !fresh(event) ||
-          Date.parse(event.scheduledAt) <= checked || Date.parse(event.scheduledAt) > checked + WEEK ||
-          !event.market || !Number.isFinite(event.market.estimatedUsd) || event.market.estimatedUsd <= 0 ||
-          (i > 0 && rows[i - 1].market!.estimatedUsd < event.market.estimatedUsd))) return false;
+    if (!complete || candidates < priced) return false;
+    if (pricedTokens !== undefined) {
+      if (priced < pricedTokens || ranked !== Math.min(pricedTokens, RANK_LIMIT) ||
+          (rankedEscrows !== undefined && rows.length !== rankedEscrows)) return false;
+      const byRank = new Map<number, { mint: string; totalUsd: number }>();
+      const seenMints = new Set<string>();
+      for (const event of rows) {
+        const rank = event.rank!;
+        if (!Number.isInteger(rank) || rank < 1 || rank > ranked ||
+            event.scheduleState !== "verified" || !fresh(event) ||
+            Date.parse(event.scheduledAt) <= checked || Date.parse(event.scheduledAt) > checked + WEEK ||
+            !event.market || !Number.isFinite(event.market.estimatedUsd) || event.market.estimatedUsd <= 0) {
+          return false;
+        }
+        const existing = byRank.get(rank);
+        if (!existing) {
+          if (seenMints.has(event.mint)) return false;
+          seenMints.add(event.mint);
+          byRank.set(rank, { mint: event.mint, totalUsd: event.market.estimatedUsd });
+        } else {
+          if (existing.mint !== event.mint) return false;
+          existing.totalUsd += event.market.estimatedUsd;
+        }
+      }
+      if (byRank.size !== ranked) return false;
+      for (let rank = 2; rank <= ranked; rank++) {
+        if (byRank.get(rank - 1)!.totalUsd < byRank.get(rank)!.totalUsd) return false;
+      }
+    } else {
+      if (ranked !== Math.min(priced, RANK_LIMIT) ||
+          rows.length !== ranked || rows.some((event, i) =>
+            event.rank !== i + 1 || event.scheduleState !== "verified" || !fresh(event) ||
+            Date.parse(event.scheduledAt) <= checked || Date.parse(event.scheduledAt) > checked + WEEK ||
+            !event.market || !Number.isFinite(event.market.estimatedUsd) || event.market.estimatedUsd <= 0 ||
+            (i > 0 && rows[i - 1].market!.estimatedUsd < event.market.estimatedUsd))) return false;
+    }
   }
 
   let upcoming = 0;

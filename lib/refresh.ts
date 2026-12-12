@@ -449,14 +449,38 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
     const value = Number(row.event.amount) * quote.priceUsd;
     return Number.isFinite(value) && value > 0 ? [{ row, value }] : [];
   });
-  let ranked = priced.sort((a, b) => b.value - a.value || a.row.event.id.localeCompare(b.row.event.id))
-    .slice(0, RANK_LIMIT).map(({ row }, i) => {
+  const byMint = new Map<string, { mint: string; totalValue: number; entries: { row: Row; value: number }[] }>();
+  for (const entry of priced) {
+    const mint = entry.row.event.mint;
+    let group = byMint.get(mint);
+    if (!group) {
+      group = { mint, totalValue: 0, entries: [] };
+      byMint.set(mint, group);
+    }
+    group.totalValue += entry.value;
+    group.entries.push(entry);
+  }
+  const rankedGroups = [...byMint.values()]
+    .map(group => ({
+      ...group,
+      entries: group.entries.sort((a, b) => b.value - a.value || a.row.event.id.localeCompare(b.row.event.id)),
+    }))
+    .sort((a, b) => b.totalValue - a.totalValue || a.mint.localeCompare(b.mint))
+    .slice(0, RANK_LIMIT);
+  let ranked = rankedGroups.flatMap((group, i) =>
+    group.entries.map(({ row }) => {
       row.event.rank = i + 1;
       return row;
-    });
+    }),
+  );
   let ranking: NonNullable<RunSummary["ranking"]> = {
     complete: !solanaErrors.length && !coingeckoError && (!candidates.length || !!priced.length),
-    candidates: candidates.length, priced: priced.length, ranked: ranked.length, marketCalls,
+    candidates: candidates.length,
+    priced: priced.length,
+    pricedTokens: byMint.size,
+    ranked: rankedGroups.length,
+    rankedEscrows: ranked.length,
+    marketCalls,
   };
   // If the scan or the prices failed outright, keep the previous order and
   // counts marked partial, rather than publish an empty or pinned-only ranking.
@@ -464,12 +488,23 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
   if (!ranking.complete && (!scanned || !priced.length) && previous?.run?.ranking?.ranked) {
     for (const row of ranked) delete row.event.rank;
     ranked = kept.filter(row => row.old?.rank && isUpcoming(row))
-      .sort((a, b) => a.old!.rank! - b.old!.rank!)
+      .sort((a, b) =>
+        a.old!.rank! - b.old!.rank! ||
+        (b.old!.market?.estimatedUsd ?? 0) - (a.old!.market?.estimatedUsd ?? 0) ||
+        a.event.id.localeCompare(b.event.id),
+      )
       .map(row => {
         row.event.rank = row.old!.rank;
         return row;
       });
-    ranking = { ...previous.run.ranking, ranked: ranked.length, complete: false, marketCalls };
+    const preservedTokens = new Set(ranked.map(row => row.event.mint)).size;
+    ranking = {
+      ...previous.run.ranking,
+      ranked: preservedTokens,
+      rankedEscrows: ranked.length,
+      complete: false,
+      marketCalls,
+    };
   }
   // Keep pinned examples, past cliffs and prior evidence on degraded runs.
   const scheduleResults = [...ranked, ...kept.filter(row => !row.event.rank && (
