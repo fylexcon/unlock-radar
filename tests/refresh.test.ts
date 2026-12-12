@@ -827,3 +827,24 @@ test("a Solana outage keeps the previous ranking, and a failed prior batch canno
   assert.equal(new Set(failed.events.map(e => e.escrow)).size, failed.events.length);
   assert.equal(failed.events.filter(e => e.rank).length, 25);
 });
+
+test("a failed first price batch keeps the previous ranking, and history lookups stop at the run budget", async () => {
+  const scan = scanFixture();
+  const feed = await refreshFeed(undefined, scan.options());
+  scan.failBatch(scan.batches.length + 1);
+  const unpriced = await refreshFeed(feed, scan.options(scan.now + 3600000));
+  assert.equal(unpriced.run?.coingecko.status, "error");
+  assert.equal(unpriced.run?.ranking?.complete, false);
+  assert.equal(unpriced.run?.ranking?.ranked, 25);
+  assert.deepEqual(unpriced.events.filter(e => e.rank).map(e => e.escrow),
+    feed.events.filter(e => e.rank).map(e => e.escrow));
+  assert.equal(new Set(unpriced.events.map(e => e.escrow)).size, unpriced.events.length);
+
+  const fresh = scanFixture();
+  const ranked = await refreshFeed(undefined, fresh.options());
+  const late = await refreshFeed(ranked, { ...fresh.options(fresh.cliff + 1000), evidenceBudgetMs: -1 });
+  assert.equal(late.events.find(e => e.escrow === "escrow-0")?.evidenceState, "incomplete_history");
+  assert.equal(late.run?.solana.status, "partial");
+  assert.match(late.run?.solana.error ?? "", /time budget/);
+  assert.equal(healthySnapshot(late), false);
+});

@@ -40,7 +40,13 @@ export type RefreshOptions = {
   now?: () => Date;
   rpcUrl?: string;
   coingeckoApiKey?: string;
+  evidenceBudgetMs?: number;
 };
+
+// The workflow job stops after eight minutes, and a killed job saves nothing.
+// Stop history lookups first, so the run still publishes an honest partial snapshot.
+const EVIDENCE_BUDGET_MS = 300_000;
+const OUT_OF_TIME = { status: "incomplete", reason: "Run time budget reached before the history check finished." } as const;
 
 export function parseCoinGeckoNumber(raw: string | number | null | undefined): number | null {
   if (raw === null || raw === undefined) return null;
@@ -119,7 +125,9 @@ async function withdrawalFor(
   rpc: Rpc,
   event: RadarEvent,
   recipient: string,
+  deadline: number,
 ): Promise<HistoryLookup<Withdrawal>> {
+  if (Date.now() > deadline) return OUT_OF_TIME;
   const scheduledMs = Date.parse(event.scheduledAt);
   const history: Signature[] = [];
   let before: string | undefined;
@@ -146,6 +154,7 @@ async function withdrawalFor(
 
   for (const entry of history.reverse()) {
     if (entry.err || entry.blockTime! * 1000 < scheduledMs) continue;
+    if (Date.now() > deadline) return OUT_OF_TIME;
     const tx = await transaction(rpc, entry.signature);
     if (!tx || !tx.meta) {
       return { status: "incomplete", reason: "Escrow transaction unavailable or missing metadata." };
@@ -175,7 +184,9 @@ async function movementFor(
   rpc: Rpc,
   event: RadarEvent,
   withdrawal: Withdrawal,
+  deadline: number,
 ): Promise<HistoryLookup<Movement>> {
+  if (Date.now() > deadline) return OUT_OF_TIME;
   const history: Signature[] = [];
   let before: string | undefined;
 
@@ -206,6 +217,7 @@ async function movementFor(
 
   for (const entry of history.reverse()) {
     if (entry.err) continue;
+    if (Date.now() > deadline) return OUT_OF_TIME;
     const tx = await transaction(rpc, entry.signature);
     if (!tx || !tx.meta || tx.blockTime == null) {
       return {
@@ -286,6 +298,7 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
   const nowIso = nowDate.toISOString();
   const nowMs = nowDate.getTime();
   const rpc = rpcClient(url, fetchImpl);
+  const deadline = Date.now() + (options?.evidenceBudgetMs ?? EVIDENCE_BUDGET_MS);
 
   function recordRun(snapshot: Feed & { run: RunSummary }): Feed {
     const trigger = options?.trigger ?? "manual";
@@ -411,9 +424,11 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
     complete: !solanaErrors.length && !coingeckoError && (!candidates.length || !!priced.length),
     candidates: candidates.length, priced: priced.length, ranked: ranked.length, marketCalls,
   };
-  // With no verified schedule to rank, keep the previous order and counts and
-  // mark them partial, rather than publish an empty ranking.
-  if (!candidates.length && solanaErrors.length && previous?.run?.ranking?.ranked) {
+  // If the scan or the prices failed outright, keep the previous order and
+  // counts marked partial, rather than publish an empty or pinned-only ranking.
+  const scanned = pool.some(({ event }) => !pinned.has(event.escrow) && event.scheduleVerifiedAt === nowIso);
+  if (!ranking.complete && (!scanned || !priced.length) && previous?.run?.ranking?.ranked) {
+    for (const row of ranked) delete row.event.rank;
     ranked = kept.filter(row => row.old?.rank && isUpcoming(row))
       .sort((a, b) => a.old!.rank! - b.old!.rank!)
       .map(row => {
@@ -473,7 +488,7 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
       try {
         let incompleteReason: string | undefined;
         if (!event.withdrawal && recipient) {
-          const wResult = await withdrawalFor(rpc, event, recipient);
+          const wResult = await withdrawalFor(rpc, event, recipient, deadline);
           if (wResult.status === "found") {
             event.withdrawal = wResult.receipt;
           } else if (wResult.status === "incomplete") {
@@ -481,7 +496,7 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
           }
         }
         if (event.withdrawal && !event.movement && !incompleteReason) {
-          const mResult = await movementFor(rpc, event, event.withdrawal);
+          const mResult = await movementFor(rpc, event, event.withdrawal, deadline);
           if (mResult.status === "found") {
             event.movement = mResult.receipt;
           } else if (mResult.status === "incomplete") {
