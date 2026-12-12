@@ -144,7 +144,7 @@ export default async function HomePage({ searchParams }: {
             <div>
               <p className="eyebrow">Recorded replay · NEET</p>
               <h2 id="replay-heading">How much went back into escrow?</h2>
-              <p>Inspect the first outgoing transaction. Compare the escrow deposit with the claim and see the separate transfer in the same receipt.</p>
+              <p>Inspect the first outgoing transaction. Compare the escrow deposit with the claim and see the separate Streamflow fee transfer in the same receipt.</p>
               <a className="button button-dark" href="/app?mode=replay">Step through the evidence <span aria-hidden="true">→</span></a>
             </div>
             <figure className="relock-figure">

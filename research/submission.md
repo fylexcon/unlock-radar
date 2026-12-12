@@ -20,7 +20,7 @@ The [doge-head-coin escrow](https://solscan.io/account/9RrqCZDTX3ZE7zSb3kqJNCSAd
 
 On May 31, 2026, the NEET cliff became claimable at 07:00:00 UTC. A [Streamflow withdrawal](https://solscan.io/tx/3C7rAsf2noPPgFqmdm6tMJsAu7Uwb7Ah9kdH2mQzpLQBhAfxGMv65nGZh54pX4hL2BK5JGRAyCjY5wyT6YBvhcgp) credited 25,642,128.226969 NEET to the recipient’s token account 16 seconds later.
 
-The first outgoing transaction included a verified **20.01M NEET relock (78.05% of the claim)**. The [17:56:21 UTC receipt](https://solscan.io/tx/2i38b7A8mFcBrkhHkqeAUeSZbrZEMAcZY3WbwEzidLnrvcgF7nccj8tJJGkFnAw6WCM3L2xf9XkHLybp8qkFvTg2) shows a 20,014,555.44972 NEET deposit into a new Streamflow escrow and a separate 100,072.777248 NEET transfer. Only the escrow deposit counts toward the percentage. The transfer’s purpose is unknown.
+The first outgoing transaction included a verified **20.01M NEET relock (78.05% of the claim)**. The [17:56:21 UTC receipt](https://solscan.io/tx/2i38b7A8mFcBrkhHkqeAUeSZbrZEMAcZY3WbwEzidLnrvcgF7nccj8tJJGkFnAw6WCM3L2xf9XkHLybp8qkFvTg2) shows a 20,014,555.44972 NEET deposit into a new Streamflow escrow and a separate 100,072.777248 NEET transfer: the 0.5% Streamflow protocol fee, paid to the Streamflow treasury in the same Create instruction. Only the escrow deposit counts toward the percentage.
 
 The [parser](../lib/transactions.ts) matches finalized Streamflow instructions with SPL transfers and exact token balance changes. The [replay](../fixtures/neet-transactions.json) uses the same checks and omits current market prices for this historical event. Incomplete history leaves the outcome unknown.
 
