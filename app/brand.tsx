@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 export function Brand() {
-  return <a className="wordmark" href="/"><span className="radar-mark" aria-hidden="true"><i /></span>Unlock Radar</a>;
+  return <a className="wordmark" href="/"><Image src="/icon.svg" width={32} height={32} alt="" unoptimized />Unlock Radar</a>;
 }
 
 export function CoinGeckoBadge() {
