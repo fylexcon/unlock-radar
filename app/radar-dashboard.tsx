@@ -1501,6 +1501,7 @@ export function RadarDashboard({
         <div className="updates-head">
           <div className="updates-title-row">
             <h2 className="updates-title">Activity history</h2>
+            {viewMode === "live" && <a className="text-link" href="/feed.xml">RSS alerts ↗</a>}
             <span className="badge badge-sky mono">{activeUpdates.length > 50 ? "Showing 50 of " : ""}{activeUpdates.length} unique states</span>
             {viewMode === "live" && run ? (
               <span className="badge badge-slate mono">

@@ -19,6 +19,7 @@ Website: [unlockradar-app.vercel.app](https://unlockradar-app.vercel.app) · **P
 |---|---|
 | **Website** | https://unlockradar-app.vercel.app |
 | **Live monitor** | [/app?mode=live](https://unlockradar-app.vercel.app/app?mode=live): the watched escrows, CoinGecko market context, source health and activity history from the latest worker run |
+| **RSS alerts** | [Subscribe](https://unlockradar-app.vercel.app/feed.xml) for market warnings, withdrawals, relocks and transfers. No account required. |
 | **NEET replay** | [/app?mode=replay](https://unlockradar-app.vercel.app/app?mode=replay): step from the cliff to the withdrawal to the relock, with both Solscan receipts |
 | **Methodology** | https://unlockradar-app.vercel.app/methodology: schedule checks, the warning rule, receipt rules and limits |
 | **Status** | https://unlockradar-app.vercel.app/status: time of the last check and the health of each data source |
@@ -32,6 +33,10 @@ Website: [unlockradar-app.vercel.app](https://unlockradar-app.vercel.app) · **P
 4. The **activity history** records each state once. The [status page](https://unlockradar-app.vercel.app/status) reports the latest trigger, automatic refresh time and duplicate suppression from recorded runs.
 5. Switch to the **NEET replay** and press **Next Step**. The cliff unlocked **25,642,128.2269** NEET at **07:00:00 UTC** on May 31. A Streamflow withdrawal credited the recipient token account **16 seconds** later ([withdrawal tx](https://solscan.io/tx/3C7rAsf2noPPgFqmdm6tMJsAu7Uwb7Ah9kdH2mQzpLQBhAfxGMv65nGZh54pX4hL2BK5JGRAyCjY5wyT6YBvhcgp)).
 6. The first outgoing transaction included a verified **20.01M NEET relock (78.05% of the claim)**. At **17:56:21 UTC**, **20,014,555.44972 NEET** entered a new Streamflow escrow. The same transaction shows a separate **100,072.777248 NEET** transfer, the 0.5% Streamflow protocol fee paid to the Streamflow treasury, excluded from the relock percentage ([relock tx](https://solscan.io/tx/2i38b7A8mFcBrkhHkqeAUeSZbrZEMAcZY3WbwEzidLnrvcgF7nccj8tJJGkFnAw6WCM3L2xf9XkHLybp8qkFvTg2)). The replay is never priced with today's CoinGecko data, so it shows **Unpriced**.
+
+## RSS alerts
+
+Each refresh saves the deduplicated activity ledger in the same snapshot as the dashboard. The [RSS route](app/feed.xml/route.ts) renders its 100 most recently recorded alerts without another worker, database or API account. The GUID identifies the escrow, cliff time and state. Repricing changes the estimate and its as-of time while keeping the GUID and original publication date. Links open the escrow or transaction on Solscan. Schedules, canceled warnings and bundled examples are excluded. An unconfigured store returns an empty channel and a failed read returns HTTP 503 for retry.
 
 ## Building in public
 

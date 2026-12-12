@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "Unlock Radar | Solana unlock monitor",
   description: "Get early warnings on large Solana token unlocks and follow verified on-chain receipts.",
   metadataBase: new URL(SITE_URL),
+  alternates: { types: { "application/rss+xml": "/feed.xml" } },
   openGraph: {
     title: "Unlock Radar",
     description: "Early warnings for large Solana token unlocks, with receipts you can verify on-chain.",

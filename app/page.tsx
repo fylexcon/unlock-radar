@@ -173,7 +173,8 @@ export default async function HomePage({ searchParams }: {
         <section className="landing-section feedback-section wrap" id="alerts">
           <div>
             <h2>Get unlock alerts.</h2>
-            <p>Join the list for future unlock alerts and occasional product updates.</p>
+            <p><a className="text-link" href="/feed.xml">Subscribe via RSS ↗</a> for market warnings and verified movements. No account needed.</p>
+            <p>Or join the list for future email alerts and product updates.</p>
           </div>
           <SubscribeForm enabled={subscribeEnabled()} />
         </section>

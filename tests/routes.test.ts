@@ -15,7 +15,7 @@ const REDIRECTS: Record<string, string> = {
   "/?mode=replay": "/app?mode=replay",
 };
 const SEEDS = ["/", "/app", "/app?mode=live", "/app?mode=replay", "/methodology", "/status", "/changelog",
-  "/robots.txt", "/sitemap.xml", "/icon.svg", "/opengraph-image", "/brand/coingecko.svg"];
+  "/feed.xml", "/robots.txt", "/sitemap.xml", "/icon.svg", "/opengraph-image", "/brand/coingecko.svg"];
 
 async function waitForServer(server: ChildProcess) {
   const deadline = Date.now() + 60_000;
@@ -59,6 +59,14 @@ test("every internal link and route answers 200 or its intended redirect", { ski
         continue;
       }
       assert.equal(response.status, 200, `${route} returned ${response.status}`);
+      if (route === "/feed.xml") {
+        assert.match(response.headers.get("content-type") ?? "", /^application\/rss\+xml/);
+        const xml = await response.text();
+        assert.match(xml, /^<\?xml.*\n<rss version="2.0"/);
+        assert.ok(xml.includes("Powered by CoinGecko"));
+        assert.ok(xml.trimEnd().endsWith("</rss>"));
+        continue;
+      }
       if (!(response.headers.get("content-type") ?? "").includes("text/html")) continue;
       const html = await response.text();
       if (route === "/app" || route.startsWith("/app?")) {
@@ -106,6 +114,8 @@ test("every internal link and route answers 200 or its intended redirect", { ski
     const home = await (await fetch(BASE + "/")).text();
     const watched = app.match(/Watched Escrows<\/span><span class="kpi-value mono">(\d+)</)?.[1];
     assert.ok(watched && home.includes(`Watched escrows</dt><dd>${watched}</dd>`));
+    assert.match(home, /<link rel="alternate"[^>]*application\/rss\+xml/);
+    assert.ok(home.includes('href="/feed.xml"') && app.includes('href="/feed.xml"'));
     assert.match(home, /Feedback opens soon/);
     assert.match(home, /Email alerts open soon/);
     assert.match(home, /property="og:image"/);
