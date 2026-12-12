@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
-import { healthySnapshot } from "../../lib/cadence";
+import { healthySnapshot, isAutomatic } from "../../lib/cadence";
 import { getLive } from "../../lib/feed";
-import { formatAge, formatUtcTimestamp } from "../format";
+import { formatAge, formatDurationBetween, formatUtcTimestamp } from "../format";
 import { SiteFooter, SiteNav } from "../site";
-import type { SourceHealth } from "../../lib/types";
+import type { RefreshTrigger, SourceHealth } from "../../lib/types";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Status | Unlock Radar",
   description: "Freshness of the Unlock Radar feed and health of its data sources.",
+};
+
+const TRIGGER: Record<RefreshTrigger, string> = {
+  scheduler: "External scheduler",
+  "github-schedule": "GitHub schedule (backup)",
+  manual: "Manual dispatch",
 };
 
 const LABEL: Record<SourceHealth["status"], string> = { ok: "Operational", partial: "Partial", error: "Error", skipped: "Not needed this run" };
@@ -17,6 +23,9 @@ export default async function StatusPage() {
   const feed = await getLive();
   const now = new Date().toISOString();
   const run = feed.run;
+  const history = feed.runHistory ?? [];
+  const automatic = history.filter((entry) => isAutomatic(entry.trigger));
+  const [latest, previous] = automatic;
   const live = healthySnapshot(feed);
   const partial = feed.mode === "live" && !live;
   const sources: [string, string, SourceHealth | undefined][] = [
@@ -44,12 +53,36 @@ export default async function StatusPage() {
           ))}
           <article className="status-card">
             <h2>Scheduled worker</h2>
-            <p>Scheduled checks at :07, :27 and :47 UTC target one healthy refresh each hour. GitHub can delay or skip runs.</p>
+            <p>An external scheduler triggers the worker hourly. GitHub’s own schedule runs as a backup.</p>
             <a className="text-link" href="https://github.com/fylexcon/unlock-radar/actions/workflows/radar.yml">Check run history ↗</a>
             <p className="status-line">{run?.runNumber ? `Run #${run.runNumber} · ${run.newUpdates} new, ${run.suppressedDuplicates} duplicates suppressed` : "No run summary in this snapshot"}</p>
-            {run && <small>{run.schedulesLoaded}/{run.watchlistTotal} schedules decoded · {run.upcomingPriced} upcoming priced</small>}
+            <p>Latest run trigger: <strong>{run?.trigger ? TRIGGER[run.trigger] : "Not recorded in this snapshot"}</strong></p>
+            {!!run?.runNumber && <small>{run.schedulesLoaded}/{run.watchlistTotal} schedules decoded · {run.upcomingPriced} upcoming priced</small>}
           </article>
         </div>
+        <section aria-labelledby="last-automatic">
+          <h2 id="last-automatic">Last automatic refresh</h2>
+          {latest ? (
+            <p>
+              <strong><time dateTime={latest.at}>{formatUtcTimestamp(latest.at)}</time></strong> ({formatAge(latest.at, now)}) · {TRIGGER[latest.trigger]} · {latest.status}
+              {previous && <><br />Time since the preceding automatic run: {formatDurationBetween(previous.at, latest.at)?.slice(1)}.</>}
+            </p>
+          ) : <p>No automatic refresh recorded in this snapshot.</p>}
+          {history.length > 0 && (
+            <details className="run-history">
+              <summary>Observed cadence · {automatic.length} automatic out of {history.length} recorded runs</summary>
+              <ol>
+                {history.map((entry, index) => (
+                  <li key={index}>
+                    <time dateTime={entry.at}>{formatUtcTimestamp(entry.at)}</time>
+                    <span>{TRIGGER[entry.trigger] ?? entry.trigger} · {entry.status}</span>
+                    <span>{entry.newUpdates} new · {entry.suppressedDuplicates} suppressed</span>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
+        </section>
         <p><a className="button button-small" href="/app?mode=live">Open the live radar →</a></p>
       </main>
       <SiteFooter />

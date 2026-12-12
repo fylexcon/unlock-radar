@@ -127,11 +127,17 @@ export function observeMovement(tx: Transaction, event: RadarEvent, withdrawal: 
   const locks = candidates.filter((item) => item.escrow);
   const match = locks.length === 1 ? locks[0] : candidates.length === 1 ? candidates[0] : undefined;
   if (!match || match.raw > -change.delta) return;
+  // Attribute other transfers only when the verified credits reconcile to the entire debit.
+  const reconciled = candidates.reduce((sum, item) => sum + item.raw, 0n) === -change.delta;
+  const additionalTransfers = reconciled ? candidates
+    .filter((item) => item !== match)
+    .map(({ raw, destination }) => ({ amount: formatAmount(raw, change.decimals), destination })) : [];
   return {
     signature,
     at: new Date(tx.blockTime * 1000).toISOString(),
     amount: formatAmount(match.raw, change.decimals),
     kind: match.escrow ? "new_lock" : "transfer",
     destination: match.escrow ?? match.destination,
+    ...(additionalTransfers.length ? { additionalTransfers } : {}),
   };
 }

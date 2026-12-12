@@ -1,6 +1,7 @@
 ﻿import transactions from "../fixtures/neet-transactions.json";
 import dogeMarket from "../fixtures/doge-market.json";
-import { mergeUpdates } from "./state";
+import { snapshotMode } from "./cadence";
+import { mergeUpdates, relockSummary } from "./state";
 import { storedFeed } from "./store";
 import { observeMovement, observeWithdrawal, type Transaction } from "./transactions";
 import { assessMarket, DOGE, eventFromSchedule, NEET } from "./watchlist";
@@ -87,15 +88,32 @@ export async function getReplay(): Promise<Feed> {
   };
 }
 
+// Older feeds retain the original movement indefinitely. Match the exact receipt
+// before adding details from the recorded transaction, without a new RPC call.
+export function withRecordedTransfers(event: RadarEvent): RadarEvent {
+  const { withdrawal, movement } = event;
+  if (event.escrow !== NEET.escrow || !withdrawal || movement?.kind !== "new_lock" ||
+      movement.additionalTransfers) return event;
+  const tx = transactions.find((tx) => tx.transaction.signatures[0] === movement.signature);
+  const receipt = tx && observeMovement(tx as Transaction, event, withdrawal);
+  if (receipt?.kind !== movement.kind || receipt.amount !== movement.amount ||
+      receipt.destination !== movement.destination || receipt.at !== movement.at) return event;
+  return { ...event, movement: receipt };
+}
+
 export async function getLive(): Promise<Feed> {
   try {
     const feed = await storedFeed();
     if (feed) {
-      const updates =
-        feed.updates ?? mergeUpdates(undefined, feed.events, feed.checkedAt).updates;
-      const age = Date.now() - Date.parse(feed.checkedAt);
-      const mode = age > 3 * 60 * 60 * 1000 ? "cached" : feed.mode;
-      return { ...feed, mode, updates };
+      const events = feed.events.map(withRecordedTransfers);
+      const updates = feed.updates?.map((update) => {
+        if (update.state !== "new_lock") return update;
+        const event = events.find((event) => event.id === update.eventId &&
+          event.movement?.kind === "new_lock" && event.movement.signature === update.txSignature);
+        return event ? { ...update, summary: relockSummary(event) } : update;
+      }) ?? mergeUpdates(undefined, events, feed.checkedAt).updates;
+      const mode = snapshotMode(feed, Date.now());
+      return { ...feed, mode, events, updates };
     }
   } catch {
     // The bundled source snapshot is available when storage is unreachable.

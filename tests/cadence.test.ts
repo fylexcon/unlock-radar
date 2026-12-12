@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { assessMarket, DOGE, NEET, eventFromSchedule } from "../lib/watchlist";
 import dogeMarket from "../fixtures/doge-market.json";
 import type { Feed } from "../lib/types";
-import { refreshedThisHour } from "../lib/cadence";
+import { refreshTrigger, refreshedThisHour, shouldSkipRefresh, snapshotMode } from "../lib/cadence";
 
 const now = Date.parse("2026-12-11T21:47:00Z");
 const checkedAt = "2026-12-11T21:07:00Z";
@@ -29,6 +29,28 @@ function snapshot(at: string): Feed {
   };
 }
 const live = snapshot(checkedAt);
+
+test("both automatic triggers share the UTC guard and manual dispatch always runs", () => {
+  for (const source of ["github-schedule", "scheduler"] as const) {
+    assert.equal(refreshTrigger(source), source);
+    assert.equal(shouldSkipRefresh(live, now, source), true);
+    assert.equal(shouldSkipRefresh(live, now + 3_600_000, source), false);
+    assert.equal(shouldSkipRefresh({ ...live, mode: "cached" }, now, source), false);
+    assert.equal(shouldSkipRefresh({ ...live, run: { ...run, schedulesLoaded: 1 } }, now, source), false);
+    assert.equal(shouldSkipRefresh(undefined, now, source), false);
+  }
+  assert.equal(refreshTrigger(""), "manual");
+  assert.equal(shouldSkipRefresh(live, now, refreshTrigger("manual")), false);
+  assert.throws(() => refreshTrigger("unexpected"), /Unknown refresh trigger/);
+});
+
+test("the live label expires strictly after three hours and cannot promote a cached feed", () => {
+  const limit = Date.parse(checkedAt) + 3 * 3_600_000;
+  assert.equal(snapshotMode(live, limit), "live");
+  assert.equal(snapshotMode(live, limit + 1), "cached");
+  assert.equal(snapshotMode({ ...live, mode: "cached" }, now), "cached");
+  assert.equal(snapshotMode({ ...live, mode: "replay" }, limit + 1), "replay");
+});
 
 test("degraded or unverifiable runs cannot block recovery", () => {
   assert.equal(refreshedThisHour({ ...live, run: undefined }, now), false);

@@ -185,6 +185,39 @@ test("refreshFeed suppresses duplicate updates on consecutive identical runs", a
   );
 });
 
+test("run history starts with observed triggers only, keeps 24 attempts and timestamps failures independently", async () => {
+  const start = Date.parse("2026-12-10T09:00:00Z");
+  const options = { fetchImpl: createMockFetch(), rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY };
+  const legacy = await refreshFeed(undefined, { ...options, now: () => new Date(start) });
+  assert.equal(legacy.run?.trigger, "manual");
+  delete legacy.run!.trigger;
+  delete legacy.runHistory;
+  let feed = await refreshFeed(legacy, {
+    ...options, now: () => new Date(start + 3_600_000), trigger: "scheduler",
+  });
+  assert.equal(feed.run?.trigger, "scheduler");
+  assert.deepEqual(feed.runHistory, [{
+    at: "2026-12-10T10:00:00.000Z", trigger: "scheduler", status: "healthy",
+    newUpdates: 0, suppressedDuplicates: 4,
+  }]);
+  for (let hour = 2; hour <= 24; hour++) {
+    feed = await refreshFeed(feed, {
+      ...options, now: () => new Date(start + hour * 3_600_000), trigger: "github-schedule",
+    });
+  }
+  const failed = await refreshFeed(feed, {
+    ...options, fetchImpl: createMockFetch({ rpcStatus: 500, coingeckoStatus: 429 }),
+    now: () => new Date(start + 25 * 3_600_000), trigger: "scheduler",
+  });
+  assert.equal(failed.checkedAt, feed.checkedAt);
+  assert.equal(failed.runHistory?.length, 24);
+  assert.equal(failed.runHistory?.[0].at, failed.lastAttemptAt);
+  assert.equal(failed.runHistory?.[0].status, "failed");
+  assert.equal(failed.runHistory?.[0].trigger, "scheduler");
+  assert.equal(failed.runHistory?.at(-1)?.trigger, "github-schedule");
+  assert.equal(failed.runHistory?.at(-1)?.at, "2026-12-10T11:00:00.000Z");
+});
+
 test("parseCoinGeckoNumber and refreshFeed separate valid zeros from missing values and recover", async () => {
   assert.equal(parseCoinGeckoNumber("0"), 0);
   assert.equal(parseCoinGeckoNumber(0), 0);
@@ -311,6 +344,8 @@ test("refreshFeed isolates Solana RPC HTTP 500 and preserves full cached snapsho
   assert.equal(rpcOutage.mode, "live");
   assert.equal(rpcOutage.checkedAt, t1.toISOString());
   assert.equal(rpcOutage.lastAttemptAt, t2.toISOString());
+  assert.equal(rpcOutage.runHistory?.[0].status, "partial");
+  assert.equal(rpcOutage.runHistory?.[0].at, t2.toISOString());
   assert.equal(rpcOutage.run?.solana.status, "error");
   assert.equal(rpcOutage.run?.solana.lastOkAt, t1.toISOString());
   assert.equal(rpcOutage.run?.coingecko.status, "ok");
