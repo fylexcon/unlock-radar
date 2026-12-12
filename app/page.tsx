@@ -8,6 +8,7 @@ import { SubscribeForm } from "./subscribe-form";
 import { CountUp } from "./motion";
 import { SiteFooter, SiteNav } from "./site";
 import { feedbackEnabled, subscribeEnabled } from "../lib/feedback";
+import { demoVideo } from "../lib/demo-video";
 import { formatShortUtc, formatRatio, formatTokenAmount, formatPercentShare, solscanTxUrl } from "./format";
 
 export const dynamic = "force-dynamic";
@@ -47,6 +48,7 @@ export default async function HomePage({ searchParams }: {
   const share = proof?.withdrawal && proof?.movement
     ? formatPercentShare(proof.movement.amount, proof.withdrawal.amount)
     : null;
+  const video = demoVideo();
 
   return (
     <div className="landing">
@@ -60,6 +62,7 @@ export default async function HomePage({ searchParams }: {
             <div className="hero-actions">
               <a className="button button-dark" href="/app?mode=live">Open live radar <span aria-hidden="true">→</span></a>
               <a className="text-link" href="/app?mode=replay">Replay an unlock <span aria-hidden="true">↗</span></a>
+              {video && <a className="text-link" href="#demo">Watch the demo <span aria-hidden="true">↓</span></a>}
             </div>
             <CoinGeckoBadge />
           </div>
@@ -119,16 +122,24 @@ export default async function HomePage({ searchParams }: {
             </a>}
           </div>
         </section>
-        <section className="landing-section demo-grid wrap">
+        <section className={"landing-section demo-grid wrap" + (video ? "" : " demo-grid-single")} id="demo">
           <div>
             <h2>Follow an unlock, step by step.</h2>
             <p>Replay NEET from the scheduled cliff through the verified withdrawal and relock.</p>
             <a className="text-link" href="/app?mode=replay">Open interactive replay <span aria-hidden="true">→</span></a>
+            {video?.embedUrl && <p className="demo-source"><a className="text-link" href={video.watchUrl} target="_blank" rel="noopener noreferrer">Open the demo on {video.provider} <span aria-hidden="true">↗</span></a></p>}
           </div>
-          <div className="demo-placeholder">
-            <div className="radar-disc" aria-hidden="true"><span /><span /><span /></div>
-            <div><span className="demo-play" aria-hidden="true">▶</span><strong>Demo video</strong><small>Coming soon</small></div>
-          </div>
+          {video?.embedUrl && (
+            <div className="demo-video">
+              <iframe src={video.embedUrl} title="Unlock Radar demo video" loading="lazy" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+            </div>
+          )}
+          {video && !video.embedUrl && (
+            <a className="demo-placeholder" href={video.watchUrl} target="_blank" rel="noopener noreferrer">
+              <div className="radar-disc" aria-hidden="true"><span /><span /><span /></div>
+              <div><span className="demo-play" aria-hidden="true">▶</span><strong>Demo video</strong><small>Watch on {video.provider} ↗</small></div>
+            </a>
+          )}
         </section>
         <section className="landing-section data-section wrap" id="data">
           <h2>Data sources</h2>
