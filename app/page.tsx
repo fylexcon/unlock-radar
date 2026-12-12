@@ -9,6 +9,7 @@ import { SubscribeForm } from "./subscribe-form";
 import { CountUp } from "./motion";
 import { SiteFooter, SiteNav } from "./site";
 import { feedbackEnabled, subscribeEnabled } from "../lib/feedback";
+import { demoVideo } from "../lib/demo-video";
 import { formatDurationBetween, formatShortUtc, formatRatio, formatTokenAmount, formatPercentShare, solscanTxUrl } from "./format";
 
 export const dynamic = "force-dynamic";
@@ -54,6 +55,7 @@ export default async function HomePage({ searchParams }: {
   const elapsed = proof?.withdrawal && proof.movement
     ? formatDurationBetween(proof.withdrawal.at, proof.movement.at)
     : null;
+  const video = demoVideo();
 
   return (
     <div className="landing">
@@ -71,6 +73,7 @@ export default async function HomePage({ searchParams }: {
               <a className="text-link" href={showReplay ? "/app?mode=live" : "/app?mode=replay"}>
                 {showReplay ? "Inspect last check" : "Replay NEET"} <span aria-hidden="true">↗</span>
               </a>
+              {video && <a className="text-link" href="#demo">Watch the demo <span aria-hidden="true">↓</span></a>}
             </div>
             <CoinGeckoBadge />
           </div>
@@ -157,6 +160,20 @@ export default async function HomePage({ searchParams }: {
                 <div><dt>Tokens relocked</dt><dd>{formatTokenAmount(proof.movement.amount)} NEET</dd></div>
               </dl>
             </figure>
+          </section>
+        )}
+        {video && (
+          <section className={"landing-section demo-grid wrap" + (video.embedUrl ? "" : " demo-grid-single")} id="demo" aria-labelledby="demo-heading">
+            <div>
+              <p className="eyebrow">Demo video</p>
+              <h2 id="demo-heading">Watch the walkthrough.</h2>
+              <a className="text-link" href={video.watchUrl} target="_blank" rel="noopener noreferrer">{video.embedUrl ? "Open on " : "Watch on "}{video.provider} <span aria-hidden="true">↗</span></a>
+            </div>
+            {video.embedUrl && (
+              <div className="demo-video">
+                <iframe src={video.embedUrl} title="Unlock Radar demo video" loading="lazy" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+              </div>
+            )}
           </section>
         )}
         <section className="landing-section data-section wrap" id="data">
