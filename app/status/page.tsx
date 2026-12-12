@@ -58,6 +58,8 @@ export default async function StatusPage() {
             <p className="status-line">{run?.runNumber ? `Run #${run.runNumber} · ${run.newUpdates} new, ${run.suppressedDuplicates} duplicates suppressed` : "No run summary in this snapshot"}</p>
             <p>Latest run trigger: <strong>{run?.trigger ? TRIGGER[run.trigger] : "Not recorded in this snapshot"}</strong></p>
             {!!run?.runNumber && <small>{run.schedulesLoaded}/{feed.events.length} schedules decoded · {run.upcomingPriced} upcoming priced</small>}
+            {run?.ranking && <p>Seven-day scan · {run.ranking.complete ? "complete" : "partial"}<br />
+              {run.ranking.priced}/{run.ranking.candidates} eligible cliffs priced · {run.ranking.ranked} ranked · {run.ranking.marketCalls} CoinGecko calls</p>}
           </article>
         </div>
         <section aria-labelledby="last-automatic">

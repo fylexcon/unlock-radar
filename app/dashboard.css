@@ -715,3 +715,32 @@
   .radar-board .mode-toggle { display: grid; grid-template-columns: auto auto; }
   .radar-board .mode-btn { padding-inline: 8px; gap: 5px; justify-content: center; font-size: 13px; }
 }
+
+.radar-board .cliff-ranking {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  padding: 20px clamp(12px, 2vw, 24px) 6px;
+}
+.radar-board .cliff-ranking > p { margin: 6px 0 16px; }
+.radar-board .ranked-cliff { border-top: 1px solid var(--line); }
+.radar-board .ranked-cliff > summary {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr) auto 1em;
+  gap: 10px;
+  align-items: center;
+  padding: 13px 0;
+}
+.radar-board .ranked-cliff > summary::-webkit-details-marker { display: none; }
+.radar-board .ranked-cliff > summary::after { content: "+"; color: var(--primary); font-size: 20px; }
+.radar-board .ranked-cliff[open] > summary::after { content: "−"; }
+.radar-board .ranked-cliff > summary:hover .rank-asset strong { color: var(--primary); }
+.radar-board .ranked-cliff > .event-card { margin-bottom: 14px; padding: 14px; }
+.radar-board .rank-asset, .radar-board .rank-quote { display: grid; gap: 2px; }
+.radar-board .rank-asset .banner-meta { font-weight: 400; }
+.radar-board .rank-number { color: var(--muted); font-size: 13px; }
+.radar-board .rank-quote { justify-items: end; }
+@media (max-width: 560px) {
+  .radar-board .ranked-cliff > summary { gap: 6px; font-size: 14px; }
+  .radar-board .rank-asset .banner-meta { font-size: 12px; }
+}

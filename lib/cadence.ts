@@ -1,5 +1,5 @@
 import type { Feed, RefreshTrigger } from "./types";
-import { WATCHLIST } from "./watchlist";
+import { RANK_LIMIT, WATCHLIST, WEEK } from "./watchlist";
 
 export const MAX_SNAPSHOT_AGE_MS = 3 * 60 * 60 * 1000;
 
@@ -45,9 +45,21 @@ export function healthySnapshot(feed: Feed): boolean {
 
   const checked = Date.parse(checkedAt);
   if (!Number.isFinite(checked) || !Array.isArray(events) ||
-      run.watchlistTotal !== WATCHLIST.length || run.schedulesLoaded !== WATCHLIST.length ||
-      events.length !== WATCHLIST.length ||
+      run.watchlistTotal !== events.length || run.schedulesLoaded !== events.length ||
+      new Set(events.map(event => event?.escrow)).size !== events.length ||
+      (!run.ranking && events.length !== WATCHLIST.length) ||
       !WATCHLIST.every(({ escrow }) => events.some(event => event?.escrow === escrow))) return false;
+
+  if (run.ranking) {
+    const { complete, candidates, priced, ranked } = run.ranking;
+    const rows = events.filter(event => event.rank !== undefined);
+    if (!complete || candidates < priced || ranked !== Math.min(priced, RANK_LIMIT) ||
+        rows.length !== ranked || rows.some((event, i) =>
+          event.rank !== i + 1 || event.scheduleState !== "verified" ||
+          Date.parse(event.scheduledAt) <= checked || Date.parse(event.scheduledAt) > checked + WEEK ||
+          !event.market || !Number.isFinite(event.market.estimatedUsd) || event.market.estimatedUsd <= 0 ||
+          (i > 0 && rows[i - 1].market!.estimatedUsd < event.market.estimatedUsd))) return false;
+  }
 
   let upcoming = 0;
   for (const event of events) {

@@ -1,8 +1,8 @@
-﻿import { Contract, decodeStream } from "@streamflow/stream";
+﻿import { decodeCliff, discoverCliffs, readPriorWatches, type Rpc } from "./discovery";
 import { healthySnapshot } from "./cadence";
 import { mergeUpdates } from "./state";
 import { observeMovement, observeWithdrawal, formatAmount, type Transaction } from "./transactions";
-import { assessMarket, eventFromSchedule, STREAMFLOW, WATCHLIST } from "./watchlist";
+import { assessMarket, eventFromSchedule, RANK_LIMIT, STREAMFLOW, WATCHLIST, WEEK } from "./watchlist";
 import type {
   Feed,
   MarketState,
@@ -23,7 +23,16 @@ type HistoryLookup<T> =
 
 const HISTORY_LIMIT = 1000;
 const MAX_PAGES = 5;
-const STREAMFLOW_ACCOUNT_SIZE = 1104;
+const MARKET_BATCH = 30;
+const MAX_MARKET_CALLS = 80;
+
+async function mapLimited<T, U>(items: T[], action: (item: T) => Promise<U>): Promise<U[]> {
+  const results: U[] = [];
+  for (let i = 0; i < items.length; i += 4) {
+    results.push(...await Promise.all(items.slice(i, i + 4).map(action)));
+  }
+  return results;
+}
 
 export type RefreshOptions = {
   trigger?: RefreshTrigger;
@@ -53,7 +62,7 @@ function rpcClient(url: string, fetchImpl: typeof fetch) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-        signal: AbortSignal.timeout(12000),
+        signal: AbortSignal.timeout(method === "getProgramAccounts" ? 210_000 : 12_000),
       });
     } catch {
       throw new Error(`Solana ${method} could not connect.`);
@@ -65,8 +74,6 @@ function rpcClient(url: string, fetchImpl: typeof fetch) {
   };
 }
 
-type Rpc = ReturnType<typeof rpcClient>;
-
 function transaction(rpc: Rpc, signature: string) {
   return rpc<Transaction | null>("getTransaction", [
     signature, { commitment: "finalized", encoding: "jsonParsed", maxSupportedTransactionVersion: 0 },
@@ -77,53 +84,30 @@ type LoadedSchedule =
   | { kind: "active"; event: RadarEvent; recipient: string }
   | { kind: "canceled"; event: RadarEvent; canceledAt: string };
 
-async function loadSchedule(rpc: Rpc, target: (typeof WATCHLIST)[number]): Promise<LoadedSchedule> {
-  const account = await rpc<{ value: { owner: string; data: [string, string] } | null }>(
-    "getAccountInfo", [target.escrow, { commitment: "finalized", encoding: "base64" }],
-  );
-  if (account.value?.owner !== STREAMFLOW) throw new Error(`Unsupported or missing schedule for ${target.symbol}.`);
-  const rawBuf = Buffer.from(account.value.data[0], "base64");
-  if (rawBuf.length !== STREAMFLOW_ACCOUNT_SIZE) {
-    throw new Error(`Unsupported Streamflow schedule layout for ${target.symbol}.`);
-  }
-  const raw = decodeStream(rawBuf);
-  const stream = new Contract(raw);
-  if (
-    raw.magic.toString() !== "4" ||
-    raw.version.toString() !== "4" ||
-    stream.mint !== target.mint
-  ) {
+async function loadSchedule(
+  rpc: Rpc, target: Omit<RadarEvent, "id">, nowMs: number,
+  batch?: Awaited<ReturnType<typeof readPriorWatches>>,
+): Promise<LoadedSchedule> {
+  const account = batch ? batch.escrows.get(target.escrow) : (await rpc<{
+    value: { owner: string; data: [string, string] } | null;
+  }>("getAccountInfo", [target.escrow, { commitment: "finalized", encoding: "base64" }])).value;
+  if (account?.owner !== STREAMFLOW) throw new Error(`Unsupported or missing schedule for ${target.symbol}.`);
+  const stream = decodeCliff(account, nowMs);
+  if (!stream || stream.mint !== target.mint) {
     throw new Error(`Unsupported Streamflow schedule layout for ${target.symbol}.`);
   }
   const canceled = stream.canceledAt > 0;
-  const depositedAmount = BigInt(stream.depositedAmount.toString());
   const cliffAmount = BigInt(stream.cliffAmount.toString());
 
-  if (!canceled) {
-    const validBounds =
-      stream.period > 0 &&
-      stream.start > 0 &&
-      stream.cliff >= stream.start &&
-      stream.end >= stream.cliff &&
-      Number(raw.currentPauseStart) === 0 &&
-      Number(raw.lastRateChangeTime) === 0 &&
-      depositedAmount > 0n &&
-      cliffAmount > 0n &&
-      cliffAmount <= depositedAmount &&
-      stream.cliff === stream.start &&
-      stream.end === stream.cliff + stream.period;
-    if (!validBounds) {
-      throw new Error(`Unsupported Streamflow schedule layout for ${target.symbol}.`);
-    }
-  }
-
-  const supply = await rpc<{ value: { decimals: number } }>("getTokenSupply", [
-    target.mint, { commitment: "finalized" },
-  ]);
+  const decimals = batch ? batch.decimals.get(target.mint) :
+    (await rpc<{ value: { decimals: number } }>("getTokenSupply", [
+      target.mint, { commitment: "finalized" },
+    ])).value.decimals;
+  if (decimals === undefined) throw new Error("Missing mint decimals.");
   const event = eventFromSchedule({
     ...target,
     scheduledAt: stream.cliff > 0 ? new Date(stream.cliff * 1000).toISOString() : target.scheduledAt,
-    amount: formatAmount(cliffAmount > 0n ? cliffAmount : 0n, supply.value.decimals),
+    amount: formatAmount(cliffAmount > 0n ? cliffAmount : 0n, decimals),
   });
   if (canceled) {
     return { kind: "canceled", event, canceledAt: new Date(stream.canceledAt * 1000).toISOString() };
@@ -245,12 +229,14 @@ async function movementFor(
 
 type CoinGeckoToken = {
   address: string;
+  symbol?: string;
   price_usd?: string | number | null;
   total_reserve_in_usd?: string | number | null;
   volume_usd?: { h24?: string | number | null };
 };
 
 type ParsedMarket = {
+  symbol?: string;
   at: string;
   priceUsd: number;
   reserveUsd: number | null;
@@ -258,12 +244,12 @@ type ParsedMarket = {
 };
 
 async function marketsFor(
-  events: RadarEvent[],
+  mints: string[],
   key: string,
   at: string,
   fetchImpl: typeof fetch,
 ): Promise<Map<string, ParsedMarket>> {
-  const tokens = events.map((event) => event.mint).join(",");
+  const tokens = mints.join(",");
   const endpoint = `https://pro-api.coingecko.com/api/v3/onchain/networks/solana/tokens/multi/${tokens}`;
   let response: Response;
   try {
@@ -279,13 +265,13 @@ async function marketsFor(
   const map = new Map<string, ParsedMarket>();
   for (const entry of result.data ?? []) {
     const token = entry.attributes;
-    if (!token?.address) continue;
+    if (!token?.address || !mints.includes(token.address)) continue;
     const priceUsd = parseCoinGeckoNumber(token.price_usd);
     if (priceUsd === null || priceUsd <= 0) continue;
     const reserveUsd = parseCoinGeckoNumber(token.total_reserve_in_usd);
     const volumeUsd = parseCoinGeckoNumber(token.volume_usd?.h24);
-    if (reserveUsd === null && volumeUsd === null) continue;
-    map.set(token.address, { at, priceUsd, reserveUsd, volumeUsd });
+    const symbol = typeof token.symbol === "string" ? token.symbol.trim().slice(0, 32) : undefined;
+    map.set(token.address, { at, priceUsd, reserveUsd, volumeUsd, symbol });
   }
   return map;
 }
@@ -318,67 +304,120 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
     };
   }
 
-  let schedulesLoaded = 0;
   const solanaErrors: string[] = [];
-
-  const scheduleResults = await Promise.all(
-    WATCHLIST.map(async (target) => {
-      try {
-        const loaded = await loadSchedule(rpc, target);
-        schedulesLoaded += 1;
-        const { event } = loaded;
-        event.scheduleSource = "solana_rpc";
-        event.scheduleVerifiedAt = nowIso;
-        const old = previous?.events.find((entry) => entry.id === event.id);
-        if (loaded.kind === "canceled") {
-          event.scheduleState = "canceled";
-          event.canceledAt = loaded.canceledAt;
-          return { event, old };
-        }
-        event.scheduleState = "verified";
-        return { event, recipient: loaded.recipient, old };
-      } catch (err) {
-        solanaErrors.push(
-          err instanceof Error ? err.message : `Failed to load schedule for ${target.symbol}.`,
-        );
-        const old = previous?.events.find((entry) => entry.escrow === target.escrow);
-        const event = old ? { ...old } : eventFromSchedule(target);
-        event.scheduleState = event.scheduleState === "canceled" ? "canceled" : "unavailable";
-        if (!event.scheduleSource) {
-          event.scheduleSource = "watchlist_fallback";
-        }
+  const pinned = new Set(WATCHLIST.map(target => target.escrow));
+  // Re-read prior picks even when they disappear from the open-account scan.
+  // This catches cancellations and follows recipients after the cliff.
+  const prior = (previous?.events ?? []).filter(event =>
+    !pinned.has(event.escrow) && event.scheduleState !== "canceled" &&
+    Date.parse(event.scheduledAt) >= nowMs - WEEK);
+  const targets = [...WATCHLIST, ...prior];
+  const batch = await readPriorWatches(rpc, prior).catch(() => {
+    solanaErrors.push("Could not load the previous watchlist batch.");
+    return { escrows: new Map(), decimals: new Map() };
+  });
+  type Row = { event: RadarEvent; recipient?: string; old?: RadarEvent };
+  const watched: Row[] = await mapLimited(targets, async (target) => {
+    try {
+      const loaded = await loadSchedule(rpc, target, nowMs, pinned.has(target.escrow) ? undefined : batch);
+      const { event } = loaded;
+      event.scheduleSource = "solana_rpc";
+      event.scheduleVerifiedAt = nowIso;
+      const old = previous?.events.find((entry) => entry.id === event.id);
+      if (loaded.kind === "canceled") {
+        event.scheduleState = "canceled";
+        event.canceledAt = loaded.canceledAt;
         return { event, old };
       }
-    }),
-  );
+      event.scheduleState = "verified";
+      return { event, recipient: loaded.recipient, old };
+    } catch (err) {
+      solanaErrors.push(
+        err instanceof Error ? err.message : `Failed to load schedule for ${target.symbol}.`,
+      );
+      const old = previous?.events.find((entry) => entry.escrow === target.escrow);
+      const event = old ? { ...old } : eventFromSchedule(target);
+      delete event.rank;
+      event.scheduleState = event.scheduleState === "canceled" ? "canceled" : "unavailable";
+      if (!event.scheduleSource) {
+        event.scheduleSource = "watchlist_fallback";
+      }
+      return { event, old };
+    }
+  });
 
-  const upcoming = scheduleResults
-    .map((row) => row.event)
-    .filter((event) => event.scheduleState !== "canceled" && Date.parse(event.scheduledAt) > nowMs);
+  const pool = [...watched];
+  try {
+    const found = await discoverCliffs(rpc, nowMs, new Set(targets.map(target => target.escrow)));
+    for (const event of found) {
+      pool.push({ event: { ...event, scheduleSource: "solana_rpc", scheduleVerifiedAt: nowIso, scheduleState: "verified" } });
+    }
+  } catch (err) {
+    solanaErrors.push(err instanceof Error ? err.message : "Streamflow discovery unavailable.");
+  }
 
+  const isUpcoming = ({ event }: Row) =>
+    event.scheduleState !== "canceled" && Date.parse(event.scheduledAt) > nowMs;
+  const upcoming = pool.filter(isUpcoming);
+  const candidates = upcoming.filter(({ event }) =>
+    event.scheduleState === "verified" && Date.parse(event.scheduledAt) <= nowMs + WEEK);
   const previousMarketAt =
     previous?.run?.coingecko?.lastOkAt ??
     previous?.events.map((event) => event.market?.at).find(Boolean);
 
-  let markets = new Map<string, ParsedMarket>();
+  // Prioritize already watched addresses on a partial run. Never request a mint twice.
+  const mints = [...new Set(upcoming.map(({ event }) => event.mint))];
+  const markets = new Map<string, ParsedMarket>();
   let coingeckoError: string | undefined;
-  if (upcoming.length > 0) {
+  let marketCalls = 0;
+  for (let i = 0; i < mints.length; i += MARKET_BATCH) {
+    if (marketCalls >= MAX_MARKET_CALLS) {
+      coingeckoError = "CoinGecko batch budget reached. Ranking is partial.";
+      break;
+    }
     try {
-      markets = await marketsFor(upcoming, key, nowIso, fetchImpl);
+      marketCalls++;
+      const batch = await marketsFor(mints.slice(i, i + MARKET_BATCH), key, nowIso, fetchImpl);
+      for (const [mint, market] of batch) markets.set(mint, market);
     } catch (err) {
       coingeckoError = err instanceof Error ? err.message : "CoinGecko market fetch failed.";
+      break;
     }
   }
 
+  const priced = candidates.flatMap(row => {
+    const quote = markets.get(row.event.mint);
+    if (!quote) return [];
+    const value = Number(row.event.amount) * quote.priceUsd;
+    return Number.isFinite(value) && value > 0 ? [{ row, value }] : [];
+  });
+  const ranked = priced.sort((a, b) => b.value - a.value || a.row.event.id.localeCompare(b.row.event.id))
+    .slice(0, RANK_LIMIT).map(({ row }, i) => {
+      row.event.rank = i + 1;
+      return row;
+    });
+  const ranking = {
+    complete: !solanaErrors.length && !coingeckoError && (!candidates.length || !!priced.length),
+    candidates: candidates.length, priced: priced.length, ranked: ranked.length, marketCalls,
+  };
+  // Keep pinned examples, past cliffs and prior evidence on degraded runs.
+  const scheduleResults = [...ranked, ...watched.filter(row => !row.event.rank && (
+    pinned.has(row.event.escrow) || !isUpcoming(row) || !ranking.complete || !markets.has(row.event.mint)
+  ))];
+  const schedulesLoaded = scheduleResults.filter(({ event }) => event.scheduleVerifiedAt === nowIso &&
+    event.scheduleState !== "unavailable").length;
+  const watchedUpcoming = scheduleResults.filter(isUpcoming).length;
   let upcomingPriced = 0;
-  const events = await Promise.all(
-    scheduleResults.map(async ({ event: baseEvent, recipient, old }): Promise<RadarEvent> => {
+  const events = await mapLimited(scheduleResults,
+    async ({ event: baseEvent, recipient, old }): Promise<RadarEvent> => {
       const event: RadarEvent = { ...baseEvent };
 
       if (event.scheduleState !== "canceled" && Date.parse(event.scheduledAt) > nowMs) {
         const freshMarket = markets.get(event.mint);
         if (freshMarket) {
-          event.market = assessMarket(event.amount, freshMarket);
+          const { symbol, ...quote } = freshMarket;
+          if (symbol && !pinned.has(event.escrow)) event.symbol = symbol;
+          event.market = assessMarket(event.amount, quote);
           event.marketState = "fresh";
           upcomingPriced += 1;
         } else if (old?.market) {
@@ -440,11 +479,11 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
         event.evidenceState = "unavailable";
       }
       return event;
-    }),
+    },
   );
 
   const solanaHealth: SourceHealth =
-    schedulesLoaded === WATCHLIST.length && solanaErrors.length === 0
+    schedulesLoaded === events.length && solanaErrors.length === 0
       ? { status: "ok", lastOkAt: nowIso, lastCheckedAt: nowIso }
       : schedulesLoaded > 0
         ? {
@@ -469,8 +508,8 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
         }
       : coingeckoError
         ? {
-            status: "error",
-            lastOkAt: previousMarketAt,
+            status: upcomingPriced ? "partial" : "error",
+            lastOkAt: upcomingPriced ? nowIso : previousMarketAt,
             lastCheckedAt: nowIso,
             error: coingeckoError,
           }
@@ -481,12 +520,12 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
               lastCheckedAt: nowIso,
               error: "CoinGecko returned no valid market fields for upcoming watchlist.",
             }
-          : upcomingPriced < upcoming.length
+          : upcomingPriced < watchedUpcoming || (candidates.length > 0 && priced.length === 0)
             ? {
                 status: "partial",
                 lastOkAt: nowIso,
                 lastCheckedAt: nowIso,
-                error: `CoinGecko priced ${upcomingPriced}/${upcoming.length} upcoming tokens.`,
+                error: `CoinGecko priced ${upcomingPriced}/${watchedUpcoming} upcoming watches and ${priced.length}/${candidates.length} candidate cliffs.`,
               }
             : {
                 status: "ok",
@@ -517,7 +556,8 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
       checkedAt: nowIso,
       newUpdates: 0,
       suppressedDuplicates: preservedUpdates.length,
-      watchlistTotal: WATCHLIST.length,
+      watchlistTotal: preservedEvents.length,
+      ranking: previous.run?.ranking && { ...previous.run.ranking, complete: false, marketCalls },
       schedulesLoaded: 0,
       upcomingPriced: 0,
       solana: solanaHealth,
@@ -534,13 +574,19 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
   }
 
   const snapshotCheckedAt = schedulesLoaded > 0 ? nowIso : (previous?.checkedAt ?? nowIso);
-  const { updates, newUpdates, suppressedDuplicates } = mergeUpdates(previous?.updates, events, nowIso);
+  // Keep the deduplication keys for every open watch and a rolling month of
+  // history for rotated escrows, without growing the published JSON forever.
+  const watchedIds = new Set(events.map(event => event.id));
+  const history = previous?.updates?.filter(update =>
+    watchedIds.has(update.eventId) || nowMs - Date.parse(update.recordedAt) <= 30 * 86_400_000);
+  const { updates, newUpdates, suppressedDuplicates } = mergeUpdates(history, events, nowIso);
   const run: RunSummary = {
     runNumber: (previous?.run?.runNumber ?? 0) + 1,
     checkedAt: snapshotCheckedAt,
     newUpdates,
     suppressedDuplicates,
-    watchlistTotal: WATCHLIST.length,
+    watchlistTotal: events.length,
+    ranking,
     schedulesLoaded,
     upcomingPriced,
     solana: solanaHealth,

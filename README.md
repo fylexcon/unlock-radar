@@ -70,7 +70,7 @@ flowchart TB
   end
 
   subgraph Solana["Solana mainnet (Helius JSON-RPC)"]
-    ACCT["getAccountInfo · getTokenSupply"]
+    ACCT["getProgramAccounts · getMultipleAccounts · getAccountInfo · getTokenSupply"]
     TXS["getSignaturesForAddress · getTransaction"]
     SCAN["Solscan links"]
   end
@@ -109,7 +109,9 @@ flowchart TB
 
 ## How Solana is used
 
-The [worker](lib/refresh.ts) reads finalized Streamflow escrow accounts with `getAccountInfo`, checks the program owner and mint, and decodes the cliff amount and timestamp with `@streamflow/stream`. It uses `getTokenSupply` for the mint’s decimals.
+The [worker](lib/refresh.ts) scans open Streamflow accounts at finalized commitment. [Discovery](lib/discovery.ts) reads a 16-byte cliff slice with `getProgramAccounts` and fetches full accounts for the next seven days with `getMultipleAccounts` in batches of 100. It checks the program owner, SDK layout, time bounds, deposited amount and mint decimals. Only positive individual cliff amounts count. The Dec 10 research figure of 1,588 mints also includes recurring installments.
+
+The worker ranks the top 25 priced cliffs by amount × CoinGecko USD price, with event ID as the tie-breaker. Repeated mints share one quote. It rechecks previous picks, including closed accounts, for seven days after the cliff. Two pinned escrows (doge-head-coin and NEET) use `getAccountInfo` and `getTokenSupply`. Unranked watches appear separately. Missing quotes never enter the ranking. A failed scan or batch marks coverage partial and leaves the hourly retry enabled.
 
 After a cliff, the worker calls `getSignaturesForAddress` and `getTransaction` with finalized commitment to follow the withdrawal and the first outgoing transaction from the recipient token account. The [parser](lib/transactions.ts) checks SPL instructions against exact pre/post token balance deltas. Only a matching deposit into a newly created Streamflow escrow counts as a relock. Solscan links expose the [withdrawal](https://solscan.io/tx/3C7rAsf2noPPgFqmdm6tMJsAu7Uwb7Ah9kdH2mQzpLQBhAfxGMv65nGZh54pX4hL2BK5JGRAyCjY5wyT6YBvhcgp) and [relock](https://solscan.io/tx/2i38b7A8mFcBrkhHkqeAUeSZbrZEMAcZY3WbwEzidLnrvcgF7nccj8tJJGkFnAw6WCM3L2xf9XkHLybp8qkFvTg2) receipts for independent verification.
 
@@ -119,11 +121,11 @@ CoinGecko is the market layer of the agent: it decides whether an upcoming unloc
 
 | Endpoint | Use |
 |---|---|
-| `GET /onchain/networks/solana/tokens/multi/{addresses}` | Price, aggregate DEX reserves (`total_reserve_in_usd`) and 24-hour volume (`volume_usd.h24`) for every upcoming cliff in one call per run ([`lib/refresh.ts`](lib/refresh.ts)) |
+| `GET /onchain/networks/solana/tokens/multi/{addresses}` | Price, aggregate DEX reserves (`total_reserve_in_usd`) and 24-hour volume (`volume_usd.h24`) in batches of up to 30 distinct mints ([`lib/refresh.ts`](lib/refresh.ts)) |
 
 **Warning rule:** the estimated unlock value is the cliff amount times `price_usd`. A warning needs a value of at least **$1,000** that is at least **50%** of aggregate DEX reserves or at least **1×** the 24-hour volume, a verified schedule, and market data younger than three hours ([`lib/watchlist.ts`](lib/watchlist.ts), [`lib/state.ts`](lib/state.ts)). The ratios describe the size of a release, not a price forecast. Valid zeros are kept apart from missing or empty fields (`parseCoinGeckoNumber`), so missing data never creates a zero-liquidity alarm.
 
-**Call budget:** one call per worker run. One successful refresh each hour would use **744** calls in a 31-day month, about **0.15%** of the hackathon plan's **500,000** calls a month. Manual runs and retries after failures can add calls. Visitor page loads and the replay make **0** CoinGecko calls. The research scan that sized the market used **53** calls in batches of 30 mints ([`scripts/unlock_density.py`](scripts/unlock_density.py), [output](research/data/unlock-density.json)).
+**Call budget:** at most 80 requests per run (2,400 mints). At one run per hour that caps usage at 59,520 requests per 31-day month against the hackathon plan’s 500,000. A failed batch stops the price scan. Manual runs and retries after failures can add calls. Visitor page loads and the replay make **0** CoinGecko calls. The research scan that sized the market used **53** calls in batches of 30 mints ([`scripts/unlock_density.py`](scripts/unlock_density.py), [output](research/data/unlock-density.json)).
 
 ## Repo map
 
@@ -165,7 +167,7 @@ Snapshots are written to `.radar/feed.json`, or to Supabase when `SUPABASE_URL` 
 
 ## Limits
 
-- **Small, fixed watchlist.** Two Streamflow escrows: one upcoming cliff (doge-head-coin) and one historical cliff (NEET). It is not a scan of every Solana unlock.
+- **Scoped coverage.** Up to 25 priced Streamflow cliffs due in seven days, pinned examples and recent follow-ups. Paused, rate-modified and unsupported schedules are excluded.
 - **Streamflow only.** Jupiter Lock and other vesting programs aren't tracked yet.
 - **One token account.** Receipts follow the recipient's token account only. Moves through other wallets or token accounts aren't followed, and a transfer is never labeled a sale.
 - **Timing can vary.** Upstash QStash triggers the worker hourly. GitHub’s schedule provides backup checks. Both skip an hour that already has a healthy snapshot. The [status page](https://unlockradar-app.vercel.app/status) shows the actual last check, and the site marks snapshots older than three hours as cached. See the [run history](https://github.com/fylexcon/unlock-radar/actions/workflows/radar.yml) and [refresh rules](docs/refresh-trigger.md).

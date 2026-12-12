@@ -19,6 +19,8 @@ export default function MethodologyPage() {
 
         <section aria-labelledby="m-schedule">
           <h2 id="m-schedule">1. Schedule</h2>
+          <p>Each run scans open Streamflow accounts with <code>getProgramAccounts</code>. The worker fetches full candidate accounts and mint decimals in batches with <code>getMultipleAccounts</code>. It ranks up to 25 individual cliffs due in the next seven days by estimated USD value. Several escrows can release the same token.</p>
+          <p>The ranking excludes recurring installments, paused or rate-modified schedules, and cliffs without a current price. The monitor shows the number priced among eligible cliffs. A missing batch makes the scan partial.</p>
           <p>The worker reads each watched Streamflow escrow from finalized Solana mainnet state with <code>getAccountInfo</code> and decodes it with the official Streamflow SDK. It checks the account owner, the mint, the cliff time and the cliff amount. A canceled escrow is published as <strong>canceled</strong>, and its warnings are switched off. If the account cannot be read, the schedule is marked <strong>unavailable</strong>, never assumed.</p>
           <p>Program: <a className="text-link" href={"https://solscan.io/account/" + STREAMFLOW} rel="noopener">Streamflow {STREAMFLOW.slice(0, 6)}…{STREAMFLOW.slice(-4)} ↗</a></p>
         </section>
@@ -53,7 +55,7 @@ export default function MethodologyPage() {
         <section aria-labelledby="m-limits">
           <h2 id="m-limits">Limits</h2>
           <ul>
-            <li>Coverage is a fixed Streamflow watchlist, not all of Solana. Jupiter Lock is not tracked yet.</li>
+            <li>The worker keeps doge-head-coin and NEET pinned and follows ranked escrows for seven days after their cliffs. These watches appear separately when outside the ranking. Jupiter Lock is not tracked.</li>
             <li>Moves from other wallets or token accounts owned by the same person are not followed.</li>
             <li>An external scheduler triggers GitHub Actions hourly, with GitHub’s own schedule as a backup. Runs can be delayed or missed. The radar shows the time of the last check.</li>
             <li>Market figures come from one CoinGecko snapshot per run and can lag fast markets.</li>

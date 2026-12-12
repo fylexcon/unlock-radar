@@ -22,6 +22,7 @@ async function main() {
               schedulesLoaded: current.run.schedulesLoaded,
               watchlistTotal: current.run.watchlistTotal,
               upcomingPriced: current.run.upcomingPriced,
+              ranking: current.run.ranking,
               solana: current.run.solana.status,
               coingecko: current.run.coingecko.status,
             }

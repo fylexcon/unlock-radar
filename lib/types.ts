@@ -32,6 +32,7 @@ export type RadarEvent = {
   escrow: string;
   scheduledAt: string;
   amount: string;
+  rank?: number;
   scheduleState?: "verified" | "canceled" | "unavailable";
   scheduleVerifiedAt?: string;
   scheduleSource?: "solana_rpc" | "watchlist_fallback" | "recorded_fixture";
@@ -80,6 +81,13 @@ export type RunSummary = {
   watchlistTotal: number;
   schedulesLoaded: number;
   upcomingPriced: number;
+  ranking?: {
+    complete: boolean;
+    candidates: number;
+    priced: number;
+    ranked: number;
+    marketCalls: number;
+  };
   solana: SourceHealth;
   coingecko: SourceHealth;
 };

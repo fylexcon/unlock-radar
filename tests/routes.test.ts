@@ -67,6 +67,11 @@ test("every internal link and route answers 200 or its intended redirect", { ski
         assert.ok(!markup.includes("Loading the latest feed"));
         assert.ok(markup.includes("Watched Escrows") && markup.includes("Verified receipts"));
         assert.ok(markup.includes(`class="event-symbol">${replay ? "NEET" : "doge-head-coin"}`));
+        if (!replay && markup.includes('id="ranking-title"')) {
+          const ranked = Number(markup.match(/(\d+)(?:<!-- -->)? ranked ·/)?.[1]);
+          assert.equal((markup.match(/class="ranked-cliff"/g) ?? []).length, ranked);
+          assert.ok(ranked <= 25);
+        }
         const title = replay ? "NEET relock replay" : "Live Solana unlock monitor";
         assert.ok(markup.includes(`<title>${title}`));
         assert.ok(markup.includes(`property="og:title" content="${title}`));

@@ -18,6 +18,8 @@ export const DOGE = {
   amount: "501160.999999999",
 };
 export const WATCHLIST = [DOGE, NEET];
+export const WEEK = 7 * 86_400_000;
+export const RANK_LIMIT = 25;
 
 export function eventFromSchedule(schedule: Omit<RadarEvent, "id">): RadarEvent {
   const { symbol, mint, escrow, scheduledAt, amount } = schedule;

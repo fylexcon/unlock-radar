@@ -1,3 +1,5 @@
+import { decodeStream } from "@streamflow/stream";
+import { healthySnapshot } from "../lib/cadence";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import escrowAccounts from "../fixtures/escrow-accounts.json";
@@ -67,6 +69,7 @@ function createMockFetch(overrides: MockOverrides = {}): typeof fetch {
         params: unknown[];
       };
 
+      if (payload.method === "getProgramAccounts") return Response.json({ result: [] });
       if (payload.method === "getAccountInfo") {
         const key = String(payload.params[0]);
         const escrow = escrows[key];
@@ -255,7 +258,7 @@ test("parseCoinGeckoNumber and refreshFeed separate valid zeros from missing val
   const run2 = await refreshFeed(run1, {
     fetchImpl: createMockFetch({
       coingeckoAttributes: {
-        price_usd: "1.20",
+        price_usd: "",
         total_reserve_in_usd: "",
         volume_usd: { h24: null },
       },
@@ -675,4 +678,123 @@ test("Finding #10: invalid Streamflow layout, magic, or bounds are rejected and 
   assert.equal(badBoundsFeed.events.find((event) => event.escrow === DOGE.escrow)?.scheduleState, "unavailable");
   assert.equal(badBoundsFeed.run?.solana.status, "partial");
   assert.match(badBoundsFeed.run?.solana.error ?? "", /Unsupported Streamflow schedule layout/);
+});
+
+// Exercise the production decoder with variations of the recorded Solana account.
+// Each cliff is a separate escrow. The last two share a mint.
+function scanFixture() {
+  const now = Date.parse("2026-12-10T09:00:00Z");
+  const cliff = now + 7 * 86_400_000;
+  const base = escrows[DOGE.escrow].value;
+  const rows = Array.from({ length: 36 }, (_, index) => {
+    const data = Buffer.from(base.data[0], "base64");
+    const at = index === 33 ? cliff + 1000 : index === 34 ? now : cliff;
+    for (const offset of [START_OFFSET, CLIFF_OFFSET, END_OFFSET]) data.writeBigUInt64LE(BigInt(at / 1000), offset);
+    data.writeBigUInt64LE(BigInt(index + 1) * 1_000_000_000n, CLIFF_AMOUNT_OFFSET);
+    if (index === 35) data.writeBigUInt64LE(1n, CANCELED_AT_OFFSET);
+    data.writeUInt32LE(Math.min(index, 31), 177);
+    const mint = decodeStream(data).mint.toBase58();
+    return { pubkey: "escrow-" + index, data, mint };
+  });
+  const fallback = createMockFetch();
+  const batches: string[][] = [];
+  const history: string[] = [];
+  let failScan = false;
+  let failBatch = 0;
+  const fetchImpl: typeof fetch = async (input, init) => {
+    if (String(input) === MOCK_RPC_URL) {
+      const { method, params } = JSON.parse(String(init?.body));
+      if (method === "getProgramAccounts") {
+        if (failScan) return new Response("", { status: 503 });
+        const { offset, length } = params[1].dataSlice;
+        return Response.json({ result: [...rows, rows[0]].map(({ pubkey, data }) => ({
+          pubkey, account: { ...base, data: [data.subarray(offset, offset + length).toString("base64"), "base64"] },
+        })) });
+      }
+      const account = (key: string) => {
+        const row = rows.find(row => row.pubkey === key);
+        if (row) return { ...base, data: [row.data.toString("base64"), "base64"] };
+        if (rows.some(row => row.mint === key)) return {
+          owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          data: [Buffer.from([9, 1]).toString("base64"), "base64"],
+        };
+      };
+      if (method === "getMultipleAccounts") {
+        return Response.json({ result: { value: params[0].map(account) } });
+      }
+      if (method === "getAccountInfo" && account(params[0])) {
+        return Response.json({ result: { value: account(params[0]) } });
+      }
+      if (method === "getTokenSupply" && account(params[0])) {
+        return Response.json({ result: { value: { decimals: 9 } } });
+      }
+      if (method === "getSignaturesForAddress") history.push(params[0]);
+      return fallback(input, init);
+    }
+    const mints = String(input).split("/").at(-1)!.split(",");
+    batches.push(mints);
+    if (failBatch === batches.length) return new Response("", { status: 429 });
+    return Response.json({ data: mints.filter(mint => mint !== rows[3].mint).map(address => ({
+      attributes: { address, symbol: "TOKEN", price_usd: address === rows[0].mint ? "9000" : "100",
+        total_reserve_in_usd: address === rows[0].mint ? null : "1000" },
+    })) });
+  };
+  return {
+    now, cliff, rows, batches, history,
+    failScan: () => { failScan = true; },
+    failBatch: (n: number) => { failBatch = n; },
+    options: (time = now) => ({ fetchImpl, rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY, now: () => new Date(time) }),
+  };
+}
+
+test("rank verified individual cliffs by USD, deduplicate mints, then follow through the cliff", async () => {
+  const scan = scanFixture();
+  const feed = await refreshFeed(undefined, scan.options());
+  assert.deepEqual(feed.run?.ranking, { complete: true, candidates: 33, priced: 32, ranked: 25, marketCalls: 2 });
+  assert.deepEqual(scan.batches.map(batch => batch.length), [30, 3]);
+  assert.equal(new Set(scan.batches.flat()).size, 33);
+  assert.equal(feed.events.length, 27);
+  assert.equal(feed.run?.watchlistTotal, feed.events.length);
+  assert.equal(feed.events[0].escrow, "escrow-0");
+  assert.equal(feed.events[0].market?.estimatedUsd, 9000);
+  assert.equal(feed.events[0].market?.warningStatus, "indeterminate");
+  assert.equal(feed.events[1].mint, feed.events[2].mint);
+  assert.equal(feed.events[1].market?.estimatedUsd, 3300);
+  assert.equal(feed.events[2].market?.estimatedUsd, 3200);
+  assert.equal(feed.events[24].rank, 25);
+  assert.ok(healthySnapshot(feed));
+  const badRank = { ...feed.events[0], rank: 2 };
+  assert.equal(healthySnapshot({ ...feed, events: [badRank, ...feed.events.slice(1)] }), false);
+
+  const rerun = await refreshFeed(feed, scan.options());
+  assert.equal(rerun.run?.newUpdates, 0);
+  assert.deepEqual(rerun.events.map(e => e.id), feed.events.map(e => e.id));
+  const rolled = await refreshFeed(rerun, scan.options(scan.now + 1000));
+  assert.equal(rolled.run?.ranking?.candidates, 34);
+  assert.ok(rolled.events.some(event => event.escrow === "escrow-33"));
+  const past = await refreshFeed(rolled, scan.options(scan.cliff + 1000));
+  assert.ok(scan.history.includes("escrow-0"));
+  assert.equal(past.events.find(e => e.escrow === "escrow-0")?.market, undefined);
+  assert.equal(past.run?.ranking?.ranked, 0);
+  const later = await refreshFeed(past, scan.options(scan.cliff + 8 * 86_400_000));
+  assert.equal(later.events.length, 2);
+});
+
+test("scan failures retain prior watches, and a failed price batch leaves a retryable partial ranking", async () => {
+  const scan = scanFixture();
+  const feed = await refreshFeed(undefined, scan.options());
+  scan.failScan();
+  const next = await refreshFeed(feed, scan.options(scan.now + 3600000));
+  assert.equal(next.run?.ranking?.complete, false);
+  assert.equal(next.run?.solana.status, "partial");
+  assert.equal(next.events.length, feed.events.length);
+  assert.equal(healthySnapshot(next), false);
+
+  const limited = scanFixture();
+  limited.failBatch(2);
+  const partial = await refreshFeed(undefined, limited.options());
+  assert.equal(partial.run?.coingecko.status, "partial");
+  assert.equal(partial.run?.ranking?.complete, false);
+  assert.ok(partial.events.some(event => event.rank));
+  assert.equal(healthySnapshot(partial), false);
 });

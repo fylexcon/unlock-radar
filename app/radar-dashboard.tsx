@@ -1135,7 +1135,13 @@ export function RadarDashboard({
   }, [viewMode, liveFeed, replayFeed, currentStep]);
 
   const activeEvents = activeFeed.events;
-  const activeUpdates = activeFeed.updates ?? [];
+  const ranking = activeFeed.run?.ranking;
+  const ranked = activeEvents.filter(event => event.rank);
+  const unranked = activeEvents.filter(event => !event.rank);
+  const activeUpdates = useMemo(() => [...(activeFeed.updates ?? [])].sort((a, b) =>
+    Date.parse(b.recordedAt) - Date.parse(a.recordedAt) ||
+    Number(a.state === "scheduled") - Number(b.state === "scheduled")
+  ), [activeFeed.updates]);
   const spotlightEvent =
     viewMode === "replay" && currentStep
       ? (activeEvents.find((event) => currentStep.id.startsWith(`${event.id}:`)) ??
@@ -1327,7 +1333,9 @@ export function RadarDashboard({
         <div className="kpi-card">
           <span className="kpi-label">Watched Escrows</span>
           <span className="kpi-value mono">{activeEvents.length}</span>
-          <span className="kpi-sub">Streamflow schedules</span>
+          <span className="kpi-sub">{ranking
+            ? `${ranked.length} ranked · ${unranked.length} other schedules`
+            : "Streamflow schedules"}</span>
         </div>
 
         <div className="kpi-card">
@@ -1360,14 +1368,14 @@ export function RadarDashboard({
           <div className="telemetry-item">
             <div className="telemetry-top">
               <span className="telemetry-label">Coverage</span>
-              <span className="badge badge-sky">Fixed Watchlist</span>
+              <span className="badge badge-sky">{ranking ? "7-day scan" : "Watchlist"}</span>
             </div>
             <div className="telemetry-val mono">
               {run
                 ? `${run.schedulesLoaded}/${activeEvents.length} Streamflow escrows decoded · ${run.upcomingPriced} upcoming priced`
                 : `${activeEvents.length}/${activeEvents.length} Streamflow escrows · snapshot loaded`}
             </div>
-            <span className="telemetry-sub">Fixed watchlist · past cliffs omit current spot pricing</span>
+            <span className="telemetry-sub">Past cliffs omit current spot pricing</span>
           </div>
 
           <div className="telemetry-item">
@@ -1431,11 +1439,38 @@ export function RadarDashboard({
 
       <div className="monitor-columns">
       <section className="feed-list" aria-label="Unlock evidence feed">
-        <h2 className="feed-title">
-          {viewMode === "replay" ? "Recorded unlock evidence" : "Watched unlocks"}
-        </h2>
+        {ranking && (
+          <section className="cliff-ranking" aria-labelledby="ranking-title">
+            <h2 className="feed-title" id="ranking-title">Next 7 days · ranked by unlock value</h2>
+            <p className="banner-meta">
+              {ranking.complete ? "" : "Partial scan · "}
+              {ranking.priced} of {ranking.candidates} eligible cliffs priced · as of {formatUtcTimestamp(activeFeed.checkedAt)}.
+              {" "}Expand a row for market context and receipts.
+            </p>
+            {!ranked.length && <p>No priced cliffs to rank in this snapshot.</p>}
+            {ranked.map(event => (
+              <details className="ranked-cliff" key={event.id}>
+                <summary>
+                  <span className="rank-number mono">#{event.rank}</span>
+                  <span className="rank-asset">
+                    <strong>{event.symbol}</strong>
+                    <span className="banner-meta">{formatShortUtc(event.scheduledAt)} · {shortenAddress(event.escrow, 4, 4)}</span>
+                  </span>
+                  <span className="rank-quote">
+                    <strong className="mono">{event.market && formatUsd(event.market.estimatedUsd)}</strong>
+                    {isActiveWarning(event, referenceIso) && <span className="badge badge-warning">Warning</span>}
+                  </span>
+                </summary>
+                <EventCard event={event} referenceIso={referenceIso} isReplay={false} />
+              </details>
+            ))}
+          </section>
+        )}
+        {unranked.length > 0 && <h2 className="feed-title">
+          {viewMode === "replay" ? "Recorded unlock evidence" : ranking ? "Other watches and follow-ups" : "Watched unlocks"}
+        </h2>}
         {activeEvents.length > 0 ? (
-          activeEvents.map((event) => (
+          unranked.map((event) => (
             <EventCard
               key={event.id}
               event={event}
@@ -1466,7 +1501,7 @@ export function RadarDashboard({
         <div className="updates-head">
           <div className="updates-title-row">
             <h2 className="updates-title">Activity history</h2>
-            <span className="badge badge-sky mono">{activeUpdates.length} unique states</span>
+            <span className="badge badge-sky mono">{activeUpdates.length > 50 ? "Showing 50 of " : ""}{activeUpdates.length} unique states</span>
             {viewMode === "live" && run ? (
               <span className="badge badge-slate mono">
                 Latest run: +{run.newUpdates} new · {run.suppressedDuplicates} duplicates suppressed
@@ -1478,12 +1513,12 @@ export function RadarDashboard({
 
         {activeUpdates.length > 0 ? (
           <div className="updates-list">
-            {activeUpdates.map((update) => {
+            {activeUpdates.slice(0, 50).map((update) => {
               const meta = UPDATE_STATE_META[update.state];
               return (
                 <div key={update.id} className="update-row">
                   <div className="update-meta">
-                    <span className="update-time mono">{formatShortUtc(update.at)}</span>
+                    <span className="update-time mono">{formatShortUtc(update.state === "scheduled" ? update.recordedAt : update.at)}</span>
                     <span className="update-symbol">{update.symbol}</span>
                     <span className={`badge badge-${update.state === "warning" ? "warning" : meta.tone}`}>{meta.label}</span>
                   </div>
