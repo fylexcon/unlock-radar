@@ -21,10 +21,6 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .site-nav nav { display: flex; gap: 34px; font-weight: 550; color: var(--muted); }
 .site-nav nav a:hover, .text-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 .wordmark { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; font: 720 24px/1 var(--display); letter-spacing: -.04em; }
-.radar-mark { position: relative; display: grid; place-items: center; border-radius: 50%; width: 32px; height: 32px; color: var(--primary); border: 2px solid currentColor; }
-.radar-mark::before { content: ""; width: 19px; height: 19px; border: 2px solid currentColor; border-radius: 50%; opacity: .55; }
-.radar-mark i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.radar-mark i::after { content: ""; position: absolute; width: 14px; height: 2px; background: currentColor; transform: rotate(-44deg); transform-origin: 3px 1px; top: 2px; }
 .button { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 12px; color: #fff; background: var(--primary); border-radius: 999px; padding: 15px 22px; font-weight: 650; white-space: nowrap; }
 /* Hover colour is an overlay so only its opacity animates. */
 .button::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: #1b2fb3; opacity: 0; }
@@ -118,8 +114,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
   .site-nav { min-height: 66px; gap: 8px; }
   .site-nav nav { display: none; }
   .wordmark { font-size: 21px; gap: 8px; }
-  .radar-mark { width: 27px; height: 27px; }
-  .radar-mark::before { width: 15px; height: 15px; }
+  .wordmark img { width: 27px; height: 27px; }
   .landing-hero { grid-template-columns: 1fr; gap: 12px; padding-top: 39px; padding-bottom: 28px; }
   .hero-copy h1 { font-size: clamp(55px, 11vw, 76px); }
   .hero-description { margin: 18px 0; }
