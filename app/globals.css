@@ -93,11 +93,6 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .proof-receipts small { display: block; color: var(--muted); margin-top: 4px; }
 .demo-grid, .faq-section { display: grid; grid-template-columns: .85fr 1fr; align-items: center; gap: 7%; }
 .demo-grid p { margin: 16px 0; }
-.demo-placeholder { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; min-height: 260px; text-align: center; color: white; background: #172dbf; border-radius: 22px; }
-.demo-placeholder .radar-disc { width: min(100%,400px); left: 50%; top: 50%; transform: translate(-50%,-50%); color: #b6c4ff; background: conic-gradient(from 30deg, #4767ef, #243ad5 85deg, #172dbf 170deg); }
-.demo-placeholder strong, .demo-placeholder small { display: block; }
-.demo-placeholder small { color: #eff0ff; }
-.demo-play { background: white; color: var(--primary); border-radius: 50%; display: grid; place-items: center; margin: 0 auto 11px; width: 54px; height: 54px; }
 .data-section, .faq-section, .site-footer { border-top: 1px solid var(--line); }
 .data-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 30px; }
 .data-grid article { padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: white; min-width: 0; }
@@ -142,7 +137,6 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
   .process-grid li { padding-top: 17px; margin-bottom: 5px; }
   .proof-band { border-radius: 20px; }
   .proof-receipts a { padding: 14px; }
-  .demo-placeholder { min-height: 215px; }
   .site-footer { gap: 14px 18px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
@@ -332,3 +326,44 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
   to { opacity: 0; transform: scale(2.6); }
 }
 @keyframes badge-pulse { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.08); } }
+
+.check-link { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.check-link span { color: var(--primary); font-size: .52em; }
+.check-link:hover time { text-decoration: underline; text-underline-offset: .16em; }
+.relock-figure { min-width: 0; margin: 0; padding: clamp(22px, 3.2vw, 42px); border: 1px solid var(--line); background: white; border-radius: 22px; }
+.relock-figure figcaption, .relock-legend, .relock-figure dt { color: var(--muted); font-size: 14px; }
+.relock-figure strong { display: block; margin: 10px 0 20px; font: 700 clamp(52px,6vw,82px)/1 var(--display); color: var(--primary); letter-spacing: -.06em; }
+.relock-scale { height: 28px; border-radius: 5px; overflow: hidden; background: repeating-linear-gradient(-55deg,#e0e4f1 0 3px,#f1f3fa 3px 6px); }
+.relock-scale span { display: block; height: 100%; background: var(--primary); transform-origin: left; }
+.relock-legend, .relock-figure dl div { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.relock-legend { margin-top: 7px; }
+.relock-legend span:first-child { font-weight: 650; color: var(--primary); }
+.relock-figure dl { margin: 24px 0 0; }
+.relock-figure dl div { border-top: 1px solid var(--line); padding: 12px 0; }
+.relock-figure dl div:last-child { padding-bottom: 0; }
+.relock-figure dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+@media (max-width: 460px) {
+  .signal-metrics dd { font-size: 19px; }
+  .landing-stats > div:last-child dd { font-size: 19px; }
+  .relock-figure dl div { display: grid; gap: 2px; }
+}
+
+@media (max-width: 380px) {
+  .hero-signal { padding: 18px 14px; }
+  .signal-top { font-size: 11px; }
+  .signal-metrics dd { font-size: clamp(16px, 5vw, 19px); }
+  .hero-actions { gap: 10px; }
+  .hero-actions .button { font-size: 14px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .relock-scale span { animation: relock-fill 550ms var(--ease-motion) both; }
+}
+@keyframes relock-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media (max-width: 370px) {
+  .site-nav .button-small { padding-inline: 11px; gap: 6px; }
+  .site-nav .wordmark { gap: 6px; font-size: 18px; }
+  .hero-copy h1 { font-size: 14vw; }
+  .hero-actions .button { padding-inline: 12px; gap: 6px; }
+  .hero-actions .text-link { gap: 4px; }
+}

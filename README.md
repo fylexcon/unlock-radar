@@ -57,7 +57,7 @@ flowchart TB
     FORMS["Routes /api/feedback · /api/subscribe"]
   end
 
-  subgraph Worker["Scheduled worker (GitHub Actions, :47 every hour)"]
+  subgraph Worker["Scheduled worker (GitHub Actions, hourly target)"]
     REFRESH["scripts/refresh.ts"]
     STATE["lib/state.ts<br/>one update per (escrow:cliff, state)"]
   end
@@ -112,7 +112,7 @@ CoinGecko is the market layer of the agent: it decides whether an upcoming unloc
 
 **Warning rule:** the estimated unlock value is the cliff amount times `price_usd`. A warning needs a value of at least **$1,000** that is at least **50%** of aggregate DEX reserves or at least **1×** the 24-hour volume, a verified schedule, and market data younger than three hours ([`lib/watchlist.ts`](lib/watchlist.ts), [`lib/state.ts`](lib/state.ts)). The ratios describe the size of a release, not a price forecast. Valid zeros are kept apart from missing or empty fields (`parseCoinGeckoNumber`), so missing data never creates a zero-liquidity alarm.
 
-**Call budget:** one call per worker run. At the scheduled hourly rate that is at most **744** calls in a 31-day month, about **0.15%** of the hackathon plan's **500,000** calls a month. Visitor page loads and the replay make **0** calls. The research scan that sized the market used **53** calls in batches of 30 mints ([`scripts/unlock_density.py`](scripts/unlock_density.py), [output](research/data/unlock-density.json)).
+**Call budget:** one call per worker run. One successful refresh each hour would use **744** calls in a 31-day month, about **0.15%** of the hackathon plan's **500,000** calls a month. Manual runs and retries after failures can add calls. Visitor page loads and the replay make **0** CoinGecko calls. The research scan that sized the market used **53** calls in batches of 30 mints ([`scripts/unlock_density.py`](scripts/unlock_density.py), [output](research/data/unlock-density.json)).
 
 ## Repo map
 
@@ -157,7 +157,7 @@ Snapshots are written to `.radar/feed.json`, or to Supabase when `SUPABASE_URL` 
 - **Small, fixed watchlist.** Two Streamflow escrows: one upcoming cliff (doge-head-coin) and one historical cliff (NEET). It is not a scan of every Solana unlock.
 - **Streamflow only.** Jupiter Lock and other vesting programs aren't tracked yet.
 - **One token account.** Receipts follow the recipient's token account only. Moves through other wallets or token accounts aren't followed, and a transfer is never labeled a sale.
-- **Schedule depends on GitHub.** The worker is set to run every hour, but GitHub can delay or skip scheduled runs. So far it has run 7 times (the scheduled run on Dec 11 at 08:15 UTC and 6 started by hand), and the site labels any snapshot older than three hours as Cached.
+- **Schedule depends on GitHub.** The worker targets one refresh per UTC hour with two retry opportunities. GitHub can delay or skip all three. The [status page](https://unlockradar-app.vercel.app/status) shows the actual last check, and the site marks snapshots older than three hours as cached. See the [run history](https://github.com/fylexcon/unlock-radar/actions/workflows/radar.yml) and [refresh rules](docs/refresh-trigger.md).
 - **One market snapshot per run.** Market figures can lag fast markets, and the historical NEET replay is never priced with current data.
 - **Not financial advice.** The ratios show the scale of a release, not where the price will go.
 

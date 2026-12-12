@@ -2,7 +2,7 @@
 
 on:
   schedule:
-    - cron: '47 * * * *'
+    - cron: '7,27,47 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -55,24 +55,13 @@ jobs:
               git show FETCH_HEAD:feed.json > .radar/feed.json
             fi
           fi
-      # The hourly external cron dispatches this workflow (docs/refresh-trigger.md).
-      # GitHub's own schedule is a backup: it skips when a run in the last 40 minutes
-      # already refreshed the feed, so the worker still makes one run per hour.
       - id: fresh
-        name: Skip a backup run when the feed is fresh
-        if: github.event_name == 'schedule' && steps.mode.outputs.use_branch == 'true'
-        shell: bash
-        run: |
-          skip=false
-          if [ -f .radar/feed.json ]; then
-            checked=$(jq -r '.checkedAt // empty' .radar/feed.json)
-            if [ -n "$checked" ]; then
-              age=$(( $(date -u +%s) - $(date -u -d "$checked" +%s) ))
-              echo "Feed last checked at $checked (${age}s ago)."
-              if [ "$age" -ge 0 ] && [ "$age" -lt 2400 ]; then skip=true; fi
-            fi
-          fi
-          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+        name: Skip scheduled retries after a successful refresh this UTC hour
+        if: github.event_name == 'schedule'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node --import tsx scripts/check-cadence.ts
       - name: Refresh feed
         if: steps.fresh.outputs.skip != 'true'
         env:
