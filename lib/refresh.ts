@@ -346,11 +346,22 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
     }
   });
 
+  // Let the scan pick up prior watches that failed to load, so a failed batch
+  // cannot push the previous leaders out of the ranking. A found row replaces its fallback.
+  const loadedEscrows = new Set(watched.filter(({ event }) => event.scheduleVerifiedAt === nowIso)
+    .map(({ event }) => event.escrow));
+  let kept = watched;
   const pool = [...watched];
   try {
-    const found = await discoverCliffs(rpc, nowMs, new Set(targets.map(target => target.escrow)));
+    const found = await discoverCliffs(rpc, nowMs, new Set([...pinned, ...loadedEscrows]));
+    const replaced = new Set(found.map(event => event.escrow));
+    kept = watched.filter(({ event }) => !replaced.has(event.escrow));
+    pool.splice(0, pool.length, ...kept);
     for (const event of found) {
-      pool.push({ event: { ...event, scheduleSource: "solana_rpc", scheduleVerifiedAt: nowIso, scheduleState: "verified" } });
+      pool.push({
+        event: { ...event, scheduleSource: "solana_rpc", scheduleVerifiedAt: nowIso, scheduleState: "verified" },
+        old: previous?.events.find(entry => entry.id === event.id),
+      });
     }
   } catch (err) {
     solanaErrors.push(err instanceof Error ? err.message : "Streamflow discovery unavailable.");
@@ -391,17 +402,28 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
     const value = Number(row.event.amount) * quote.priceUsd;
     return Number.isFinite(value) && value > 0 ? [{ row, value }] : [];
   });
-  const ranked = priced.sort((a, b) => b.value - a.value || a.row.event.id.localeCompare(b.row.event.id))
+  let ranked = priced.sort((a, b) => b.value - a.value || a.row.event.id.localeCompare(b.row.event.id))
     .slice(0, RANK_LIMIT).map(({ row }, i) => {
       row.event.rank = i + 1;
       return row;
     });
-  const ranking = {
+  let ranking: NonNullable<RunSummary["ranking"]> = {
     complete: !solanaErrors.length && !coingeckoError && (!candidates.length || !!priced.length),
     candidates: candidates.length, priced: priced.length, ranked: ranked.length, marketCalls,
   };
+  // With no verified schedule to rank, keep the previous order and counts and
+  // mark them partial, rather than publish an empty ranking.
+  if (!candidates.length && solanaErrors.length && previous?.run?.ranking?.ranked) {
+    ranked = kept.filter(row => row.old?.rank && isUpcoming(row))
+      .sort((a, b) => a.old!.rank! - b.old!.rank!)
+      .map(row => {
+        row.event.rank = row.old!.rank;
+        return row;
+      });
+    ranking = { ...previous.run.ranking, ranked: ranked.length, complete: false, marketCalls };
+  }
   // Keep pinned examples, past cliffs and prior evidence on degraded runs.
-  const scheduleResults = [...ranked, ...watched.filter(row => !row.event.rank && (
+  const scheduleResults = [...ranked, ...kept.filter(row => !row.event.rank && (
     pinned.has(row.event.escrow) || !isUpcoming(row) || !ranking.complete || !markets.has(row.event.mint)
   ))];
   const schedulesLoaded = scheduleResults.filter(({ event }) => event.scheduleVerifiedAt === nowIso &&

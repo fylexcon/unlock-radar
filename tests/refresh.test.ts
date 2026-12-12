@@ -798,3 +798,32 @@ test("scan failures retain prior watches, and a failed price batch leaves a retr
   assert.ok(partial.events.some(event => event.rank));
   assert.equal(healthySnapshot(partial), false);
 });
+
+test("a Solana outage keeps the previous ranking, and a failed prior batch cannot drop the leaders", async () => {
+  const scan = scanFixture();
+  const feed = await refreshFeed(undefined, scan.options());
+  const base = scan.options(scan.now + 3600000);
+
+  const outage = await refreshFeed(feed, { ...base, fetchImpl: async (input, init) =>
+    String(input) === MOCK_RPC_URL ? new Response("", { status: 429 }) : base.fetchImpl(input, init) });
+  assert.equal(outage.run?.solana.status, "error");
+  assert.equal(outage.run?.ranking?.complete, false);
+  assert.equal(outage.run?.ranking?.ranked, 25);
+  assert.equal(outage.run?.ranking?.candidates, feed.run?.ranking?.candidates);
+  assert.deepEqual(outage.events.filter(e => e.rank).map(e => [e.escrow, e.rank]),
+    feed.events.filter(e => e.rank).map(e => [e.escrow, e.rank]));
+  assert.equal(healthySnapshot(outage), false);
+
+  let batches = 0;
+  const failed = await refreshFeed(feed, { ...base, fetchImpl: async (input, init) => {
+    if (String(input) === MOCK_RPC_URL && JSON.parse(String(init?.body)).method === "getMultipleAccounts" &&
+        ++batches === 1) return new Response("", { status: 429 });
+    return base.fetchImpl(input, init);
+  } });
+  assert.equal(failed.run?.ranking?.complete, false);
+  assert.equal(failed.events[0].escrow, "escrow-0");
+  assert.equal(failed.events[0].rank, 1);
+  assert.equal(failed.events[0].scheduleState, "verified");
+  assert.equal(new Set(failed.events.map(e => e.escrow)).size, failed.events.length);
+  assert.equal(failed.events.filter(e => e.rank).length, 25);
+});
