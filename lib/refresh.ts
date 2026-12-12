@@ -1,4 +1,5 @@
 ﻿import { Contract, decodeStream } from "@streamflow/stream";
+import { healthySnapshot } from "./cadence";
 import { mergeUpdates } from "./state";
 import { observeMovement, observeWithdrawal, formatAmount, type Transaction } from "./transactions";
 import { assessMarket, eventFromSchedule, STREAMFLOW, WATCHLIST } from "./watchlist";
@@ -7,6 +8,8 @@ import type {
   MarketState,
   Movement,
   RadarEvent,
+  RefreshTrigger,
+  RunRecord,
   RunSummary,
   SourceHealth,
   Withdrawal,
@@ -23,6 +26,7 @@ const MAX_PAGES = 5;
 const STREAMFLOW_ACCOUNT_SIZE = 1104;
 
 export type RefreshOptions = {
+  trigger?: RefreshTrigger;
   fetchImpl?: typeof fetch;
   now?: () => Date;
   rpcUrl?: string;
@@ -297,6 +301,23 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
   const nowMs = nowDate.getTime();
   const rpc = rpcClient(url, fetchImpl);
 
+  function recordRun(snapshot: Feed & { run: RunSummary }): Feed {
+    const trigger = options?.trigger ?? "manual";
+    const { newUpdates, suppressedDuplicates } = snapshot.run;
+    const record: RunRecord = {
+      at: nowIso,
+      trigger,
+      status: snapshot.mode === "cached" ? "failed" : healthySnapshot(snapshot) ? "healthy" : "partial",
+      newUpdates,
+      suppressedDuplicates,
+    };
+    return {
+      ...snapshot,
+      run: { ...snapshot.run, trigger },
+      runHistory: [record, ...(previous?.runHistory ?? [])].slice(0, 24),
+    };
+  }
+
   let schedulesLoaded = 0;
   const solanaErrors: string[] = [];
 
@@ -502,14 +523,14 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
       solana: solanaHealth,
       coingecko: coingeckoHealth,
     };
-    return {
+    return recordRun({
       mode: "cached",
       checkedAt: previous.checkedAt,
       lastAttemptAt: nowIso,
       events: preservedEvents,
       updates: preservedUpdates,
       run,
-    };
+    });
   }
 
   const snapshotCheckedAt = schedulesLoaded > 0 ? nowIso : (previous?.checkedAt ?? nowIso);
@@ -526,12 +547,12 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
     coingecko: coingeckoHealth,
   };
 
-  return {
+  return recordRun({
     mode: "live",
     checkedAt: snapshotCheckedAt,
     lastAttemptAt: nowIso,
     events,
     updates,
     run,
-  };
+  });
 }

@@ -4,9 +4,9 @@
 import { Brand, CoinGeckoBadge } from "./brand";
 
 import "./dashboard.css";
-import { type KeyboardEvent, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 
-import { healthySnapshot } from "../lib/cadence";
+import { healthySnapshot, MAX_SNAPSHOT_AGE_MS, snapshotMode } from "../lib/cadence";
 import type { Feed, RadarEvent } from "../lib/feed";
 import {
   buildReplaySteps,
@@ -197,7 +197,7 @@ function ReplayWalkthrough({
         : "Scheduled Cliff Amount";
 
   const stageSummary = isRelockOutcome
-    ? "The next transfer from the recipient account funded a new Streamflow escrow."
+    ? currentStep.description
     : isMovementStage
       ? "The next transfer moved tokens out of the recipient account. Its purpose is unknown."
       : isWithdrawalStage
@@ -753,7 +753,7 @@ function EventCard({
           <div className="market-head">
             <span className="market-label">CoinGecko On-Chain Market Context</span>
             <div className="market-head-meta">
-              {event.marketState === "stale" ? (
+              {event.marketState === "stale" || Date.parse(referenceIso) - Date.parse(market.at) > MAX_SNAPSHOT_AGE_MS ? (
                 <span className="badge badge-amber">Stale Snapshot · Preserved</span>
               ) : null}
               <span className="mono banner-meta">
@@ -842,8 +842,8 @@ function EventCard({
       ) : (
         <div className="market-missing">
           <span>
-            {isReplay
-              ? "No contemporaneous CoinGecko snapshot attached — historical replay is never priced with current spot data."
+            {isReplay || (!cliffInFuture && event.scheduleState !== "canceled")
+              ? "Historical pricing is deliberately omitted for past unlocks. Today’s CoinGecko price would misrepresent the event."
               : "CoinGecko market snapshot unavailable — omitted rather than estimated or zero-filled."}
           </span>
           <span className="badge badge-slate">Unpriced</span>
@@ -1007,17 +1007,28 @@ function EventCard({
           {event.movement ? (
             <>
               <div className="stage-main mono" title={event.movement.amount}>
-                {formatTokenAmount(event.movement.amount)} {event.symbol}
+                {formatTokenAmount(event.movement.amount, 6)} {event.symbol}
               </div>
               <div className="stage-rows">
                 <div className="stage-row">
                   <span className="stage-key">Outcome</span>
                   <span className="stage-val">
                     {event.movement.kind === "new_lock"
-                      ? `New Streamflow Escrow${relockShare ? ` (equivalent to ${relockShare} of the claim amount)` : ""}`
+                      ? `Verified Streamflow relock${relockShare ? ` (${relockShare} of the claim)` : ""}`
                       : `Same-Mint Debit${relockShare ? ` (equivalent to ${relockShare} of the claim amount)` : ""}`}
                   </span>
                 </div>
+                {event.movement.additionalTransfers?.map(({ amount, destination }, index) => (
+                  <div className="stage-row" key={`${destination}-${index}`}>
+                    <span className="stage-key">Separate transfer in this transaction</span>
+                    <span className="stage-val mono">
+                      {formatTokenAmount(amount, 6)} {event.symbol} to{" "}
+                      <a href={solscanAccountUrl(destination)} target="_blank" rel="noopener noreferrer" title={destination}>
+                        {shortenAddress(destination)} ↗
+                      </a>
+                    </span>
+                  </div>
+                ))}
                 {remainderRaw !== null && remainderShare !== null ? (
                   <div className="stage-row">
                     <span className="stage-key">Outside this deposit</span>
@@ -1086,7 +1097,7 @@ function EventCard({
 }
 
 export function RadarDashboard({
-  liveFeed,
+  liveFeed: snapshot,
   replayFeed,
   initialMode,
   renderedAt,
@@ -1097,6 +1108,20 @@ export function RadarDashboard({
   renderedAt: string;
 }) {
   const [viewMode, setViewMode] = useState<ViewMode>(initialMode);
+  const [now, setNow] = useState(renderedAt);
+  useEffect(() => {
+    const update = () => setNow(new Date().toISOString());
+    const onVisibility = () => { if (!document.hidden) update(); };
+    update();
+    const timer = window.setInterval(update, 30_000);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+  const mode = snapshotMode(snapshot, Date.parse(now));
+  const liveFeed = useMemo(() => ({ ...snapshot, mode }), [snapshot, mode]);
   const replaySteps = useMemo(() => buildReplaySteps(replayFeed.events), [replayFeed.events]);
   const [stepIndex, setStepIndex] = useState<number>(0);
 
@@ -1120,7 +1145,7 @@ export function RadarDashboard({
   const referenceIso =
     viewMode === "replay"
       ? (currentStep?.at ?? replayFeed.checkedAt)
-      : renderedAt;
+      : now;
 
   const warningCount = activeEvents.filter((event) =>
     isActiveWarning(event, referenceIso),
@@ -1224,7 +1249,7 @@ export function RadarDashboard({
             <span>
               Showing the last timestamped snapshot from{" "}
               <strong className="mono">{formatUtcTimestamp(liveFeed.checkedAt)}</strong> (
-              {formatAge(liveFeed.checkedAt, renderedAt)}).
+              {formatAge(liveFeed.checkedAt, now)}).
             </span>
           </div>
           <button
@@ -1242,7 +1267,7 @@ export function RadarDashboard({
             <span>
               Snapshot time:{" "}
               <strong className="mono">{formatUtcTimestamp(liveFeed.checkedAt)}</strong> (
-              {formatAge(liveFeed.checkedAt, renderedAt)}).
+              {formatAge(liveFeed.checkedAt, now)}).
             </span>
           </div>
           <button
@@ -1268,7 +1293,7 @@ export function RadarDashboard({
                     (source) =>
                       `${source.label} — last observation ${
                         source.lastOkAt
-                          ? `${formatUtcTimestamp(source.lastOkAt)} (${formatAge(source.lastOkAt, renderedAt)})`
+                          ? `${formatUtcTimestamp(source.lastOkAt)} (${formatAge(source.lastOkAt, now)})`
                           : "no prior observation"
                       }`,
                   )
@@ -1295,7 +1320,7 @@ export function RadarDashboard({
           <span className="kpi-sub">
             {viewMode === "replay"
               ? `Step ${clampedStepIndex + 1} of ${Math.max(1, replaySteps.length)} · Recorded NEET bundle`
-              : `${snapshotLabel} · ${formatAge(liveFeed.checkedAt, renderedAt)}`}
+              : `${snapshotLabel} · ${formatAge(liveFeed.checkedAt, now)}`}
           </span>
         </div>
 
@@ -1358,7 +1383,7 @@ export function RadarDashboard({
             </div>
             <div className="telemetry-val mono">
               {run?.solana.lastOkAt
-                ? `${formatShortUtc(run.solana.lastOkAt)} (${formatAge(run.solana.lastOkAt, renderedAt)})`
+                ? `${formatShortUtc(run.solana.lastOkAt)} (${formatAge(run.solana.lastOkAt, now)})`
                 : formatShortUtc(liveFeed.checkedAt)}
             </div>
             <span className="telemetry-sub">
@@ -1379,7 +1404,7 @@ export function RadarDashboard({
             </div>
             <div className="telemetry-val mono">
               {run?.coingecko.lastOkAt
-                ? `${formatShortUtc(run.coingecko.lastOkAt)} (${formatAge(run.coingecko.lastOkAt, renderedAt)})`
+                ? `${formatShortUtc(run.coingecko.lastOkAt)} (${formatAge(run.coingecko.lastOkAt, now)})`
                 : formatShortUtc(liveFeed.checkedAt)}
             </div>
             <span className="telemetry-sub">

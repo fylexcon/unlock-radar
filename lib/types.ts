@@ -19,7 +19,11 @@ export type Market = {
 
 type Receipt = { signature: string; at: string; amount: string };
 export type Withdrawal = Receipt & { tokenAccount: string };
-export type Movement = Receipt & { kind: "new_lock" | "transfer"; destination: string };
+export type Movement = Receipt & {
+  kind: "new_lock" | "transfer";
+  destination: string;
+  additionalTransfers?: { amount: string; destination: string }[];
+};
 
 export type RadarEvent = {
   id: string;
@@ -57,7 +61,18 @@ export type SourceHealth = {
   error?: string;
 };
 
+export type RefreshTrigger = "scheduler" | "github-schedule" | "manual";
+
+export type RunRecord = {
+  at: string;
+  trigger: RefreshTrigger;
+  status: "healthy" | "partial" | "failed";
+  newUpdates: number;
+  suppressedDuplicates: number;
+};
+
 export type RunSummary = {
+  trigger?: RefreshTrigger;
   runNumber: number;
   checkedAt: string;
   newUpdates: number;
@@ -76,4 +91,5 @@ export type Feed = {
   events: RadarEvent[];
   updates?: RadarUpdate[];
   run?: RunSummary;
+  runHistory?: RunRecord[];
 };

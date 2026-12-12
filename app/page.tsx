@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getLive, getReplay } from "../lib/feed";
 import { healthySnapshot } from "../lib/cadence";
-import { isActiveWarning } from "../lib/state";
+import { isActiveWarning, relockSummary } from "../lib/state";
 import { STREAMFLOW } from "../lib/watchlist";
 import { CoinGeckoBadge } from "./brand";
 import { FeedbackForm } from "./feedback-form";
@@ -20,11 +20,11 @@ const steps = [
 ];
 
 const questions = [
-  ["What does Unlock Radar do?", "It watches a fixed list of Streamflow vesting escrows on Solana. Before a cliff, it compares the size of the release with DEX liquidity and trading volume. After a cliff, it looks for the withdrawal and the first outgoing move of those tokens, and links each step to the transaction on Solscan."],
+  ["What does Unlock Radar do?", "It watches a fixed list of Streamflow vesting escrows on Solana. Before a cliff, it compares the size of the release with DEX liquidity and trading volume. After a cliff, it looks for the withdrawal and the first outgoing transaction from the recipient token account, and links each step to the transaction on Solscan."],
   ["What is a token unlock?", "A token unlock makes previously locked tokens available to claim. A cliff is a scheduled release at a specific time."],
   ["What triggers a market warning?", "An upcoming verified unlock qualifies when its estimated value is at least $1,000 and reaches at least 50% of aggregate DEX reserves or one times reported 24-hour volume. These ratios describe the scale of a release, not a price forecast."],
   ["Where does the data come from?", "Schedules, withdrawals and transfers come from finalized Solana mainnet data read over Helius JSON-RPC. Token price, aggregate DEX reserves and 24-hour volume come from the CoinGecko Pro on-chain API."],
-  ["How often is the feed checked?", "The worker targets one update per hour and has two extra chances to run if GitHub misses a check. GitHub can delay or skip scheduled runs, so the radar always shows the snapshot time and labels a snapshot older than three hours as cached."],
+  ["How often is the feed checked?", "An external scheduler triggers the worker hourly, with GitHub’s schedule as a backup. The radar shows the snapshot time and labels a snapshot older than three hours as cached."],
   ["What can a receipt prove?", "A receipt proves a withdrawal and the first same-mint debit from the recipient token account. A relock needs a matching Streamflow escrow deposit. If transaction history is incomplete, the outcome stays unknown."],
   ["What are the limits?", "Coverage is a small, fixed Streamflow watchlist, not every Solana token. Jupiter Lock and other vesting programs are not tracked yet. Sales through a different wallet or token account are not detected. Missing market data is shown as unavailable, never filled in."],
   ["Is this financial advice?", "No. Unlock Radar shows public data and simple ratios. It does not predict prices or recommend trades. Verify every receipt on Solscan before acting."],
@@ -128,14 +128,14 @@ export default async function HomePage({ searchParams }: {
           <div>
             <p className="eyebrow">On-chain proof</p>
             <h2>Every confirmed move comes with a receipt.</h2>
-            <p>The recipient claimed NEET {proof?.withdrawal && formatDurationBetween(proof.scheduledAt, proof.withdrawal.at)?.slice(1)} after the scheduled unlock. The next outgoing transfer funded another Streamflow escrow.</p>
+            <p>The recipient claimed NEET {proof?.withdrawal && formatDurationBetween(proof.scheduledAt, proof.withdrawal.at)?.slice(1)} after the scheduled unlock. {proof && relockSummary(proof)}</p>
           </div>
           <div className="proof-receipts">
             {proof?.withdrawal && <a href={solscanTxUrl(proof.withdrawal.signature)}>
               <span><strong>Withdrawal confirmed</strong><small>{formatTokenAmount(proof.withdrawal.amount)} {proof.symbol}</small></span><span>Solscan ↗</span>
             </a>}
             {proof?.movement && <a href={solscanTxUrl(proof.movement.signature)}>
-              <span><strong>Relock confirmed</strong><small>{formatTokenAmount(proof.movement.amount)} {proof.symbol}{share ? " · Equivalent to " + share + " of the claim amount" : ""}</small></span><span>Solscan ↗</span>
+              <span><strong>Relock confirmed</strong><small>{formatTokenAmount(proof.movement.amount)} {proof.symbol}{share ? " · " + share + " of the claim" : ""}</small></span><span>Solscan ↗</span>
             </a>}
           </div>
         </section>
@@ -144,7 +144,7 @@ export default async function HomePage({ searchParams }: {
             <div>
               <p className="eyebrow">Recorded replay · NEET</p>
               <h2 id="replay-heading">How much went back into escrow?</h2>
-              <p>Follow the recipient account through its first outgoing transfer. Compare the amount that entered a new escrow with the original claim.</p>
+              <p>Inspect the first outgoing transaction. Compare the escrow deposit with the claim and see the separate transfer in the same receipt.</p>
               <a className="button button-dark" href="/app?mode=replay">Step through the evidence <span aria-hidden="true">→</span></a>
             </div>
             <figure className="relock-figure">
