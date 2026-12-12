@@ -151,6 +151,50 @@ function createMockFetch(overrides: MockOverrides = {}): typeof fetch {
   }) as typeof fetch;
 }
 
+test("retry transient RPC and pricing responses with backoff and Retry-After", async () => {
+  const base = createMockFetch();
+  let scans = 0, prices = 0;
+  const delays: number[] = [];
+  const feed = await refreshFeed(undefined, {
+    now: () => new Date("2026-12-10T09:00:00Z"), rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY,
+    sleep: async (ms) => { delays.push(ms); },
+    fetchImpl: async (input, init) => {
+      if (input === MOCK_RPC_URL && JSON.parse(String(init?.body)).method === "getProgramAccounts" &&
+          ++scans < 3) return new Response("", { status: 503 });
+      if (input !== MOCK_RPC_URL && ++prices === 1) {
+        return new Response("", { status: 429, headers: { "Retry-After": "2" } });
+      }
+      return base(input, init);
+    },
+  });
+  assert.equal(scans, 3);
+  assert.equal(prices, 2);
+  assert.equal(feed.run?.ranking?.marketCalls, 2);
+  assert.equal(feed.runHistory?.[0].status, "healthy");
+  assert.equal(delays.length, 3);
+  assert.ok(delays[0] > 0 && delays[1] > delays[0]);
+  assert.equal(delays[2], 2000);
+});
+
+test("retry at most three times, never on permanent errors or beyond the time budget", async () => {
+  for (const [status, after, attempts] of [[502, "", 3], [403, "", 1], [429, "3600", 1],
+    [503, new Date(Date.now() + 3600000).toUTCString(), 1]] as const) {
+    const base = createMockFetch();
+    let calls = 0;
+    const feed = await refreshFeed(undefined, {
+      now: () => new Date("2026-12-10T09:00:00Z"), rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY,
+      sleep: async () => {},
+      fetchImpl: async (input, init) => {
+        if (input === MOCK_RPC_URL) return base(input, init);
+        calls++;
+        return new Response("", { status, headers: { "Retry-After": after } });
+      },
+    });
+    assert.equal(calls, attempts);
+    assert.equal(feed.runHistory?.[0].status, "partial");
+  }
+});
+
 test("refreshFeed suppresses duplicate updates on consecutive identical runs", async () => {
   const t1 = new Date("2026-12-10T09:00:00.000Z");
   const t2 = new Date("2026-12-10T10:00:00.000Z");
@@ -733,7 +777,7 @@ function scanFixture() {
     }
     const mints = String(input).split("/").at(-1)!.split(",");
     batches.push(mints);
-    if (failBatch === batches.length) return new Response("", { status: 429 });
+    if (failBatch && batches.length >= failBatch) return new Response("", { status: 429 });
     return Response.json({ data: mints.filter(mint => mint !== rows[3].mint).map(address => ({
       attributes: { address, symbol: "TOKEN", price_usd: address === rows[0].mint ? "9000" : "100",
         total_reserve_in_usd: address === rows[0].mint ? null : "1000" },
@@ -817,7 +861,7 @@ test("a Solana outage keeps the previous ranking, and a failed prior batch canno
   let batches = 0;
   const failed = await refreshFeed(feed, { ...base, fetchImpl: async (input, init) => {
     if (String(input) === MOCK_RPC_URL && JSON.parse(String(init?.body)).method === "getMultipleAccounts" &&
-        ++batches === 1) return new Response("", { status: 429 });
+        ++batches <= 3) return new Response("", { status: 429 });
     return base.fetchImpl(input, init);
   } });
   assert.equal(failed.run?.ranking?.complete, false);

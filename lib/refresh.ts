@@ -41,11 +41,12 @@ export type RefreshOptions = {
   rpcUrl?: string;
   coingeckoApiKey?: string;
   evidenceBudgetMs?: number;
+  sleep?: (ms: number) => Promise<void>;
 };
 
 // The workflow job stops after eight minutes, and a killed job saves nothing.
 // Stop history lookups first, so the run still publishes an honest partial snapshot.
-const EVIDENCE_BUDGET_MS = 300_000;
+const RUN_BUDGET_MS = 300_000;
 const OUT_OF_TIME = { status: "incomplete", reason: "Run time budget reached before the history check finished." } as const;
 
 export function parseCoinGeckoNumber(raw: string | number | null | undefined): number | null {
@@ -60,7 +61,33 @@ export function parseCoinGeckoNumber(raw: string | number | null | undefined): n
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
-function rpcClient(url: string, fetchImpl: typeof fetch) {
+type RequestSource = (url: string, init: RequestInit, timeoutMs?: number) => Promise<Response>;
+
+function retryingRequests(fetchImpl: typeof fetch, deadline: number,
+  sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)),
+): RequestSource {
+  return async (url, init, timeoutMs = 12_000) => {
+    for (let attempt = 0; ; attempt++) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new Error("Refresh time budget exhausted.");
+      const response = await fetchImpl(url, {
+        ...init, signal: AbortSignal.timeout(Math.min(timeoutMs, remaining)),
+      });
+      if (attempt === 2 || ![429, 500, 502, 503, 504].includes(response.status)) return response;
+
+      const after = response.headers.get("Retry-After")?.trim();
+      const requested = !after ? 0 : /^\d+$/.test(after) ? Number(after) * 1000 : Date.parse(after) - Date.now();
+      const backoff = Math.floor(250 * 2 ** attempt * (1 + Math.random()));
+      const delay = Math.max(backoff, requested || 0);
+      // Never retry earlier than requested or let a long cooldown consume the run.
+      if (delay > 30_000 || Date.now() + delay >= deadline) return response;
+      await response.body?.cancel();
+      await sleep(delay);
+    }
+  };
+}
+
+function rpcClient(url: string, fetchImpl: RequestSource) {
   return async function rpc<T>(method: string, params: unknown[]): Promise<T> {
     let response: Response;
     try {
@@ -68,8 +95,7 @@ function rpcClient(url: string, fetchImpl: typeof fetch) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-        signal: AbortSignal.timeout(method === "getProgramAccounts" ? 210_000 : 12_000),
-      });
+      }, method === "getProgramAccounts" ? 210_000 : 12_000);
     } catch {
       throw new Error(`Solana ${method} could not connect.`);
     }
@@ -259,7 +285,7 @@ async function marketsFor(
   mints: string[],
   key: string,
   at: string,
-  fetchImpl: typeof fetch,
+  fetchImpl: RequestSource,
 ): Promise<Map<string, ParsedMarket>> {
   const tokens = mints.join(",");
   const endpoint = `https://pro-api.coingecko.com/api/v3/onchain/networks/solana/tokens/multi/${tokens}`;
@@ -267,7 +293,6 @@ async function marketsFor(
   try {
     response = await fetchImpl(endpoint, {
       headers: { "x-cg-pro-api-key": key, accept: "application/json" },
-      signal: AbortSignal.timeout(12000),
     });
   } catch {
     throw new Error("CoinGecko could not connect.");
@@ -293,12 +318,13 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
   const key = options?.coingeckoApiKey ?? process.env.COINGECKO_API_KEY;
   if (!url || !key) throw new Error("Set SOLANA_RPC_URL and COINGECKO_API_KEY before refreshing.");
 
-  const fetchImpl = options?.fetchImpl ?? globalThis.fetch;
+  const start = Date.now();
+  const fetchImpl = retryingRequests(options?.fetchImpl ?? globalThis.fetch, start + RUN_BUDGET_MS, options?.sleep);
   const nowDate = options?.now ? options.now() : new Date();
   const nowIso = nowDate.toISOString();
   const nowMs = nowDate.getTime();
   const rpc = rpcClient(url, fetchImpl);
-  const deadline = Date.now() + (options?.evidenceBudgetMs ?? EVIDENCE_BUDGET_MS);
+  const deadline = start + (options?.evidenceBudgetMs ?? RUN_BUDGET_MS);
 
   function recordRun(snapshot: Feed & { run: RunSummary }): Feed {
     const trigger = options?.trigger ?? "manual";
@@ -394,14 +420,18 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
   const markets = new Map<string, ParsedMarket>();
   let coingeckoError: string | undefined;
   let marketCalls = 0;
+  const marketFetch = retryingRequests(async (input, init) => {
+    if (marketCalls >= MAX_MARKET_CALLS) throw new Error("CoinGecko batch budget reached.");
+    marketCalls++;
+    return (options?.fetchImpl ?? globalThis.fetch)(input, init);
+  }, start + RUN_BUDGET_MS, options?.sleep);
   for (let i = 0; i < mints.length; i += MARKET_BATCH) {
     if (marketCalls >= MAX_MARKET_CALLS) {
       coingeckoError = "CoinGecko batch budget reached. Ranking is partial.";
       break;
     }
     try {
-      marketCalls++;
-      const batch = await marketsFor(mints.slice(i, i + MARKET_BATCH), key, nowIso, fetchImpl);
+      const batch = await marketsFor(mints.slice(i, i + MARKET_BATCH), key, nowIso, marketFetch);
       for (const [mint, market] of batch) markets.set(mint, market);
     } catch (err) {
       coingeckoError = err instanceof Error ? err.message : "CoinGecko market fetch failed.";
