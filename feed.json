@@ -1,7 +1,7 @@
 {
   "mode": "live",
-  "checkedAt": "2026-12-12T10:36:53.344Z",
-  "lastAttemptAt": "2026-12-12T10:36:53.344Z",
+  "checkedAt": "2026-12-12T15:32:24.652Z",
+  "lastAttemptAt": "2026-12-12T15:32:24.652Z",
   "events": [
     {
       "id": "9RrqCZDTX3ZE7zSb3kqJNCSAddi84H9x1EgsLL3S27PD:2026-12-25T09:50:00.000Z",
@@ -11,14 +11,14 @@
       "scheduledAt": "2026-12-25T09:50:00.000Z",
       "amount": "501160.999999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-12T10:36:53.344Z",
+      "scheduleVerifiedAt": "2026-12-12T15:32:24.652Z",
       "scheduleState": "verified",
       "market": {
-        "at": "2026-12-12T10:36:53.344Z",
-        "priceUsd": 1.1584569151,
-        "reserveUsd": 201748.91650276227,
-        "volumeUsd": 2403.48050545,
-        "estimatedUsd": 580573.4260284299,
+        "at": "2026-12-12T15:32:24.652Z",
+        "priceUsd": 1.1630176614,
+        "reserveUsd": 203097.28564944203,
+        "volumeUsd": 2252.0583949643,
+        "estimatedUsd": 582859.0942048843,
         "warning": true,
         "warningStatus": "triggered",
         "reserveLeg": "triggered",
@@ -35,7 +35,7 @@
       "scheduledAt": "2026-05-31T07:00:00.000Z",
       "amount": "25642128.226968",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-12T10:36:53.344Z",
+      "scheduleVerifiedAt": "2026-12-12T15:32:24.652Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -95,8 +95,8 @@
     }
   ],
   "run": {
-    "runNumber": 10,
-    "checkedAt": "2026-12-12T10:36:53.344Z",
+    "runNumber": 11,
+    "checkedAt": "2026-12-12T15:32:24.652Z",
     "newUpdates": 0,
     "suppressedDuplicates": 4,
     "watchlistTotal": 2,
@@ -104,13 +104,13 @@
     "upcomingPriced": 1,
     "solana": {
       "status": "ok",
-      "lastOkAt": "2026-12-12T10:36:53.344Z",
-      "lastCheckedAt": "2026-12-12T10:36:53.344Z"
+      "lastOkAt": "2026-12-12T15:32:24.652Z",
+      "lastCheckedAt": "2026-12-12T15:32:24.652Z"
     },
     "coingecko": {
       "status": "ok",
-      "lastOkAt": "2026-12-12T10:36:53.344Z",
-      "lastCheckedAt": "2026-12-12T10:36:53.344Z"
+      "lastOkAt": "2026-12-12T15:32:24.652Z",
+      "lastCheckedAt": "2026-12-12T15:32:24.652Z"
     }
   }
 }
