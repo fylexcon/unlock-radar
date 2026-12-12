@@ -1,5 +1,5 @@
 ﻿import { decodeCliff, discoverCliffs, readPriorWatches, type Rpc } from "./discovery";
-import { healthySnapshot } from "./cadence";
+import { healthySnapshot, meetsPriceTolerance } from "./cadence";
 import { mergeUpdates } from "./state";
 import { observeMovement, observeWithdrawal, formatAmount, type Transaction } from "./transactions";
 import { assessMarket, eventFromSchedule, RANK_LIMIT, STREAMFLOW, WATCHLIST, WEEK } from "./watchlist";
@@ -343,7 +343,10 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
     };
   }
 
+  // Core errors make the snapshot partial. Receipt checks for cliffs that have
+  // passed are follow-ups: they are reported per card and in run.followUps.
   const solanaErrors: string[] = [];
+  const followUpErrors: string[] = [];
   const pinned = new Set(WATCHLIST.map(target => target.escrow));
   // Re-read prior picks even when they disappear from the open-account scan.
   // This catches cancellations and follows recipients after the cliff.
@@ -371,7 +374,8 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
       event.scheduleState = "verified";
       return { event, recipient: loaded.recipient, old };
     } catch (err) {
-      solanaErrors.push(
+      const followUp = !pinned.has(target.escrow) && Date.parse(target.scheduledAt) <= nowMs;
+      (followUp ? followUpErrors : solanaErrors).push(
         err instanceof Error ? err.message : `Failed to load schedule for ${target.symbol}.`,
       );
       const old = previous?.events.find((entry) => entry.escrow === target.escrow);
@@ -534,13 +538,13 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
           }
         }
         if (incompleteReason) {
-          solanaErrors.push(incompleteReason);
+          followUpErrors.push(incompleteReason);
           event.evidenceState = "incomplete_history";
         } else {
           event.evidenceState = event.withdrawal ? "checked" : "awaiting";
         }
       } catch (err) {
-        solanaErrors.push(
+        followUpErrors.push(
           err instanceof Error ? err.message : `Transaction evidence failed for ${event.symbol}.`,
         );
         event.evidenceState = "unavailable";
@@ -550,7 +554,7 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
   );
 
   const solanaHealth: SourceHealth =
-    schedulesLoaded === events.length && solanaErrors.length === 0
+    schedulesLoaded > 0 && solanaErrors.length === 0
       ? { status: "ok", lastOkAt: nowIso, lastCheckedAt: nowIso }
       : schedulesLoaded > 0
         ? {
@@ -587,7 +591,7 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
               lastCheckedAt: nowIso,
               error: "CoinGecko returned no valid market fields for upcoming watchlist.",
             }
-          : upcomingPriced < watchedUpcoming || (candidates.length > 0 && priced.length === 0)
+          : !meetsPriceTolerance(upcomingPriced, watchedUpcoming) || (candidates.length > 0 && priced.length === 0)
             ? {
                 status: "partial",
                 lastOkAt: nowIso,
@@ -599,6 +603,16 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
                 lastOkAt: nowIso,
                 lastCheckedAt: nowIso,
               };
+
+  const pastCliff = events.filter(event =>
+    event.scheduleState !== "canceled" && Date.parse(event.scheduledAt) <= nowMs);
+  const followUps: NonNullable<RunSummary["followUps"]> = {
+    total: pastCliff.length,
+    awaiting: pastCliff.filter(event => event.evidenceState === "awaiting").length,
+    incomplete: pastCliff.filter(event =>
+      event.evidenceState === "incomplete_history" || event.evidenceState === "unavailable").length,
+    ...(followUpErrors.length ? { error: followUpErrors[0] } : {}),
+  };
 
   const anyLiveSuccess = schedulesLoaded > 0 || upcomingPriced > 0;
   if (!anyLiveSuccess) {
@@ -656,6 +670,7 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
     ranking,
     schedulesLoaded,
     upcomingPriced,
+    followUps,
     solana: solanaHealth,
     coingecko: coingeckoHealth,
   };

@@ -35,7 +35,22 @@ export function shouldSkipRefresh(feed: Feed | undefined, now: number, trigger: 
   return isAutomatic(trigger) && refreshedThisHour(feed, now);
 }
 
-// A live run can still contain fallback schedules, stale prices or incomplete history.
+// The health rule. /status and /methodology render these constants.
+// A snapshot is healthy when the run finished and published it, the core scan
+// loaded (open-account scan, prior-watch batch, every pinned or upcoming
+// schedule), every price batch answered, every ranked row carries a price from
+// this run, and at least PRICE_TOLERANCE of the upcoming watched cliffs do.
+// Receipt checks for cliffs that have passed are follow-ups: pending,
+// incomplete or unavailable follow-ups are shown per card and never make a
+// snapshot partial.
+export const PRICE_TOLERANCE = 0.9;
+const PRICE_TOLERANCE_PCT = Math.round(PRICE_TOLERANCE * 100);
+const PINNED = new Set(WATCHLIST.map(({ escrow }) => escrow));
+
+export function meetsPriceTolerance(priced: number, total: number): boolean {
+  return priced * 100 >= PRICE_TOLERANCE_PCT * total;
+}
+
 export function healthySnapshot(feed: Feed): boolean {
   const { checkedAt, events, run } = feed;
   if (feed.mode !== "live" || !run || run.checkedAt !== checkedAt ||
@@ -45,36 +60,44 @@ export function healthySnapshot(feed: Feed): boolean {
 
   const checked = Date.parse(checkedAt);
   if (!Number.isFinite(checked) || !Array.isArray(events) ||
-      run.watchlistTotal !== events.length || run.schedulesLoaded !== events.length ||
+      run.watchlistTotal !== events.length ||
+      run.schedulesLoaded !== events.filter(event => event?.scheduleVerifiedAt === checkedAt &&
+        event.scheduleState !== "unavailable").length ||
       new Set(events.map(event => event?.escrow)).size !== events.length ||
       (!run.ranking && events.length !== WATCHLIST.length) ||
       !WATCHLIST.every(({ escrow }) => events.some(event => event?.escrow === escrow))) return false;
+
+  const fresh = (event: Feed["events"][number]) =>
+    event.marketState === "fresh" && event.market?.at === checkedAt;
 
   if (run.ranking) {
     const { complete, candidates, priced, ranked } = run.ranking;
     const rows = events.filter(event => event.rank !== undefined);
     if (!complete || candidates < priced || ranked !== Math.min(priced, RANK_LIMIT) ||
         rows.length !== ranked || rows.some((event, i) =>
-          event.rank !== i + 1 || event.scheduleState !== "verified" ||
+          event.rank !== i + 1 || event.scheduleState !== "verified" || !fresh(event) ||
           Date.parse(event.scheduledAt) <= checked || Date.parse(event.scheduledAt) > checked + WEEK ||
           !event.market || !Number.isFinite(event.market.estimatedUsd) || event.market.estimatedUsd <= 0 ||
           (i > 0 && rows[i - 1].market!.estimatedUsd < event.market.estimatedUsd))) return false;
   }
 
   let upcoming = 0;
+  let priced = 0;
   for (const event of events) {
-    if (event.scheduleVerifiedAt !== checkedAt || event.scheduleSource !== "solana_rpc" ||
-        event.evidenceState === "unavailable" || event.evidenceState === "incomplete_history") return false;
-    if (event.scheduleState === "canceled") continue;
     const scheduled = Date.parse(event.scheduledAt);
-    if (event.scheduleState !== "verified" || !Number.isFinite(scheduled)) return false;
-    if (scheduled > checked) {
-      if (event.marketState !== "fresh" || event.market?.at !== checkedAt) return false;
-      upcoming++;
-    }
+    const live = event.scheduleState !== "canceled" && scheduled > checked;
+    // A follow-up may fail to reload; the core scan may not.
+    if (!live && !PINNED.has(event.escrow)) continue;
+    if (event.scheduleVerifiedAt !== checkedAt || event.scheduleSource !== "solana_rpc" ||
+        !Number.isFinite(scheduled) ||
+        (event.scheduleState !== "verified" && event.scheduleState !== "canceled")) return false;
+    if (!live) continue;
+    upcoming++;
+    if (fresh(event)) priced++;
   }
 
-  return run.upcomingPriced === upcoming &&
+  return run.upcomingPriced === priced &&
+    meetsPriceTolerance(priced, upcoming) &&
     run.coingecko.status === (upcoming ? "ok" : "skipped");
 }
 

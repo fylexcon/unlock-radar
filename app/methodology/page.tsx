@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PRICE_TOLERANCE } from "../../lib/cadence";
 import { STREAMFLOW } from "../../lib/watchlist";
 import { CoinGeckoBadge } from "../brand";
 import { SiteFooter, SiteNav } from "../site";
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default function MethodologyPage() {
+  const tolerancePct = Math.round(PRICE_TOLERANCE * 100);
   return (
     <div className="landing">
       <SiteNav />
@@ -50,6 +52,17 @@ export default function MethodologyPage() {
             <li><strong>Transfer:</strong> any other verified same-mint debit. Unlock Radar does not label it as a sale.</li>
           </ul>
           <p>If a history page is full or a transaction cannot be fetched, the outcome is <strong>history incomplete</strong>. That is never shown as &ldquo;no movement&rdquo;.</p>
+        </section>
+
+        <section aria-labelledby="m-health">
+          <h2 id="m-health">4. Snapshot health</h2>
+          <p>Each run is labeled <strong>healthy</strong>, <strong>partial</strong> or <strong>cached</strong>:</p>
+          <ul>
+            <li><strong>Healthy:</strong> the open-account scan, prior-watch batch, every pinned and upcoming schedule, and every CoinGecko price batch succeeded, every ranked row has a fresh price from that run, and at least <strong>{tolerancePct}%</strong> of upcoming watched schedules priced. Automatic triggers skip the rest of the UTC hour once a healthy snapshot is stored.</li>
+            <li><strong>Partial:</strong> a core scan or batch error occurred, a ranked row is unpriced, or fewer than <strong>{tolerancePct}%</strong> of upcoming watched schedules priced. Backup triggers keep retrying within the hour.</li>
+            <li><strong>Post-cliff follow-ups:</strong> receipt checks for cliffs that have already passed (awaiting claim, incomplete history or unavailable RPC) are reported on each card and on the status page, and never make a snapshot partial.</li>
+            <li><strong>Cached:</strong> the snapshot is older than three hours, or all live sources failed and the last stored snapshot was kept.</li>
+          </ul>
         </section>
 
         <section aria-labelledby="m-limits">

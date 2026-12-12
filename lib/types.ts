@@ -88,6 +88,13 @@ export type RunSummary = {
     ranked: number;
     marketCalls: number;
   };
+  // Receipt checks for cliffs that have passed. They never change the health label.
+  followUps?: {
+    total: number;
+    awaiting: number;
+    incomplete: number;
+    error?: string;
+  };
   solana: SourceHealth;
   coingecko: SourceHealth;
 };

@@ -745,6 +745,7 @@ function scanFixture() {
   const history: string[] = [];
   let failScan = false;
   let failBatch = 0;
+  let unlisted = new Set<string>();
   const fetchImpl: typeof fetch = async (input, init) => {
     if (String(input) === MOCK_RPC_URL) {
       const { method, params } = JSON.parse(String(init?.body));
@@ -778,7 +779,7 @@ function scanFixture() {
     const mints = String(input).split("/").at(-1)!.split(",");
     batches.push(mints);
     if (failBatch && batches.length >= failBatch) return new Response("", { status: 429 });
-    return Response.json({ data: mints.filter(mint => mint !== rows[3].mint).map(address => ({
+    return Response.json({ data: mints.filter(mint => mint !== rows[3].mint && !unlisted.has(mint)).map(address => ({
       attributes: { address, symbol: "TOKEN", price_usd: address === rows[0].mint ? "9000" : "100",
         total_reserve_in_usd: address === rows[0].mint ? null : "1000" },
     })) });
@@ -787,6 +788,7 @@ function scanFixture() {
     now, cliff, rows, batches, history,
     failScan: () => { failScan = true; },
     failBatch: (n: number) => { failBatch = n; },
+    unlist: (mints: string[]) => { unlisted = new Set(mints); },
     options: (time = now) => ({ fetchImpl, rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY, now: () => new Date(time) }),
   };
 }
@@ -888,7 +890,34 @@ test("a failed first price batch keeps the previous ranking, and history lookups
   const ranked = await refreshFeed(undefined, fresh.options());
   const late = await refreshFeed(ranked, { ...fresh.options(fresh.cliff + 1000), evidenceBudgetMs: -1 });
   assert.equal(late.events.find(e => e.escrow === "escrow-0")?.evidenceState, "incomplete_history");
-  assert.equal(late.run?.solana.status, "partial");
-  assert.match(late.run?.solana.error ?? "", /time budget/);
-  assert.equal(healthySnapshot(late), false);
+  // Follow-ups cut by the run budget are still pending. They are reported, but the
+  // run is healthy, so the scheduler does not rerun the whole scan within the hour.
+  assert.equal(late.run?.solana.status, "ok");
+  assert.match(late.run?.followUps?.error ?? "", /time budget/);
+  assert.ok(late.run!.followUps!.incomplete >= 1);
+  assert.equal(late.run?.followUps?.total, late.events.filter(e =>
+    e.scheduleState !== "canceled" && Date.parse(e.scheduledAt) <= fresh.cliff + 1000).length);
+  assert.equal(late.runHistory?.[0].status, "healthy");
+  assert.equal(healthySnapshot(late), true);
+});
+
+test("a few unlisted watches stay healthy, a missing price batch or many unpriced watches do not", async () => {
+  const scan = scanFixture();
+  const feed = await refreshFeed(undefined, scan.options());
+  const ranked = feed.events.filter(e => e.rank);
+  const singleMint = ranked.filter(e => ranked.filter(other => other.mint === e.mint).length === 1);
+  // Two single-escrow ranked tokens lose their CoinGecko listing: 26 of 28 upcoming watches priced (>= 90%).
+  scan.unlist(singleMint.slice(0, 2).map(e => e.mint));
+  const next = await refreshFeed(feed, scan.options(scan.now + 3600000));
+  assert.equal(next.run?.upcomingPriced, next.events.filter(e => e.marketState === "fresh").length);
+  assert.ok(next.events.some(e => e.marketState === "stale"));
+  assert.equal(next.run?.coingecko.status, "ok");
+  assert.equal(next.runHistory?.[0].status, "healthy");
+  assert.equal(healthySnapshot(next), true);
+  // A third unlisted token drops upcoming coverage to 26 of 29 (< 90%).
+  scan.unlist(singleMint.slice(0, 3).map(e => e.mint));
+  const thin = await refreshFeed(feed, scan.options(scan.now + 3600000));
+  assert.equal(thin.run?.coingecko.status, "partial");
+  assert.equal(thin.runHistory?.[0].status, "partial");
+  assert.equal(healthySnapshot(thin), false);
 });

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cachedReason, healthySnapshot, isAutomatic } from "../../lib/cadence";
+import { cachedReason, healthySnapshot, isAutomatic, PRICE_TOLERANCE } from "../../lib/cadence";
 import { getLive } from "../../lib/feed";
 import { formatAge, formatDurationBetween, formatUtcTimestamp } from "../format";
 import { SiteFooter, SiteNav } from "../site";
@@ -28,6 +28,7 @@ export default async function StatusPage() {
   const [latest, previous] = automatic;
   const live = healthySnapshot(feed);
   const partial = feed.mode === "live" && !live;
+  const tolerancePct = Math.round(PRICE_TOLERANCE * 100);
   const sources: [string, string, SourceHealth | undefined][] = [
     ["Solana RPC (Helius)", "Schedules and transaction receipts", run?.solana],
     ["CoinGecko Pro on-chain API", "Price, DEX reserves and 24-hour volume", run?.coingecko],
@@ -60,8 +61,17 @@ export default async function StatusPage() {
             {!!run?.runNumber && <small>{run.schedulesLoaded}/{feed.events.length} schedules decoded · {run.upcomingPriced} upcoming priced</small>}
             {run?.ranking && <p>Seven-day scan · {run.ranking.complete ? "complete" : "partial"}<br />
               {run.ranking.priced}/{run.ranking.candidates} eligible cliffs priced · {run.ranking.ranked} ranked · {run.ranking.marketCalls} CoinGecko calls</p>}
+            {run?.followUps && run.followUps.total > 0 && (
+              <p>Post-cliff follow-ups · {run.followUps.total} tracked
+                {run.followUps.awaiting > 0 ? ` · ${run.followUps.awaiting} awaiting` : ""}
+                {run.followUps.incomplete > 0 ? ` · ${run.followUps.incomplete} incomplete` : ""}</p>
+            )}
           </article>
         </div>
+        <section aria-labelledby="health-rule">
+          <h2 id="health-rule">Health rule</h2>
+          <p>A run is marked <strong>healthy</strong> when the open-account scan, prior-watch batch, every pinned and upcoming schedule, and every CoinGecko price batch finish, every ranked row has a fresh price from this run, and at least <strong>{tolerancePct}%</strong> of upcoming watched schedules are priced. Pending or incomplete post-cliff receipt checks are shown per card and never mark a run partial.</p>
+        </section>
         <section aria-labelledby="last-automatic">
           <h2 id="last-automatic">Last automatic refresh</h2>
           {latest ? (
