@@ -6,6 +6,7 @@ import { Brand, CoinGeckoBadge } from "./brand";
 import "./dashboard.css";
 import { type KeyboardEvent, useMemo, useRef, useState } from "react";
 
+import { healthySnapshot } from "../lib/cadence";
 import type { Feed, RadarEvent } from "../lib/feed";
 import {
   buildReplaySteps,
@@ -135,8 +136,9 @@ function ReplayWalkthrough({
     } else if (event.key === "End") {
       targetIndex = replaySteps.length - 1;
     }
-    if (targetIndex !== null && targetIndex !== index) {
+    if (targetIndex !== null) {
       event.preventDefault();
+      if (targetIndex === index) return;
       onSelectStep(targetIndex);
       stepRefs.current[targetIndex]?.focus();
     }
@@ -210,7 +212,7 @@ function ReplayWalkthrough({
 
   return (
     <section className="replay-panel" aria-label="Replay transaction walkthrough">
-      <p className="sr-only" aria-live="polite">
+      <p className="sr-only" role="status" aria-atomic="true">
         {liveAnnouncement}
       </p>
 
@@ -233,24 +235,24 @@ function ReplayWalkthrough({
           <button
             type="button"
             className="ctrl-btn"
-            onClick={onPrev}
-            disabled={clampedStepIndex === 0}
+            onClick={clampedStepIndex > 0 ? onPrev : undefined}
+            aria-disabled={clampedStepIndex === 0}
           >
             ← Prev
           </button>
           <button
             type="button"
             className="ctrl-btn ctrl-btn-primary"
-            onClick={onNext}
-            disabled={isFinalStep}
+            onClick={isFinalStep ? undefined : onNext}
+            aria-disabled={isFinalStep}
           >
             Next Step →
           </button>
           <button
             type="button"
             className={`ctrl-btn ${isFinalStep ? "ctrl-btn-reset" : ""}`}
-            onClick={onReset}
-            disabled={clampedStepIndex === 0}
+            onClick={clampedStepIndex > 0 ? onReset : undefined}
+            aria-disabled={clampedStepIndex === 0}
           >
             Reset
           </button>
@@ -1129,6 +1131,8 @@ export function RadarDashboard({
   );
 
   const run = liveFeed.run;
+  const healthy = healthySnapshot(liveFeed);
+  const snapshotLabel = healthy ? "Fresh snapshot" : liveFeed.mode === "live" ? "Partial snapshot" : "Cached snapshot";
   const degradedSources: { label: string; lastOkAt?: string }[] = [];
   if (run?.solana.status === "error" || run?.solana.status === "partial") {
     degradedSources.push({
@@ -1166,7 +1170,7 @@ export function RadarDashboard({
       <header className="board-heading">
         <div>
           <h1>{viewMode === "live" ? "Unlock monitor" : "NEET replay"}</h1>
-          <p>{viewMode === "live" ? "Solana token unlocks, market warnings, and verified receipts." : "Step through a recorded Solana unlock as verified on-chain receipts arrive."}</p>
+          <p>{viewMode === "live" ? "Solana token unlocks, market warnings, and verified receipts." : "Select Next Step to follow the withdrawal and see where the tokens went."}</p>
         </div>
         <div className="topbar-controls">
           <div className="mode-toggle" role="group" aria-label="Feed mode">
@@ -1177,9 +1181,9 @@ export function RadarDashboard({
               onClick={() => switchMode("live")}
             >
               <span
-                className={`dot ${liveFeed.mode === "live" ? "dot-emerald" : "dot-amber"}`}
+                className={`dot ${healthy ? "dot-emerald" : "dot-amber"}`}
               />
-              <span>{liveFeed.mode === "live" ? "Live Feed" : "Live (Cached)"}</span>
+              <span>{healthy ? "Live feed" : liveFeed.mode === "live" ? "Partial feed" : "Cached feed"}</span>
             </button>
             <button
               type="button"
@@ -1216,7 +1220,7 @@ export function RadarDashboard({
       {viewMode === "live" && liveFeed.mode === "cached" ? (
         <section className="banner banner-amber" aria-live="polite">
           <div className="banner-text">
-            <span className="badge badge-amber">Stale / Cached Fallback</span>
+            <span className="badge badge-amber">Cached snapshot</span>
             <span>
               Showing the last timestamped snapshot from{" "}
               <strong className="mono">{formatUtcTimestamp(liveFeed.checkedAt)}</strong> (
@@ -1232,11 +1236,11 @@ export function RadarDashboard({
           </button>
         </section>
       ) : viewMode === "live" ? (
-        <section className="banner banner-emerald" aria-live="polite">
+        <section className={healthy ? "banner banner-emerald" : "banner banner-amber"} aria-live="polite">
           <div className="banner-text">
-            <span className="badge badge-emerald">Fresh snapshot</span>
+            <span className={healthy ? "badge badge-emerald" : "badge badge-amber"}>{snapshotLabel}</span>
             <span>
-              Last verified refresh:{" "}
+              Snapshot time:{" "}
               <strong className="mono">{formatUtcTimestamp(liveFeed.checkedAt)}</strong> (
               {formatAge(liveFeed.checkedAt, renderedAt)}).
             </span>
@@ -1262,10 +1266,10 @@ export function RadarDashboard({
                 {degradedSources
                   .map(
                     (source) =>
-                      `${source.label} — last OK ${
+                      `${source.label} — last observation ${
                         source.lastOkAt
                           ? `${formatUtcTimestamp(source.lastOkAt)} (${formatAge(source.lastOkAt, renderedAt)})`
-                          : "no prior OK run"
+                          : "no prior observation"
                       }`,
                   )
                   .join(" · ")}
@@ -1291,7 +1295,7 @@ export function RadarDashboard({
           <span className="kpi-sub">
             {viewMode === "replay"
               ? `Step ${clampedStepIndex + 1} of ${Math.max(1, replaySteps.length)} · Recorded NEET bundle`
-              : `${liveFeed.mode === "live" ? "Fresh snapshot" : "Cached snapshot"} · ${formatAge(liveFeed.checkedAt, renderedAt)}`}
+              : `${snapshotLabel} · ${formatAge(liveFeed.checkedAt, renderedAt)}`}
           </span>
         </div>
 
@@ -1303,8 +1307,9 @@ export function RadarDashboard({
 
         <div className="kpi-card">
           <span className="kpi-label">Active Market Warnings</span>
-          <span className="kpi-value mono">{warningCount}</span>
-          <span className="kpi-sub">≥ $1k &amp; ≥ 0.5× reserves or ≥ 1× vol</span>
+          <span className="kpi-value mono">{viewMode === "live" && healthy ? warningCount : "—"}</span>
+          <span className="kpi-sub">{viewMode === "replay" ? "No historical market snapshot" : healthy
+            ? "≥ $1k and either ≥ 0.5× reserves or ≥ 1× volume" : "Full watchlist count unavailable"}</span>
         </div>
 
         <div className="kpi-card">
@@ -1388,7 +1393,7 @@ export function RadarDashboard({
               <span className="badge badge-emerald">Hourly target</span>
             </div>
             <div className="telemetry-val mono">
-              {run
+              {run?.runNumber
                 ? `Run #${run.runNumber} · +${run.newUpdates} new / ${run.suppressedDuplicates} suppressed`
                 : `${activeUpdates.length} persisted states`}
             </div>

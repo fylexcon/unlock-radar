@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { assessMarket, DOGE, NEET, eventFromSchedule } from "../lib/watchlist";
+import dogeMarket from "../fixtures/doge-market.json";
 import type { Feed } from "../lib/types";
 import { refreshedThisHour } from "../lib/cadence";
 
@@ -10,7 +12,23 @@ const run = {
   runNumber: 1, checkedAt, newUpdates: 0, suppressedDuplicates: 0, watchlistTotal: 2,
   schedulesLoaded: 2, upcomingPriced: 1, solana: ok, coingecko: ok,
 };
-const live: Feed = { mode: "live", events: [], checkedAt, run };
+function snapshot(at: string): Feed {
+  const verified = {
+    scheduleSource: "solana_rpc", scheduleState: "verified", scheduleVerifiedAt: at,
+    evidenceState: "awaiting",
+  } as const;
+  const source = { ...ok, lastCheckedAt: at, lastOkAt: at };
+  return {
+    mode: "live", checkedAt: at, lastAttemptAt: at,
+    events: [
+      { ...eventFromSchedule(DOGE), ...verified, marketState: "fresh",
+        market: assessMarket(DOGE.amount, { ...dogeMarket, at }) },
+      { ...eventFromSchedule(NEET), ...verified },
+    ],
+    run: { ...run, checkedAt: at, solana: source, coingecko: source },
+  };
+}
+const live = snapshot(checkedAt);
 
 test("degraded or unverifiable runs cannot block recovery", () => {
   assert.equal(refreshedThisHour({ ...live, run: undefined }, now), false);
@@ -20,13 +38,15 @@ test("degraded or unverifiable runs cannot block recovery", () => {
     }
   }
   const quiet = { ...run, upcomingPriced: 0, coingecko: { ...ok, status: "skipped" as const } };
-  assert.equal(refreshedThisHour({ ...live, run: quiet }, now), true);
+  assert.equal(refreshedThisHour({ ...live, run: quiet }, now), false);
+  const events = [{ ...live.events[0], scheduleState: "canceled" as const }, live.events[1]];
+  assert.equal(refreshedThisHour({ ...live, events, run: quiet }, now), true);
 });
 
 test("a later scheduled attempt skips an already refreshed UTC hour", () => {
   assert.equal(refreshedThisHour(live, now), true);
   assert.equal(refreshedThisHour(live, Date.parse("2026-12-11T22:00:00Z")), false);
-  assert.equal(refreshedThisHour({ ...live, checkedAt: "2026-12-11T20:59:59Z" }, now), false);
+  assert.equal(refreshedThisHour(snapshot("2026-12-11T20:59:59Z"), now), false);
 });
 
 test("missing, cached, replay, malformed or future snapshots cannot suppress a refresh", () => {
@@ -35,6 +55,26 @@ test("missing, cached, replay, malformed or future snapshots cannot suppress a r
     assert.equal(refreshedThisHour({ ...live, mode }, now), false);
   }
   for (const checkedAt of ["unknown", "2026-12-11T21:49:00Z"]) {
-    assert.equal(refreshedThisHour({ ...live, checkedAt, run: { ...run, checkedAt } }, now), false);
+    assert.equal(refreshedThisHour(snapshot(checkedAt), now), false);
   }
+});
+
+test("incomplete schedules, stale prices and old source checks stay retryable even with OK labels", () => {
+  const [doge, neet] = live.events;
+  for (const feed of [
+    { ...live, events: [neet] },
+    { ...live, events: [neet, neet] },
+    { ...live, events: [{ ...doge, marketState: "stale" as const }, neet] },
+    { ...live, events: [doge, { ...neet, evidenceState: "incomplete_history" as const }] },
+    { ...live, run: { ...run, schedulesLoaded: 1 } },
+    { ...live, run: { ...run, upcomingPriced: 0 } },
+    { ...live, run: { ...run, solana: { ...ok, lastCheckedAt: "2026-12-11T20:47:00Z" } } },
+    { ...live, lastAttemptAt: "2026-12-11T21:27:00Z" },
+  ]) assert.equal(refreshedThisHour(feed, now), false);
+});
+
+test("a healthy delayed run skips only within its actual UTC hour", () => {
+  const late = snapshot("2026-12-11T21:59:59.999Z");
+  assert.equal(refreshedThisHour(late, Date.parse(late.checkedAt)), true);
+  assert.equal(refreshedThisHour(late, Date.parse("2026-12-11T22:00:00Z")), false);
 });

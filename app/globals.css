@@ -347,3 +347,23 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
   .landing-stats > div:last-child dd { font-size: 19px; }
   .relock-figure dl div { display: grid; gap: 2px; }
 }
+
+@media (max-width: 380px) {
+  .hero-signal { padding: 18px 14px; }
+  .signal-top { font-size: 11px; }
+  .signal-metrics dd { font-size: clamp(16px, 5vw, 19px); }
+  .hero-actions { gap: 10px; }
+  .hero-actions .button { font-size: 14px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .relock-scale span { animation: relock-fill 550ms var(--ease-motion) both; }
+}
+@keyframes relock-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media (max-width: 370px) {
+  .site-nav .button-small { padding-inline: 11px; gap: 6px; }
+  .site-nav .wordmark { gap: 6px; font-size: 18px; }
+  .hero-copy h1 { font-size: 14vw; }
+  .hero-actions .button { padding-inline: 12px; gap: 6px; }
+  .hero-actions .text-link { gap: 4px; }
+}

@@ -62,7 +62,7 @@
 .radar-board .replay-panel,.radar-board .updates-panel { margin-top:20px; }
 .radar-board .ctrl-btn { background:var(--tile); }
 .radar-board .ctrl-btn-primary { background:var(--primary); color:var(--surface); }
-.radar-board button:disabled { opacity:.5; cursor:default; }
+.radar-board button:disabled, .radar-board button[aria-disabled="true"] { opacity:.5; cursor:default; }
 .radar-board .replay-steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:8px; margin-top:15px; }
 .radar-board .step-pill { padding:12px; text-align:left; background:var(--tile); color:var(--ink); border:1px solid transparent; border-radius:12px; }
 .radar-board .step-pill.current { border-color:var(--primary); background:var(--soft-primary); }
@@ -697,6 +697,8 @@
     width: 100%;
   }
   .radar-board .replay-nav .ctrl-btn {
+    padding-inline: 8px;
+    font-size: 14px;
     flex: 1 1 auto;
   }
   .radar-board .split-legend {
@@ -707,4 +709,9 @@
     width: 100%;
     justify-content: space-between;
   }
+}
+
+@media (max-width: 400px) {
+  .radar-board .mode-toggle { display: grid; grid-template-columns: auto auto; }
+  .radar-board .mode-btn { padding-inline: 8px; gap: 5px; justify-content: center; font-size: 13px; }
 }
