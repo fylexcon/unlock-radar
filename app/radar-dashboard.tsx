@@ -4,8 +4,7 @@
 import { Brand, CoinGeckoBadge } from "./brand";
 
 import "./dashboard.css";
-import { useMemo, useState } from "react";
-import { CountUp } from "./motion";
+import { type KeyboardEvent, useMemo, useRef, useState } from "react";
 
 import type { Feed, RadarEvent } from "../lib/feed";
 import {
@@ -13,6 +12,7 @@ import {
   deriveEventBadge,
   isActiveWarning,
   projectFeedAtClock,
+  type ReplayStep,
 } from "../lib/state";
 import type { EventStateKey, SourceHealth } from "../lib/types";
 import {
@@ -58,14 +58,573 @@ function healthBadge(health: SourceHealth): { label: string; tone: "emerald" | "
   }
 }
 
+function subtractDecimalStrings(totalRaw: string, partRaw: string): string | null {
+  const parse = (value: string) => {
+    const trimmed = value.trim();
+    if (!/^\d+(?:\.\d+)?$/.test(trimmed)) return null;
+    const [whole, frac = ""] = trimmed.split(".");
+    return { whole, frac };
+  };
+  const total = parse(totalRaw);
+  const part = parse(partRaw);
+  if (!total || !part) return null;
+  const scale = Math.max(total.frac.length, part.frac.length);
+  const totalInt = BigInt(total.whole + total.frac.padEnd(scale, "0"));
+  const partInt = BigInt(part.whole + part.frac.padEnd(scale, "0"));
+  const diff = totalInt - partInt;
+  if (diff < 0n) return null;
+  if (scale === 0) return diff.toString();
+  const digits = diff.toString().padStart(scale + 1, "0");
+  const whole = digits.slice(0, -scale);
+  const frac = digits.slice(-scale).replace(/0+$/, "");
+  return frac ? `${whole}.${frac}` : whole;
+}
+
+function computeSharePercent(partRaw: string, totalRaw: string): number | null {
+  const part = Number(partRaw);
+  const total = Number(totalRaw);
+  if (!Number.isFinite(part) || !Number.isFinite(total) || total <= 0) return null;
+  return Math.max(0, Math.min(100, (part / total) * 100));
+}
+
+function getStepCardDisplay(step: ReplayStep, index: number, current: number, event?: RadarEvent) {
+  const locked = index > current;
+  const pending = step.stage === "withdrawal" ? "Withdrawal check" : "Next movement";
+  return {
+    isCurrent: index === current,
+    isReached: index < current,
+    isRelock: !locked && step.stage === "movement" && event?.movement?.kind === "new_lock",
+    stateTag: locked ? (index === current + 1 ? "Up next" : "Pending") : index === current ? "Active" : "Verified",
+    title: locked ? pending : step.label.replace(/^\d+\.\s*/, ""),
+    timeText: locked ? step.stage === "withdrawal" ? "Was the grant claimed?" : "Where did the tokens go?" : formatShortUtc(step.at),
+  };
+}
+
+function ReplayWalkthrough({
+  replaySteps,
+  clampedStepIndex,
+  currentStep,
+  spotlightEvent,
+  referenceIso,
+  onSelectStep,
+  onPrev,
+  onNext,
+  onReset,
+}: {
+  replaySteps: ReplayStep[];
+  clampedStepIndex: number;
+  currentStep: ReplayStep;
+  spotlightEvent: RadarEvent | undefined;
+  referenceIso: string;
+  onSelectStep: (index: number) => void;
+  onPrev: () => void;
+  onNext: () => void;
+  onReset: () => void;
+}) {
+  const stepRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const isFinalStep = clampedStepIndex >= replaySteps.length - 1;
+
+  function handleStepKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let targetIndex: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      targetIndex = Math.min(replaySteps.length - 1, index + 1);
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      targetIndex = Math.max(0, index - 1);
+    } else if (event.key === "Home") {
+      targetIndex = 0;
+    } else if (event.key === "End") {
+      targetIndex = replaySteps.length - 1;
+    }
+    if (targetIndex !== null && targetIndex !== index) {
+      event.preventDefault();
+      onSelectStep(targetIndex);
+      stepRefs.current[targetIndex]?.focus();
+    }
+  }
+
+  const badge = spotlightEvent ? deriveEventBadge(spotlightEvent, referenceIso) : null;
+  const withdrawal = spotlightEvent?.withdrawal;
+  const movement = spotlightEvent?.movement;
+  const withdrawalDelta =
+    spotlightEvent && withdrawal
+      ? formatDurationBetween(spotlightEvent.scheduledAt, withdrawal.at)
+      : null;
+  const movementDelta =
+    withdrawal && movement ? formatDurationBetween(withdrawal.at, movement.at) : null;
+
+  const isMovementStage = currentStep.stage === "movement" && Boolean(withdrawal && movement);
+  const isWithdrawalStage = currentStep.stage === "withdrawal" && Boolean(withdrawal);
+  const isRelockOutcome = isMovementStage && movement?.kind === "new_lock";
+
+  const movementShare =
+    isMovementStage && withdrawal && movement
+      ? formatPercentShare(movement.amount, withdrawal.amount)
+      : null;
+  const movementPct =
+    isMovementStage && withdrawal && movement
+      ? computeSharePercent(movement.amount, withdrawal.amount)
+      : null;
+  const remainderRaw =
+    isMovementStage && withdrawal && movement
+      ? subtractDecimalStrings(withdrawal.amount, movement.amount)
+      : null;
+  const remainderShare =
+    remainderRaw !== null && withdrawal
+      ? formatPercentShare(remainderRaw, withdrawal.amount)
+      : null;
+
+  const primaryAmountRaw =
+    isMovementStage && movement
+      ? movement.amount
+      : isWithdrawalStage && withdrawal
+        ? withdrawal.amount
+        : spotlightEvent?.amount;
+
+  const spotlightToneClass = isRelockOutcome
+    ? "replay-spotlight-relock"
+    : isWithdrawalStage
+      ? "replay-spotlight-withdrawal"
+      : "replay-spotlight-schedule";
+
+  const figureLabel = isRelockOutcome
+    ? "Verified Relock Deposit"
+    : isMovementStage
+      ? "Verified Post-Claim Transfer"
+      : isWithdrawalStage
+        ? "Confirmed Claim Amount"
+        : "Scheduled Cliff Amount";
+
+  const stageSummary = isRelockOutcome
+    ? "The next transfer from the recipient account funded a new Streamflow escrow."
+    : isMovementStage
+      ? "The next transfer moved tokens out of the recipient account. Its purpose is unknown."
+      : isWithdrawalStage
+        ? "The transfer instruction and the balance change agree. The recipient received the grant."
+        : "The cliff has passed. The recipient can claim the tokens, but a withdrawal is still unconfirmed.";
+
+  const liveAnnouncement = `Step ${clampedStepIndex + 1} of ${replaySteps.length}: ${currentStep.label}. ${
+    primaryAmountRaw && spotlightEvent
+      ? `${formatTokenAmount(primaryAmountRaw)} ${spotlightEvent.symbol}. `
+      : ""
+  }${stageSummary}`;
+
+  return (
+    <section className="replay-panel" aria-label="Replay transaction walkthrough">
+      <p className="sr-only" aria-live="polite">
+        {liveAnnouncement}
+      </p>
+
+      <div className="replay-header">
+        <div className="replay-title-group">
+          <div className="replay-title-row">
+            <span className="replay-heading">
+              {spotlightEvent ? `${spotlightEvent.symbol} transaction walkthrough` : "Unlock replay"}
+            </span>
+            <span className={`badge mono ${isRelockOutcome ? "badge-emerald" : "badge-sky"}`}>
+              Step {clampedStepIndex + 1} of {replaySteps.length}
+            </span>
+          </div>
+          <span className="replay-clock mono">
+            Clock: {formatUtcTimestamp(currentStep.at)}
+          </span>
+        </div>
+
+        <div className="replay-nav" role="group" aria-label="Replay clock controls">
+          <button
+            type="button"
+            className="ctrl-btn"
+            onClick={onPrev}
+            disabled={clampedStepIndex === 0}
+          >
+            ← Prev
+          </button>
+          <button
+            type="button"
+            className="ctrl-btn ctrl-btn-primary"
+            onClick={onNext}
+            disabled={isFinalStep}
+          >
+            Next Step →
+          </button>
+          <button
+            type="button"
+            className={`ctrl-btn ${isFinalStep ? "ctrl-btn-reset" : ""}`}
+            onClick={onReset}
+            disabled={clampedStepIndex === 0}
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <ol className="replay-steps" aria-label="Replay stages">
+        {replaySteps.map((step, index) => {
+          const card = getStepCardDisplay(step, index, clampedStepIndex, spotlightEvent);
+          const connectorDone = index < clampedStepIndex;
+          return (
+            <li
+              key={step.id}
+              className={`replay-step-item ${
+                card.isCurrent
+                  ? "is-current"
+                  : card.isReached
+                    ? "is-reached"
+                    : "is-locked"
+              } ${connectorDone ? "is-connector-done" : ""} ${
+                card.isRelock ? "is-relock" : ""
+              }`}
+            >
+              <button
+                ref={(el) => {
+                  stepRefs.current[index] = el;
+                }}
+                type="button"
+                aria-current={card.isCurrent ? "step" : undefined}
+                className={`step-pill ${
+                  card.isCurrent ? "current" : card.isReached ? "reached" : "unreached"
+                } ${card.isRelock ? "step-pill-relock" : ""}`}
+                onClick={() => onSelectStep(index)}
+                onKeyDown={(event) => handleStepKeyDown(event, index)}
+              >
+                <div className="step-pill-top">
+                  <span className="step-node-wrap">
+                    <span className="step-node mono" aria-hidden="true">
+                      {card.isReached ? "✓" : index + 1}
+                    </span>
+                    <span className="step-pill-title">{card.title}</span>
+                  </span>
+                  <span
+                    className={`step-state-chip ${
+                      card.isCurrent
+                        ? card.isRelock
+                          ? "step-state-emerald"
+                          : "step-state-sky"
+                        : card.isReached
+                          ? "step-state-emerald"
+                          : "step-state-slate"
+                    }`}
+                  >
+                    {card.stateTag}
+                  </span>
+                </div>
+                <div className="step-pill-time mono">{card.timeText}</div>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
+      {spotlightEvent ? (
+        <div key={currentStep.id} className={`replay-spotlight ${spotlightToneClass}`}>
+          <div className="spotlight-top">
+            <div className="spotlight-badges">
+              <span className="spotlight-stage-tag mono">
+                Stage {clampedStepIndex + 1} of {replaySteps.length}
+              </span>
+              {badge ? (
+                <span className={`badge badge-${badge.tone}`}>{badge.label}</span>
+              ) : null}
+              {isWithdrawalStage && withdrawalDelta ? (
+                <span className="badge badge-sky mono">{withdrawalDelta} after cliff</span>
+              ) : null}
+              {isMovementStage && movementDelta ? (
+                <span className="badge badge-emerald mono">{movementDelta} after claim</span>
+              ) : null}
+            </div>
+            <span className="spotlight-time mono">
+              {formatUtcTimestamp(currentStep.at)}
+            </span>
+          </div>
+
+          <div className="spotlight-body">
+            <div className="spotlight-figure">
+              <span className="spotlight-figure-label">{figureLabel}</span>
+              <div className="spotlight-amount-row">
+                <div
+                  className="spotlight-amount mono"
+                  title={
+                    primaryAmountRaw
+                      ? `${primaryAmountRaw} ${spotlightEvent.symbol}`
+                      : undefined
+                  }
+                >
+                  {primaryAmountRaw ? formatTokenAmount(primaryAmountRaw) : "—"}{" "}
+                  {spotlightEvent.symbol}
+                </div>
+              </div>
+              <p className="spotlight-copy">{stageSummary}</p>
+            </div>
+
+            <div className="spotlight-receipts" aria-label="Verified Solscan receipts">
+              {isMovementStage && movement && withdrawal ? (
+                <>
+                  <a
+                    className={`receipt-btn spotlight-receipt-primary ${
+                      movement.kind === "new_lock" ? "receipt-btn-emerald" : ""
+                    }`}
+                    href={solscanTxUrl(movement.signature)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={movement.signature}
+                  >
+                    <span>
+                      {movement.kind === "new_lock"
+                        ? "Relock Tx on Solscan"
+                        : "Transfer Tx on Solscan"}
+                    </span>
+                    <span className="mono">{shortenAddress(movement.signature, 6, 4)} ↗</span>
+                  </a>
+                  <div className="spotlight-secondary-links">
+                    <a
+                      className="receipt-chip"
+                      href={solscanAccountUrl(movement.destination)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={movement.destination}
+                    >
+                      <span>{movement.kind === "new_lock" ? "New Escrow" : "Destination"}</span>
+                      <span className="mono">{shortenAddress(movement.destination, 6, 4)} ↗</span>
+                    </a>
+                    <a
+                      className="receipt-chip"
+                      href={solscanTxUrl(withdrawal.signature)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={withdrawal.signature}
+                    >
+                      <span>Withdrawal Tx</span>
+                      <span className="mono">{shortenAddress(withdrawal.signature, 6, 4)} ↗</span>
+                    </a>
+                  </div>
+                </>
+              ) : isWithdrawalStage && withdrawal ? (
+                <>
+                  <a
+                    className="receipt-btn spotlight-receipt-primary"
+                    href={solscanTxUrl(withdrawal.signature)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={withdrawal.signature}
+                  >
+                    <span>Withdrawal Tx on Solscan</span>
+                    <span className="mono">{shortenAddress(withdrawal.signature, 6, 4)} ↗</span>
+                  </a>
+                  <div className="spotlight-secondary-links">
+                    <a
+                      className="receipt-chip"
+                      href={solscanAccountUrl(withdrawal.tokenAccount)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={withdrawal.tokenAccount}
+                    >
+                      <span>Recipient ATA</span>
+                      <span className="mono">
+                        {shortenAddress(withdrawal.tokenAccount, 6, 4)} ↗
+                      </span>
+                    </a>
+                    <a
+                      className="receipt-chip"
+                      href={solscanAccountUrl(spotlightEvent.escrow)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={spotlightEvent.escrow}
+                    >
+                      <span>Escrow</span>
+                      <span className="mono">{shortenAddress(spotlightEvent.escrow, 6, 4)} ↗</span>
+                    </a>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <a
+                    className="receipt-btn spotlight-receipt-primary"
+                    href={solscanAccountUrl(spotlightEvent.escrow)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={spotlightEvent.escrow}
+                  >
+                    <span>Inspect Escrow on Solscan</span>
+                    <span className="mono">{shortenAddress(spotlightEvent.escrow, 6, 4)} ↗</span>
+                  </a>
+                  <div className="spotlight-secondary-links">
+                    <a
+                      className="receipt-chip"
+                      href={solscanTokenUrl(spotlightEvent.mint)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={spotlightEvent.mint}
+                    >
+                      <span>Token Mint</span>
+                      <span className="mono">{shortenAddress(spotlightEvent.mint, 6, 4)} ↗</span>
+                    </a>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
+          {isMovementStage &&
+          withdrawal &&
+          movement &&
+          movementPct !== null &&
+          movementShare !== null ? (
+            <div className="relock-split" aria-label="Claimed token breakdown">
+              <div className="split-head">
+                <span className="split-title">Claimed amount breakdown</span>
+                <span className="split-total mono">
+                  Total claimed: {formatTokenAmount(withdrawal.amount)} {spotlightEvent.symbol}
+                </span>
+              </div>
+
+              <div
+                className="split-bar"
+                role="img"
+                aria-label={`${movementShare} ${
+                  movement.kind === "new_lock"
+                    ? "relocked in new Streamflow escrow"
+                    : "transferred post-claim"
+                }${remainderShare ? `, ${remainderShare} outside this deposit` : ""}`}
+              >
+                <div
+                  className="split-seg-relock"
+                  style={{ width: `${movementPct}%` }}
+                >
+                </div>
+                {remainderShare && <div className="split-seg-unclassified" />}
+              </div>
+
+              <div className="split-legend">
+                <div className="split-item split-item-relock">
+                  <div className="split-item-top">
+                    <span className="split-swatch split-swatch-relock" aria-hidden="true" />
+                    <span className="split-item-label">
+                      {movement.kind === "new_lock"
+                        ? "Relocked"
+                        : "Post-claim transfer"}
+                    </span>
+                    <strong className="split-item-pct mono">{movementShare}</strong>
+                  </div>
+                  <div
+                    className="split-item-amt mono"
+                    title={`${movement.amount} ${spotlightEvent.symbol}`}
+                  >
+                    {formatTokenAmount(movement.amount)} {spotlightEvent.symbol}
+                  </div>
+                </div>
+
+                {remainderRaw !== null && remainderShare !== null ? (
+                  <div className="split-item split-item-unclassified">
+                    <div className="split-item-top">
+                      <span
+                        className="split-swatch split-swatch-unclassified"
+                        aria-hidden="true"
+                      />
+                      <span className="split-item-label">Outside this deposit</span>
+                      <strong className="split-item-pct mono">{remainderShare}</strong>
+                    </div>
+                    <div
+                      className="split-item-amt mono"
+                      title={`${remainderRaw} ${spotlightEvent.symbol}`}
+                    >
+                      {formatTokenAmount(remainderRaw)} {spotlightEvent.symbol}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
+              <p className="split-note">
+                This split compares the deposit with the original claim. It does not establish what happened to the balance afterward.
+              </p>
+            </div>
+          ) : null}
+
+          <div className="tx-flow" aria-label="Observed on-chain path">
+            <div className={`tx-node ${!withdrawal ? "tx-node-active" : "tx-node-done"}`}>
+              <span className="tx-node-label">Streamflow Escrow</span>
+              <a
+                className="solscan-link mono"
+                href={solscanAccountUrl(spotlightEvent.escrow)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={spotlightEvent.escrow}
+              >
+                {shortenAddress(spotlightEvent.escrow)} ↗
+              </a>
+            </div>
+
+            <span className="tx-hop mono" aria-hidden="true">
+              {withdrawalDelta ? withdrawalDelta : "→"}
+            </span>
+
+            {withdrawal ? (
+              <div
+                className={`tx-node ${!movement ? "tx-node-active" : "tx-node-done"}`}
+              >
+                <span className="tx-node-label">Recipient ATA</span>
+                <a
+                  className="solscan-link mono"
+                  href={solscanAccountUrl(withdrawal.tokenAccount)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={withdrawal.tokenAccount}
+                >
+                  {shortenAddress(withdrawal.tokenAccount)} ↗
+                </a>
+              </div>
+            ) : (
+              <div className="tx-node tx-node-pending">
+                <span className="tx-node-label">On-Chain Claim</span>
+                <span className="tx-node-muted">Awaiting next step</span>
+              </div>
+            )}
+
+            {withdrawal ? (
+              <>
+                <span className="tx-hop mono" aria-hidden="true">
+                  {movementDelta ? movementDelta : "→"}
+                </span>
+                {movement ? (
+                  <div className="tx-node tx-node-verified">
+                    <span className="tx-node-label">
+                      {movement.kind === "new_lock"
+                        ? "New Streamflow Escrow"
+                        : "Destination Account"}
+                    </span>
+                    <a
+                      className="solscan-link mono"
+                      href={solscanAccountUrl(movement.destination)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={movement.destination}
+                    >
+                      {shortenAddress(movement.destination)} ↗
+                    </a>
+                  </div>
+                ) : (
+                  <div className="tx-node tx-node-pending">
+                    <span className="tx-node-label">Post-Claim Watch</span>
+                    <span className="tx-node-muted">No debit observed yet</span>
+                  </div>
+                )}
+              </>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 function EventCard({
   event,
   referenceIso,
   isReplay,
+  activeReplayStage,
 }: {
   event: RadarEvent;
   referenceIso: string;
   isReplay: boolean;
+  activeReplayStage?: ReplayStep["stage"];
 }) {
   const status = deriveEventBadge(event, referenceIso);
   const market = event.market;
@@ -100,6 +659,14 @@ function EventCard({
   const relockShare =
     event.withdrawal && event.movement
       ? formatPercentShare(event.movement.amount, event.withdrawal.amount)
+      : null;
+  const remainderRaw =
+    isReplay && event.withdrawal && event.movement
+      ? subtractDecimalStrings(event.withdrawal.amount, event.movement.amount)
+      : null;
+  const remainderShare =
+    remainderRaw !== null && event.withdrawal
+      ? formatPercentShare(remainderRaw, event.withdrawal.amount)
       : null;
 
   const cardClass = event.movement?.kind === "new_lock"
@@ -284,7 +851,11 @@ function EventCard({
       <details className="receipt-details" open={isReplay || Boolean(event.withdrawal || event.movement)}><summary>Schedule and transaction receipts</summary>
       <div className="stages-grid">
         {/* Stage 1: Schedule */}
-        <section className="stage-box stage-box-confirmed">
+        <section
+          className={`stage-box stage-box-confirmed ${
+            isReplay && activeReplayStage === "schedule" ? "stage-box-active" : ""
+          }`}
+        >
           <div className="stage-top">
             <span className="stage-num">Stage 1 · Schedule</span>
             <span className="badge badge-sky">Streamflow</span>
@@ -329,13 +900,13 @@ function EventCard({
 
         {/* Stage 2: Withdrawal */}
         <section
-          className={
+          className={`${
             event.withdrawal
               ? "stage-box stage-box-confirmed"
               : event.evidenceState === "unavailable" || event.evidenceState === "incomplete_history"
                 ? "stage-box stage-box-unavailable"
                 : "stage-box"
-          }
+          } ${isReplay && activeReplayStage === "withdrawal" ? "stage-box-active" : ""}`}
         >
           <div className="stage-top">
             <span className="stage-num">Stage 2 · Withdrawal</span>
@@ -402,7 +973,7 @@ function EventCard({
 
         {/* Stage 3: Post-Withdrawal Movement / Relock */}
         <section
-          className={
+          className={`${
             event.movement
               ? event.movement.kind === "new_lock"
                 ? "stage-box stage-box-relock"
@@ -410,7 +981,7 @@ function EventCard({
               : event.evidenceState === "unavailable" || event.evidenceState === "incomplete_history"
                 ? "stage-box stage-box-unavailable"
                 : "stage-box"
-          }
+          } ${isReplay && activeReplayStage === "movement" ? "stage-box-active" : ""}`}
         >
           <div className="stage-top">
             <span className="stage-num">Stage 3 · Post-Claim</span>
@@ -445,6 +1016,14 @@ function EventCard({
                       : `Same-Mint Debit${relockShare ? ` (equivalent to ${relockShare} of the claim amount)` : ""}`}
                   </span>
                 </div>
+                {remainderRaw !== null && remainderShare !== null ? (
+                  <div className="stage-row">
+                    <span className="stage-key">Outside this deposit</span>
+                    <span className="stage-val mono" title={`${remainderRaw} ${event.symbol}`}>
+                      {formatTokenAmount(remainderRaw)} {event.symbol} ({remainderShare})
+                    </span>
+                  </div>
+                ) : null}
                 <div className="stage-row">
                   <span className="stage-key">Block Time</span>
                   <span className="stage-val mono">
@@ -530,6 +1109,11 @@ export function RadarDashboard({
 
   const activeEvents = activeFeed.events;
   const activeUpdates = activeFeed.updates ?? [];
+  const spotlightEvent =
+    viewMode === "replay" && currentStep
+      ? (activeEvents.find((event) => currentStep.id.startsWith(`${event.id}:`)) ??
+        activeEvents[0])
+      : undefined;
 
   const referenceIso =
     viewMode === "replay"
@@ -582,7 +1166,7 @@ export function RadarDashboard({
       <header className="board-heading">
         <div>
           <h1>{viewMode === "live" ? "Unlock monitor" : "NEET replay"}</h1>
-          <p>{viewMode === "live" ? "Solana token unlocks, market warnings, and verified receipts." : "Follow a recorded Solana unlock from cliff to relock."}</p>
+          <p>{viewMode === "live" ? "Solana token unlocks, market warnings, and verified receipts." : "Step through a recorded Solana unlock as verified on-chain receipts arrive."}</p>
         </div>
         <div className="topbar-controls">
           <div className="mode-toggle" role="group" aria-label="Feed mode">
@@ -612,6 +1196,21 @@ export function RadarDashboard({
       </header>
 
 
+
+      {/* Replay Transaction Walkthrough (above the fold in replay mode) */}
+      {viewMode === "replay" && replaySteps.length > 0 && currentStep ? (
+        <ReplayWalkthrough
+          replaySteps={replaySteps}
+          clampedStepIndex={clampedStepIndex}
+          currentStep={currentStep}
+          spotlightEvent={spotlightEvent}
+          referenceIso={referenceIso}
+          onSelectStep={setStepIndex}
+          onPrev={() => setStepIndex((i) => Math.max(0, i - 1))}
+          onNext={() => setStepIndex((i) => Math.min(replaySteps.length - 1, i + 1))}
+          onReset={() => setStepIndex(0)}
+        />
+      ) : null}
 
       {/* Mode Banner */}
       {viewMode === "live" && liveFeed.mode === "cached" ? (
@@ -698,19 +1297,19 @@ export function RadarDashboard({
 
         <div className="kpi-card">
           <span className="kpi-label">Watched Escrows</span>
-          <span className="kpi-value mono"><CountUp value={activeEvents.length} /></span>
+          <span className="kpi-value mono">{activeEvents.length}</span>
           <span className="kpi-sub">Streamflow schedules</span>
         </div>
 
         <div className="kpi-card">
           <span className="kpi-label">Active Market Warnings</span>
-          <span className="kpi-value mono"><CountUp value={warningCount} /></span>
+          <span className="kpi-value mono">{warningCount}</span>
           <span className="kpi-sub">≥ $1k &amp; ≥ 0.5× reserves or ≥ 1× vol</span>
         </div>
 
         <div className="kpi-card">
           <span className="kpi-label">Verified receipts</span>
-          <span className="kpi-value mono"><CountUp value={receiptCount} /></span>
+          <span className="kpi-value mono">{receiptCount}</span>
           <span className="kpi-sub">Confirmed on Solana</span>
         </div>
       </section>
@@ -786,7 +1385,7 @@ export function RadarDashboard({
           <div className="telemetry-item">
             <div className="telemetry-top">
               <span className="telemetry-label">Refresh schedule</span>
-              <span className="badge badge-emerald">Scheduled :47 UTC</span>
+              <span className="badge badge-emerald">Hourly target</span>
             </div>
             <div className="telemetry-val mono">
               {run
@@ -800,80 +1399,11 @@ export function RadarDashboard({
         </section></details>
       ) : null}
 
-      {/* Replay Step Controls */}
-      {viewMode === "replay" && replaySteps.length > 0 ? (
-        <section className="replay-panel" aria-label="Replay clock controls">
-          <div className="replay-header">
-            <div className="replay-title-group">
-              <span className="replay-heading">NEET unlock replay</span>
-              <span className="replay-clock mono">
-                Clock: {formatUtcTimestamp(currentStep.at)}
-              </span>
-            </div>
-
-            <div className="replay-nav">
-              <button
-                type="button"
-                className="ctrl-btn"
-                onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
-                disabled={clampedStepIndex === 0}
-              >
-                ← Prev
-              </button>
-              <button
-                type="button"
-                className="ctrl-btn ctrl-btn-primary"
-                onClick={() =>
-                  setStepIndex((i) => Math.min(replaySteps.length - 1, i + 1))
-                }
-                disabled={clampedStepIndex >= replaySteps.length - 1}
-              >
-                Next Step →
-              </button>
-              <button
-                type="button"
-                className="ctrl-btn"
-                onClick={() => setStepIndex(0)}
-                disabled={clampedStepIndex === 0}
-              >
-                Reset
-              </button>
-            </div>
-          </div>
-
-          <div className="replay-steps">
-            {replaySteps.map((step, index) => {
-              const isCurrent = index === clampedStepIndex;
-              const isReached = index < clampedStepIndex;
-              return (
-                <button
-                  key={step.id}
-                  type="button"
-                  aria-current={isCurrent ? "step" : undefined}
-                  className={`step-pill ${isCurrent ? "current" : isReached ? "reached" : ""}`}
-                  onClick={() => setStepIndex(index)}
-                >
-                  <div className="step-pill-top">
-                    <span>{step.label}</span>
-                    <span
-                      className={`dot ${
-                        isCurrent ? "dot-sky" : isReached ? "dot-emerald" : "dot-slate"
-                      }`}
-                    />
-                  </div>
-                  <div className="step-pill-time mono">{formatShortUtc(step.at)}</div>
-                  <div className="step-pill-desc">{step.description}</div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-
-
       <div className="monitor-columns">
       <section className="feed-list" aria-label="Unlock evidence feed">
-        <h2 className="feed-title">Watched unlocks</h2>
+        <h2 className="feed-title">
+          {viewMode === "replay" ? "Recorded unlock evidence" : "Watched unlocks"}
+        </h2>
         {activeEvents.length > 0 ? (
           activeEvents.map((event) => (
             <EventCard
@@ -881,6 +1411,7 @@ export function RadarDashboard({
               event={event}
               referenceIso={referenceIso}
               isReplay={viewMode === "replay"}
+              activeReplayStage={viewMode === "replay" ? currentStep?.stage : undefined}
             />
           ))
         ) : (

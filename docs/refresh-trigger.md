@@ -1,55 +1,18 @@
-# Hourly refresh trigger
+# Keeping the monitor current
 
-The feed is refreshed by the `Refresh Unlock Radar` workflow (`.github/workflows/radar.yml`).
-It has two triggers:
+[Refresh Unlock Radar](../.github/workflows/radar.yml) checks at 07, 27 and 47 minutes past each UTC hour. GitHub can delay or skip scheduled runs. Three opportunities give a delayed worker another chance to refresh. They do not guarantee an hourly snapshot.
 
-- `schedule` at :47 UTC. GitHub runs scheduled workflows on a best-effort basis and often delays or skips them.
-- `workflow_dispatch`, which an external cron calls at :47 UTC every hour so the refresh does not depend on GitHub's scheduler.
+For each scheduled start, the [cadence check](../lib/cadence.ts) reads the previous snapshot from the configured store. When a healthy live snapshot already exists for the current UTC hour, the job skips the market and chain queries and does not publish. Cached, partial and failed checks stay eligible for a retry. When there are no upcoming cliffs, the worker can skip CoinGecko and still complete a healthy check. The workflow concurrency group serializes runs.
 
-The site marks a snapshot older than three hours as cached, so one missed run never shows stale data as live.
+The [status page](https://unlockradar-app.vercel.app/status) reports the latest observation and source health. The [workflow history](https://github.com/fylexcon/unlock-radar/actions/workflows/radar.yml) distinguishes scheduled runs from manual runs. Check the **Refresh feed** step to distinguish a new observation from a skipped check.
 
-## Why an external cron
+## Manual recovery
 
-| Option | Cost | Reliability | Verdict |
-| --- | --- | --- | --- |
-| External cron calling `workflow_dispatch` (cron-job.org) | Free | Fires on time; GitHub starts a dispatched run within seconds | **Used** |
-| Vercel Cron Job calling `workflow_dispatch` | Free on Hobby | Hobby allows once per day only, with ±59 min precision | Rejected |
-| Extra `schedule` lines in the workflow | Free | Same best-effort GitHub scheduler | Not enough on its own |
+A repository maintainer can trigger an immediate refresh even when a recent snapshot exists.
 
-The GitHub `schedule` line stays as a free backup. A scheduled run skips itself when the feed was refreshed in the last 40 minutes, so the worker still makes one run, and one CoinGecko call, per hour. The workflow's `concurrency` group queues overlapping runs.
+```sh
+gh workflow run radar.yml --ref main
+gh run list --workflow radar.yml --limit 5
+```
 
-## Setup
-
-No secret lives in this repository. The token is stored only in the cron service.
-
-### 1. Fine-grained token
-
-1. On GitHub, open your avatar menu → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
-2. **Token name:** `unlock-radar-cron`. **Expiration:** 30 days.
-3. **Resource owner:** `fylexcon`. **Repository access:** **Only select repositories** → `fylexcon/unlock-radar`.
-4. **Permissions** → **Repository permissions** → **Actions:** **Read and write**. (GitHub adds **Metadata: Read-only** by itself.) Leave everything else at **No access**.
-5. **Generate token** and copy it. GitHub shows it only once.
-
-### 2. cron-job.org job
-
-1. Create a free account at cron-job.org and confirm the email.
-2. **Cronjobs** → **Create cronjob**.
-3. **Title:** `Unlock Radar refresh`.
-4. **URL:** `https://api.github.com/repos/fylexcon/unlock-radar/actions/workflows/radar.yml/dispatches`
-5. **Execution schedule:** **Custom**, minute `47`, every hour, every day. Time zone: **UTC**.
-6. Open the **Advanced** tab:
-   - **Request method:** `POST`
-   - **Headers:**
-     - `Accept: application/vnd.github+json`
-     - `Authorization: Bearer <the token from step 1>`
-     - `X-GitHub-Api-Version: 2022-11-28`
-     - `Content-Type: application/json`
-   - **Request body:** `{"ref":"main"}`
-7. Turn on the notification for failed executions, then **Create**.
-8. Use **Test run** on the job. A working setup answers **HTTP 204** and a new `workflow_dispatch` run appears under **Actions** within a few seconds.
-
-### Check
-
-After two hours, the **Actions** tab shows two consecutive `workflow_dispatch` runs started at about :47 UTC, and `/status` shows a last successful check less than an hour old.
-
-To stop it, pause or delete the job on cron-job.org, or revoke the token on GitHub.
+The website labels an observation older than three hours as cached. The recorded NEET replay uses verified fixtures independently of the scheduler.

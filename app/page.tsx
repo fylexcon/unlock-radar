@@ -8,7 +8,7 @@ import { SubscribeForm } from "./subscribe-form";
 import { CountUp } from "./motion";
 import { SiteFooter, SiteNav } from "./site";
 import { feedbackEnabled, subscribeEnabled } from "../lib/feedback";
-import { formatShortUtc, formatRatio, formatTokenAmount, formatPercentShare, solscanTxUrl } from "./format";
+import { formatDurationBetween, formatShortUtc, formatRatio, formatTokenAmount, formatPercentShare, solscanTxUrl } from "./format";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +23,7 @@ const questions = [
   ["What is a token unlock?", "A token unlock makes previously locked tokens available to claim. A cliff is a scheduled release at a specific time."],
   ["What triggers a market warning?", "An upcoming verified unlock qualifies when its estimated value is at least $1,000 and reaches at least 50% of aggregate DEX reserves or one times reported 24-hour volume. These ratios describe the scale of a release, not a price forecast."],
   ["Where does the data come from?", "Schedules, withdrawals and transfers come from finalized Solana mainnet data read over Helius JSON-RPC. Token price, aggregate DEX reserves and 24-hour volume come from the CoinGecko Pro on-chain API."],
-  ["How often is the feed checked?", "A GitHub Actions worker is scheduled hourly at :47 UTC. GitHub can delay or skip scheduled runs, so the radar always shows the time of the last successful check and labels a snapshot older than three hours as cached."],
+  ["How often is the feed checked?", "The worker targets one update per hour and has two extra chances to run if GitHub misses a check. GitHub can delay or skip scheduled runs, so the radar always shows the time of the last successful check and labels a snapshot older than three hours as cached."],
   ["What can a receipt prove?", "A receipt proves a withdrawal and the first same-mint debit from the recipient token account. A relock needs a matching Streamflow escrow deposit. If transaction history is incomplete, the outcome stays unknown."],
   ["What are the limits?", "Coverage is a small, fixed Streamflow watchlist, not every Solana token. Jupiter Lock and other vesting programs are not tracked yet. Sales through a different wallet or token account are not detected. Missing market data is shown as unavailable, never filled in."],
   ["Is this financial advice?", "No. Unlock Radar shows public data and simple ratios. It does not predict prices or recommend trades. Verify every receipt on Solscan before acting."],
@@ -44,8 +44,13 @@ export default async function HomePage({ searchParams }: {
   const event = warnings[0];
   const market = event?.market;
   const proof = replay.events[0];
-  const share = proof?.withdrawal && proof?.movement
+  const share = proof?.withdrawal && proof?.movement?.kind === "new_lock"
     ? formatPercentShare(proof.movement.amount, proof.withdrawal.amount)
+    : null;
+
+  const showReplay = !isLive && share !== null;
+  const elapsed = proof?.withdrawal && proof.movement
+    ? formatDurationBetween(proof.withdrawal.at, proof.movement.at)
     : null;
 
   return (
@@ -56,10 +61,10 @@ export default async function HomePage({ searchParams }: {
           <div className="hero-copy">
             <p className="eyebrow"><span className="dot dot-sky" /> Solana unlock monitor</p>
             <h1>See the <em>unlock</em> coming.</h1>
-            <p className="hero-description">Get early warnings on large Solana token unlocks, with market context and receipts you can verify on-chain.</p>
+            <p className="hero-description">See how large a release is relative to its market. Then follow the tokens from withdrawal to their next move on Solana.</p>
             <div className="hero-actions">
-              <a className="button button-dark" href="/app?mode=live">Open live radar <span aria-hidden="true">→</span></a>
-              <a className="text-link" href="/app?mode=replay">Replay an unlock <span aria-hidden="true">↗</span></a>
+              <a className="button button-dark" href="/app?mode=live">{isLive ? "Open live radar" : "Inspect last check"} <span aria-hidden="true">→</span></a>
+              <a className="text-link" href="/app?mode=replay">Replay NEET <span aria-hidden="true">↗</span></a>
             </div>
             <CoinGeckoBadge />
           </div>
@@ -67,8 +72,8 @@ export default async function HomePage({ searchParams }: {
             <div className="radar-disc" aria-hidden="true"><span /><span /><span /><i /><b /><div className="radar-sweep" /></div>
             <article className="hero-signal">
               <div className="signal-top">
-                <span className={event ? "signal-warning" : "signal-neutral"}>{event ? "⚠ Market warning" : isLive ? "Monitoring" : "Cached snapshot"}</span>
-                <span className="signal-live"><span className={"dot " + (isLive ? "dot-emerald" : "dot-amber")} />{isLive ? "Live feed" : "Latest available"}</span>
+                <span className={event ? "signal-warning" : "signal-neutral"}>{event ? "⚠ Market warning" : isLive ? "Monitoring" : showReplay ? "Confirmed relock" : "Cached snapshot"}</span>
+                <span className="signal-live"><span className={"dot " + (isLive ? "dot-emerald" : "dot-amber")} />{isLive ? "Live feed" : showReplay ? "Recorded replay" : "Latest available"}</span>
               </div>
               {event && market ? (
                 <>
@@ -79,13 +84,22 @@ export default async function HomePage({ searchParams }: {
                     <div><dt>Relative to 24h volume</dt><dd>{market.volumeUsd === null ? "Unavailable" : formatRatio(market.estimatedUsd, market.volumeUsd) ?? "Undefined"}</dd></div>
                   </dl>
                 </>
+              ) : showReplay && proof.withdrawal && proof.movement ? (
+                <>
+                  <h2>{share} relocked</h2>
+                  <p>NEET · {formatShortUtc(proof.movement.at)} · Historical event</p>
+                  <dl className="signal-metrics">
+                    <div><dt>Withdrawn</dt><dd>{formatTokenAmount(proof.withdrawal.amount.split(".")[0])}</dd></div>
+                    <div><dt>New escrow</dt><dd>{formatTokenAmount(proof.movement.amount.split(".")[0])}</dd></div>
+                  </dl>
+                </>
               ) : (
                 <>
                   <h2>{isLive ? "No active warnings" : "Awaiting a fresh check"}</h2>
                   <p>{isLive ? "The worker continues to check watched escrows." : "Review the last available snapshot in the monitor."}</p>
                 </>
               )}
-              <a className="text-link" href="/app?mode=live">View feed <span aria-hidden="true">↗</span></a>
+              <a className="text-link" href={showReplay ? "/app?mode=replay" : "/app?mode=live"}>{showReplay ? "Trace the relock" : "View feed"} <span aria-hidden="true">↗</span></a>
             </article>
           </div>
         </section>
@@ -93,7 +107,7 @@ export default async function HomePage({ searchParams }: {
           <dl className="landing-stats wrap">
             <div><dt>Watched escrows</dt><dd><CountUp value={feed.run?.watchlistTotal ?? feed.events.length} /></dd></div>
             <div><dt>Active warnings</dt><dd>{isLive ? <CountUp value={warnings.length} /> : "Unavailable"}</dd></div>
-            <div><dt>Last check{isLive ? "" : " · Cached"}</dt><dd><time dateTime={feed.checkedAt}>{formatShortUtc(feed.checkedAt)}</time></dd></div>
+            <div><dt>Last check{isLive ? "" : " · Cached"}</dt><dd><a className="check-link" href="/status"><time dateTime={feed.checkedAt}>{formatShortUtc(feed.checkedAt)}</time> <span aria-hidden="true">↗</span></a></dd></div>
           </dl>
         </div>
         <section className="landing-section wrap" id="how">
@@ -108,7 +122,7 @@ export default async function HomePage({ searchParams }: {
           <div>
             <p className="eyebrow">On-chain proof</p>
             <h2>Every confirmed move comes with a receipt.</h2>
-            <p>In the recorded NEET unlock, the recipient withdrew tokens and later funded a new Streamflow escrow.</p>
+            <p>The NEET withdrawal landed {proof?.withdrawal && formatDurationBetween(proof.scheduledAt, proof.withdrawal.at)?.slice(1)} after the cliff. The next outgoing transfer funded another Streamflow escrow.</p>
           </div>
           <div className="proof-receipts">
             {proof?.withdrawal && <a href={solscanTxUrl(proof.withdrawal.signature)}>
@@ -119,17 +133,26 @@ export default async function HomePage({ searchParams }: {
             </a>}
           </div>
         </section>
-        <section className="landing-section demo-grid wrap">
-          <div>
-            <h2>Follow an unlock, step by step.</h2>
-            <p>Replay NEET from the scheduled cliff through the verified withdrawal and relock.</p>
-            <a className="text-link" href="/app?mode=replay">Open interactive replay <span aria-hidden="true">→</span></a>
-          </div>
-          <div className="demo-placeholder">
-            <div className="radar-disc" aria-hidden="true"><span /><span /><span /></div>
-            <div><span className="demo-play" aria-hidden="true">▶</span><strong>Demo video</strong><small>Coming soon</small></div>
-          </div>
-        </section>
+        {proof?.withdrawal && proof.movement && share && (
+          <section className="landing-section demo-grid wrap" aria-labelledby="replay-heading">
+            <div>
+              <p className="eyebrow">Recorded replay · NEET</p>
+              <h2 id="replay-heading">Did the tokens hit the market?</h2>
+              <p>Follow the recipient account through its first outgoing transfer. Compare the amount that entered a new escrow with the original claim.</p>
+              <a className="button button-dark" href="/app?mode=replay">Step through the evidence <span aria-hidden="true">→</span></a>
+            </div>
+            <figure className="relock-figure">
+              <figcaption>Share of the withdrawal sent to a new escrow</figcaption>
+              <strong>{share}</strong>
+              <div className="relock-scale" aria-hidden="true"><span style={{ width: share }} /></div>
+              <div className="relock-legend"><span>Relocked</span><span>Outside this deposit</span></div>
+              <dl>
+                <div><dt>Time after withdrawal</dt><dd>{elapsed}</dd></div>
+                <div><dt>Tokens relocked</dt><dd>{formatTokenAmount(proof.movement.amount)} NEET</dd></div>
+              </dl>
+            </figure>
+          </section>
+        )}
         <section className="landing-section data-section wrap" id="data">
           <h2>Data sources</h2>
           <div className="data-grid">

@@ -42,7 +42,8 @@ export default async function StatusPage() {
           ))}
           <article className="status-card">
             <h2>Scheduled worker</h2>
-            <p>GitHub Actions targets :47 UTC each hour. GitHub can delay or skip scheduled runs.</p>
+            <p>Three scheduled checks target one refresh per hour. GitHub can delay or skip runs.</p>
+            <a className="text-link" href="https://github.com/fylexcon/unlock-radar/actions/workflows/radar.yml">Check run history ↗</a>
             <p className="status-line">{run ? `Run #${run.runNumber} · ${run.newUpdates} new, ${run.suppressedDuplicates} duplicates suppressed` : "No run summary in this snapshot"}</p>
             {run && <small>{run.schedulesLoaded}/{run.watchlistTotal} schedules decoded · {run.upcomingPriced} upcoming priced</small>}
           </article>
