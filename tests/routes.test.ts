@@ -99,6 +99,8 @@ test("every internal link and route answers 200 or its intended redirect", { ski
     assert.match(app, /Feedback opens soon/);
 
     const home = await (await fetch(BASE + "/")).text();
+    const watched = app.match(/Watched Escrows<\/span><span class="kpi-value mono">(\d+)</)?.[1];
+    assert.ok(watched && home.includes(`Watched escrows</dt><dd>${watched}</dd>`));
     assert.match(home, /Feedback opens soon/);
     assert.match(home, /Email alerts open soon/);
     assert.match(home, /property="og:image"/);

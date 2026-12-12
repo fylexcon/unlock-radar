@@ -8,6 +8,19 @@ export function snapshotMode(feed: Feed, now: number): Feed["mode"] {
     ? "cached" : feed.mode;
 }
 
+export function cachedReason(feed: Feed, now: number): string {
+  if (feed.run?.runNumber === 0) return "Live storage is unavailable or unconfigured. Showing recorded examples.";
+  const latest = feed.runHistory?.[0];
+  if ((latest?.status === "failed" && latest.at === feed.lastAttemptAt) ||
+      (feed.run?.solana.status === "error" && feed.run.coingecko.status === "error")) {
+    return "The latest check failed. Showing the last available snapshot.";
+  }
+  if (now - Date.parse(feed.checkedAt) > MAX_SNAPSHOT_AGE_MS) {
+    return "This snapshot expired after three hours. Source health reflects the recorded check.";
+  }
+  return "Showing the last available snapshot.";
+}
+
 export function refreshTrigger(source = process.env.RADAR_TRIGGER): RefreshTrigger {
   if (!source) return "manual";
   if (source === "scheduler" || source === "github-schedule" || source === "manual") return source;

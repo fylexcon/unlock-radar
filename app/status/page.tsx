@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { healthySnapshot, isAutomatic } from "../../lib/cadence";
+import { cachedReason, healthySnapshot, isAutomatic } from "../../lib/cadence";
 import { getLive } from "../../lib/feed";
 import { formatAge, formatDurationBetween, formatUtcTimestamp } from "../format";
 import { SiteFooter, SiteNav } from "../site";
@@ -40,7 +40,7 @@ export default async function StatusPage() {
         <h1>{live ? "Feed is current." : partial ? "Feed coverage is partial." : "Feed is showing a cached snapshot."}</h1>
         <p className="doc-lead">
           Snapshot time: <strong><time dateTime={feed.checkedAt}>{formatUtcTimestamp(feed.checkedAt)}</time></strong> ({formatAge(feed.checkedAt, now)}).
-          {live ? " The snapshot is at most three hours old." : partial ? " Some checks are incomplete. See the source details below." : " The latest check failed, the snapshot expired or storage is unavailable. Figures may be out of date."}
+          {live ? " The snapshot is at most three hours old." : partial ? " Some checks are incomplete. See the source details below." : " " + cachedReason(feed, Date.parse(now))}
         </p>
         <div className="status-grid">
           {sources.map(([name, purpose, health]) => (
@@ -57,7 +57,7 @@ export default async function StatusPage() {
             <a className="text-link" href="https://github.com/fylexcon/unlock-radar/actions/workflows/radar.yml">Check run history ↗</a>
             <p className="status-line">{run?.runNumber ? `Run #${run.runNumber} · ${run.newUpdates} new, ${run.suppressedDuplicates} duplicates suppressed` : "No run summary in this snapshot"}</p>
             <p>Latest run trigger: <strong>{run?.trigger ? TRIGGER[run.trigger] : "Not recorded in this snapshot"}</strong></p>
-            {!!run?.runNumber && <small>{run.schedulesLoaded}/{run.watchlistTotal} schedules decoded · {run.upcomingPriced} upcoming priced</small>}
+            {!!run?.runNumber && <small>{run.schedulesLoaded}/{feed.events.length} schedules decoded · {run.upcomingPriced} upcoming priced</small>}
           </article>
         </div>
         <section aria-labelledby="last-automatic">

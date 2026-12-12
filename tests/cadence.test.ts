@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { assessMarket, DOGE, NEET, eventFromSchedule } from "../lib/watchlist";
 import dogeMarket from "../fixtures/doge-market.json";
+import { mergeUpdates } from "../lib/state";
 import type { Feed } from "../lib/types";
-import { refreshTrigger, refreshedThisHour, shouldSkipRefresh, snapshotMode } from "../lib/cadence";
+import { cachedReason, refreshTrigger, refreshedThisHour, shouldSkipRefresh, snapshotMode } from "../lib/cadence";
 
 const now = Date.parse("2026-12-11T21:47:00Z");
 const checkedAt = "2026-12-11T21:07:00Z";
@@ -99,4 +100,24 @@ test("a healthy delayed run skips only within its actual UTC hour", () => {
   const late = snapshot("2026-12-11T21:59:59.999Z");
   assert.equal(refreshedThisHour(late, Date.parse(late.checkedAt)), true);
   assert.equal(refreshedThisHour(late, Date.parse("2026-12-11T22:00:00Z")), false);
+});
+
+test("expiry and recorded fallback do not imply a failed check", () => {
+  const expired = now + 4 * 3_600_000;
+  assert.match(cachedReason(live, expired), /expired/);
+  assert.match(cachedReason({ ...live, run: { ...run, runNumber: 0 } }, expired), /recorded examples/);
+  const failed = { at: checkedAt, trigger: "manual", status: "failed", newUpdates: 0, suppressedDuplicates: 0 } as const;
+  assert.match(cachedReason({ ...live, runHistory: [failed] }, expired), /failed/);
+});
+
+test("a repeated warning keeps its original time but displays the new snapshot valuation", () => {
+  const first = mergeUpdates(undefined, live.events, checkedAt);
+  const next = snapshot("2026-12-11T22:07:00Z");
+  next.events[0].market!.estimatedUsd = 582859;
+  const second = mergeUpdates(first.updates, next.events, next.checkedAt);
+  const warning = second.updates.find(update => update.state === "warning")!;
+  assert.equal(second.newUpdates, 0);
+  assert.equal(warning.at, checkedAt);
+  assert.match(warning.summary, /\$582,859 as of 11 Dec 2026, 22:07:00 UTC/);
+  assert.notEqual(first.updates.find(update => update.state === "warning")?.summary, warning.summary);
 });

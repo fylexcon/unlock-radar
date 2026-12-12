@@ -757,7 +757,7 @@ function EventCard({
                 <span className="badge badge-amber">Stale Snapshot · Preserved</span>
               ) : null}
               <span className="mono banner-meta">
-                Snapshot: {formatUtcTimestamp(market.at)} ({formatAge(market.at, referenceIso)})
+                As of {formatUtcTimestamp(market.at)} ({formatAge(market.at, referenceIso)})
               </span>
               <a
                 className="cg-attr"
@@ -1364,7 +1364,7 @@ export function RadarDashboard({
             </div>
             <div className="telemetry-val mono">
               {run
-                ? `${run.schedulesLoaded}/${run.watchlistTotal} Streamflow escrows decoded · ${run.upcomingPriced} upcoming priced`
+                ? `${run.schedulesLoaded}/${activeEvents.length} Streamflow escrows decoded · ${run.upcomingPriced} upcoming priced`
                 : `${activeEvents.length}/${activeEvents.length} Streamflow escrows · snapshot loaded`}
             </div>
             <span className="telemetry-sub">Fixed watchlist · past cliffs omit current spot pricing</span>

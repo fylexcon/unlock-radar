@@ -6,10 +6,9 @@ import { STREAMFLOW } from "../lib/watchlist";
 import { CoinGeckoBadge } from "./brand";
 import { FeedbackForm } from "./feedback-form";
 import { SubscribeForm } from "./subscribe-form";
-import { CountUp } from "./motion";
 import { SiteFooter, SiteNav } from "./site";
 import { feedbackEnabled, subscribeEnabled } from "../lib/feedback";
-import { formatDurationBetween, formatShortUtc, formatRatio, formatTokenAmount, formatPercentShare, solscanTxUrl } from "./format";
+import { formatUsd, formatDurationBetween, formatShortUtc, formatRatio, formatTokenAmount, formatPercentShare, solscanTxUrl } from "./format";
 
 export const dynamic = "force-dynamic";
 
@@ -86,9 +85,10 @@ export default async function HomePage({ searchParams }: {
                   <h2>{event.symbol}</h2>
                   <p>{formatTokenAmount(event.amount)} tokens · {formatShortUtc(event.scheduledAt)}</p>
                   <dl className="signal-metrics">
-                    <div><dt>Est. unlock value</dt><dd><CountUp value={market.estimatedUsd} format="usd" /></dd></div>
+                    <div><dt>Est. unlock value</dt><dd>{formatUsd(market.estimatedUsd)}</dd></div>
                     <div><dt>Relative to 24h volume</dt><dd>{market.volumeUsd === null ? "Unavailable" : formatRatio(market.estimatedUsd, market.volumeUsd) ?? "Undefined"}</dd></div>
                   </dl>
+                  <small>As of {formatShortUtc(market.at)}</small>
                 </>
               ) : showReplay && proof.withdrawal && proof.movement ? (
                 <>
@@ -111,8 +111,8 @@ export default async function HomePage({ searchParams }: {
         </section>
         <div className="stats-band">
           <dl className="landing-stats wrap">
-            <div><dt>Watched escrows</dt><dd><CountUp value={feed.run?.watchlistTotal ?? feed.events.length} /></dd></div>
-            <div><dt>Active warnings</dt><dd>{isLive ? <CountUp value={warnings.length} /> : "Unavailable"}</dd></div>
+            <div><dt>Watched escrows</dt><dd>{feed.events.length}</dd></div>
+            <div><dt>Active warnings</dt><dd>{isLive ? warnings.length : "Unavailable"}</dd></div>
             <div><dt>Snapshot{isLive ? "" : partial ? " · Partial" : " · Cached"}</dt><dd><a className="check-link" href="/status"><time dateTime={feed.checkedAt}>{formatShortUtc(feed.checkedAt)}</time> <span aria-hidden="true">↗</span></a></dd></div>
           </dl>
         </div>
