@@ -2,11 +2,32 @@ import type { Feed, RefreshTrigger, RunRecord } from "./types";
 import { MAX_RANKED_ESCROWS, rankedEscrowLimit, RANK_LIMIT, WATCHLIST, WEEK } from "./watchlist";
 
 export const MAX_SNAPSHOT_AGE_MS = 3 * 60 * 60 * 1000;
-export const RECENT_SCHEDULER_WINDOW_MS = 24 * 60 * 60 * 1000;
-/** Hourly is claimed only with a visible cadence: enough scheduler runs in a short window, the newest still fresh. */
+// Hourly is claimed only from visible spacing. Scheduler runs closer than
+// HOURLY_MIN_GAP_MS count once. The newest SCHEDULER_HOURLY_MIN_INTERVALS gaps
+// between the remaining runs in the window must each be 45-75 minutes, and the
+// newest scheduler run must be at most SCHEDULER_FRESH_MS old.
 export const SCHEDULER_CADENCE_WINDOW_MS = 6 * 60 * 60 * 1000;
-export const SCHEDULER_CADENCE_MIN_RUNS = 3;
-export const SCHEDULER_FRESH_MS = 2 * 60 * 60 * 1000;
+/** "Recent" scheduler runs are counted over the same window the copy names. */
+export const RECENT_SCHEDULER_WINDOW_MS = SCHEDULER_CADENCE_WINDOW_MS;
+export const HOURLY_MIN_GAP_MS = 45 * 60 * 1000;
+export const HOURLY_MAX_GAP_MS = 75 * 60 * 1000;
+export const SCHEDULER_HOURLY_MIN_INTERVALS = 2;
+export const SCHEDULER_FRESH_MS = 90 * 60 * 1000;
+const FUTURE_SKEW_MS = 60_000;
+
+export type SchedulerState = "hourly" | "warming_up" | "stale" | "none";
+
+export type SchedulerCadence = {
+  state: SchedulerState;
+  /** Scheduler runs in the last six hours, newest first, each counted as recorded. */
+  recentRunTimes: string[];
+  /** Gaps between consecutive recent scheduler runs, newest first. */
+  recentGapsMs: number[];
+  /** Consecutive 45-75 minute intervals ending at the newest scheduler run. */
+  hourlyIntervals: number;
+  newestSchedulerAt?: string;
+  newestSchedulerAgeMs?: number;
+};
 
 export type TriggerCounts = {
   scheduler: number;
@@ -17,8 +38,10 @@ export type TriggerCounts = {
 
 export type SchedulerSummary = {
   counts: TriggerCounts;
+  /** Scheduler runs recorded in the last six hours (RECENT_SCHEDULER_WINDOW_MS). */
   recentSchedulerRuns: number;
   externalSchedulerActive: boolean;
+  cadence: SchedulerCadence;
   latestAutomatic?: RunRecord;
   previousAutomatic?: RunRecord;
   latestByTrigger: {
@@ -61,26 +84,78 @@ export function isAutomatic(trigger?: RefreshTrigger) {
   return trigger === "scheduler" || trigger === "github-schedule";
 }
 
+function formatSpan(ms: number): string {
+  const safe = Math.max(0, ms);
+  if (safe < 120_000) return `${Math.round(safe / 1000)} s`;
+  if (safe < 120 * 60_000) return `${Math.round(safe / 60_000)} min`;
+  const minutes = Math.round(safe / 60_000);
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
+
+function utcMinute(iso: string): string {
+  return `${iso.slice(0, 16).replace("T", " ")} UTC`;
+}
+
+/**
+ * Reads the recorded scheduler runs. Hourly needs SCHEDULER_HOURLY_MIN_INTERVALS
+ * consecutive 45-75 minute intervals inside the six-hour window, the last one
+ * ending at the newest scheduler run (or a run under 45 minutes before it), and
+ * that newest run at most SCHEDULER_FRESH_MS old. A run less than 45 minutes
+ * after another never forms an interval with it, so close runs count once.
+ */
+export function schedulerCadence(history: RunRecord[], nowMs: number): SchedulerCadence {
+  const runs = history
+    .filter((entry) => entry.trigger === "scheduler")
+    .map((entry) => ({ at: entry.at, ms: Date.parse(entry.at) }))
+    .filter((run) => Number.isFinite(run.ms) && run.ms <= nowMs + FUTURE_SKEW_MS)
+    .sort((a, b) => b.ms - a.ms);
+  const newest = runs[0];
+  const recent = runs.filter((run) => nowMs - run.ms <= RECENT_SCHEDULER_WINDOW_MS);
+  const recentGapsMs = recent.slice(1).map((run, i) => recent[i].ms - run.ms);
+
+  // chain[i]: the most consecutive hourly intervals ending at ascending[i].
+  const ascending = [...recent].reverse();
+  const chain = ascending.map(() => 0);
+  for (let i = 0; i < ascending.length; i++) {
+    for (let j = 0; j < i; j++) {
+      const gap = ascending[i].ms - ascending[j].ms;
+      if (gap >= HOURLY_MIN_GAP_MS && gap <= HOURLY_MAX_GAP_MS) chain[i] = Math.max(chain[i], chain[j] + 1);
+    }
+  }
+  let hourlyIntervals = 0;
+  if (newest && recent.length) {
+    ascending.forEach((run, i) => {
+      if (newest.ms - run.ms < HOURLY_MIN_GAP_MS) hourlyIntervals = Math.max(hourlyIntervals, chain[i]);
+    });
+  }
+
+  const newestSchedulerAgeMs = newest ? Math.max(0, nowMs - newest.ms) : undefined;
+  const state: SchedulerState = !newest ? "none"
+    : !recent.length ? "stale"
+    : hourlyIntervals >= SCHEDULER_HOURLY_MIN_INTERVALS && newestSchedulerAgeMs! <= SCHEDULER_FRESH_MS ? "hourly"
+    : "warming_up";
+  return {
+    state,
+    recentRunTimes: recent.map((run) => run.at),
+    recentGapsMs,
+    hourlyIntervals,
+    ...(newest ? { newestSchedulerAt: newest.at, newestSchedulerAgeMs } : {}),
+  };
+}
+
+const CACHED_NOTE = "The radar shows the snapshot time and labels a snapshot older than three hours as cached.";
+const BACKUP_CRON = "GitHub’s backup cron (:07/:27/:47 UTC)";
+
 export function summarizeScheduler(feed: Feed, nowMs: number): SchedulerSummary {
   const history = feed.runHistory ?? [];
   const counts: TriggerCounts = { scheduler: 0, githubSchedule: 0, manual: 0, total: history.length };
   const latestByTrigger: SchedulerSummary["latestByTrigger"] = {};
   const automatic: RunRecord[] = [];
-  let recentSchedulerRuns = 0;
-  let cadenceRuns = 0;
-  let newestSchedulerAgeMs = Infinity;
 
   for (const entry of history) {
     if (entry.trigger === "scheduler") {
       counts.scheduler += 1;
       if (!latestByTrigger.scheduler) latestByTrigger.scheduler = entry;
-      const atMs = Date.parse(entry.at);
-      if (Number.isFinite(atMs) && atMs <= nowMs + 60_000 && nowMs - atMs <= RECENT_SCHEDULER_WINDOW_MS) {
-        recentSchedulerRuns += 1;
-        const ageMs = Math.max(0, nowMs - atMs);
-        if (ageMs <= SCHEDULER_CADENCE_WINDOW_MS) cadenceRuns += 1;
-        newestSchedulerAgeMs = Math.min(newestSchedulerAgeMs, ageMs);
-      }
     } else if (entry.trigger === "github-schedule") {
       counts.githubSchedule += 1;
       if (!latestByTrigger.githubSchedule) latestByTrigger.githubSchedule = entry;
@@ -91,41 +166,63 @@ export function summarizeScheduler(feed: Feed, nowMs: number): SchedulerSummary 
     if (isAutomatic(entry.trigger)) automatic.push(entry);
   }
 
-  const externalSchedulerActive =
-    cadenceRuns >= SCHEDULER_CADENCE_MIN_RUNS && newestSchedulerAgeMs <= SCHEDULER_FRESH_MS;
+  const cadence = schedulerCadence(history, nowMs);
   const [latestAutomatic, previousAutomatic] = automatic;
+  const base = {
+    counts,
+    recentSchedulerRuns: cadence.recentRunTimes.length,
+    externalSchedulerActive: cadence.state === "hourly",
+    cadence,
+    latestAutomatic,
+    previousAutomatic,
+    latestByTrigger,
+  };
+  const ago = cadence.newestSchedulerAgeMs !== undefined ? formatSpan(cadence.newestSchedulerAgeMs) + " ago" : "";
 
-  if (externalSchedulerActive) {
+  if (cadence.state === "hourly") {
+    const runs = cadence.hourlyIntervals + 1;
     return {
-      counts,
-      recentSchedulerRuns,
-      externalSchedulerActive: true,
-      latestAutomatic,
-      previousAutomatic,
-      latestByTrigger,
+      ...base,
       headline: "Runs hourly via external scheduler",
       detail:
-        "Runs hourly via an external scheduler (workflow_dispatch with trigger=scheduler), with GitHub’s backup cron (:07/:27/:47 UTC) as fallback.",
+        `Runs hourly via an external scheduler (workflow_dispatch with trigger=scheduler): the last ${runs} scheduler runs were 45–75 minutes apart, the latest ${ago}. ${BACKUP_CRON} is the fallback.`,
       faqAnswer:
-        "The worker runs hourly via an external scheduler (workflow_dispatch with trigger=scheduler), with GitHub’s backup cron (:07/:27/:47 UTC) as fallback. The radar shows the snapshot time and labels a snapshot older than three hours as cached.",
+        `The worker runs hourly via an external scheduler (workflow_dispatch with trigger=scheduler), confirmed by ${runs} consecutive scheduler runs 45–75 minutes apart, with ${BACKUP_CRON} as fallback. ${CACHED_NOTE}`,
       badgeLabel: "Hourly via scheduler",
       badgeTone: "emerald",
     };
   }
 
-  if (counts.scheduler > 0) {
+  if (cadence.state === "warming_up") {
+    const n = base.recentSchedulerRuns;
+    const gaps = cadence.recentGapsMs.map(formatSpan);
+    const spacing = gaps.length === 1 ? ` (${gaps[0]} apart)`
+      : gaps.length > 1 ? ` (gaps, newest first: ${gaps.join(", ")})` : "";
+    const observed =
+      `${n} scheduler run${n === 1 ? "" : "s"} recorded in the last 6h${spacing}, the latest ${ago}.`;
+    const rule = "Hourly status is confirmed after three consecutive hourly runs (45–75 minutes apart).";
     return {
-      counts,
-      recentSchedulerRuns: 0,
-      externalSchedulerActive: false,
-      latestAutomatic,
-      previousAutomatic,
-      latestByTrigger,
-      headline: "Hourly scheduling is being connected",
-      detail:
-        "No external scheduler run has been recorded in the last 24 hours; hourly scheduling is being connected. Recent refreshes come from GitHub’s backup cron (:07/:27/:47 UTC) and manual runs.",
+      ...base,
+      headline: "External scheduler warming up",
+      detail: `External scheduler warming up: ${observed} ${rule} ${BACKUP_CRON} covers the gaps.`,
       faqAnswer:
-        "Hourly external scheduling is being connected (no external scheduler run in the last 24 hours). Recent refreshes come from GitHub’s backup cron (:07/:27/:47 UTC) and manual runs — check /status for recorded trigger counts. Snapshots older than three hours are labeled cached.",
+        `The external scheduler (workflow_dispatch with trigger=scheduler) is warming up: ${observed} ${rule} Until then ${BACKUP_CRON} covers the gaps — check /status for recorded trigger counts. ${CACHED_NOTE}`,
+      badgeLabel: "Scheduler warming up",
+      badgeTone: "sky",
+    };
+  }
+
+  if (cadence.state === "stale") {
+    const latest = cadence.newestSchedulerAt
+      ? ` The latest was recorded at ${utcMinute(cadence.newestSchedulerAt)} (${ago}).`
+      : "";
+    return {
+      ...base,
+      headline: "External scheduler idle",
+      detail:
+        `No external scheduler run has been recorded in the last 6 hours.${latest} ${BACKUP_CRON} and manual runs remain configured as fallbacks.`,
+      faqAnswer:
+        `The external scheduler (workflow_dispatch with trigger=scheduler) has not run in the last 6 hours.${latest} ${BACKUP_CRON} and manual runs remain configured — check /status for recorded trigger counts. Snapshots older than three hours are labeled cached.`,
       badgeLabel: counts.githubSchedule > 0 ? "GitHub backup cron" : "Manual runs",
       badgeTone: counts.githubSchedule > 0 ? "sky" : "slate",
     };
@@ -133,12 +230,7 @@ export function summarizeScheduler(feed: Feed, nowMs: number): SchedulerSummary 
 
   if (counts.githubSchedule > 0 && counts.manual > 0) {
     return {
-      counts,
-      recentSchedulerRuns: 0,
-      externalSchedulerActive: false,
-      latestAutomatic,
-      previousAutomatic,
-      latestByTrigger,
+      ...base,
       headline: "Hourly scheduling is being connected",
       detail:
         "Hourly external scheduling is being connected. Recorded runs so far come from GitHub’s backup cron (:07/:27/:47 UTC) and manual runs.",
@@ -151,12 +243,7 @@ export function summarizeScheduler(feed: Feed, nowMs: number): SchedulerSummary 
 
   if (counts.githubSchedule > 0) {
     return {
-      counts,
-      recentSchedulerRuns: 0,
-      externalSchedulerActive: false,
-      latestAutomatic,
-      previousAutomatic,
-      latestByTrigger,
+      ...base,
       headline: "Hourly scheduling is being connected",
       detail:
         "Hourly external scheduling is being connected. Recorded runs so far come from GitHub’s backup cron (:07/:27/:47 UTC).",
@@ -169,12 +256,7 @@ export function summarizeScheduler(feed: Feed, nowMs: number): SchedulerSummary 
 
   if (counts.manual > 0) {
     return {
-      counts,
-      recentSchedulerRuns: 0,
-      externalSchedulerActive: false,
-      latestAutomatic,
-      previousAutomatic,
-      latestByTrigger,
+      ...base,
       headline: "Hourly scheduling is being connected",
       detail:
         "Hourly external scheduling is being connected. Recorded runs so far are manual runs; GitHub’s backup cron (:07/:27/:47 UTC) is configured in the workflow.",
@@ -186,12 +268,7 @@ export function summarizeScheduler(feed: Feed, nowMs: number): SchedulerSummary 
   }
 
   return {
-    counts,
-    recentSchedulerRuns: 0,
-    externalSchedulerActive: false,
-    latestAutomatic,
-    previousAutomatic,
-    latestByTrigger,
+    ...base,
     headline: "Hourly scheduling is being connected",
     detail:
       "Hourly external scheduling is being connected. No recorded runs appear in this snapshot yet; GitHub’s backup cron (:07/:27/:47 UTC) and manual runs are configured in the workflow.",
