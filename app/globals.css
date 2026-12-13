@@ -37,7 +37,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .dot-emerald { background: #168257; }
 .dot-amber { background: #9a5f00; }
 .dot-sky { background: var(--primary); }
-.landing-hero { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 30px; min-height: 585px; padding-block: 42px 55px; }
+.landing-hero { overflow-x: clip; display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 30px; min-height: 585px; padding-block: 42px 55px; }
 .hero-copy, .hero-visual { min-width: 0; }
 .hero-copy h1 { margin: 0; max-width: 690px; font: 760 clamp(58px, 7.1vw, 105px)/.94 var(--display); letter-spacing: -.068em; }
 .hero-copy em { color: var(--primary); font-style: normal; }

@@ -772,7 +772,10 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
   const history = previous?.updates?.filter(update =>
     watchedIds.has(update.eventId) || nowMs - Date.parse(update.recordedAt) <= 30 * 86_400_000);
   const { updates, newUpdates, suppressedDuplicates } = mergeUpdates(history, events, nowIso);
-  const decisions = computeRunDecisions(events, nowIso, ranking);
+  // On fallback runs `ranking` carries the previous scan's counts; report this run's own scan instead.
+  const decisions = computeRunDecisions(events, nowIso, fallback
+    ? { ...ranking, candidates: candidates.length, priced: priced.length, pricedTokens: byMint.size }
+    : ranking);
   const run: RunSummary = {
     runNumber: (previous?.run?.runNumber ?? 0) + 1,
     checkedAt: snapshotCheckedAt,

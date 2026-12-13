@@ -185,7 +185,7 @@ export default async function StatusPage() {
                 </article>
 
                 <article className="decision-card">
-                  <h3>3. Warned about</h3>
+                  <h3>{resolvedDecisions?.source === "derived" ? "3. Warned about (re-evaluated under current rules)" : "3. Warned about"}</h3>
                   {decisions.warningsActive > 0 ? (
                     <>
                       <p>

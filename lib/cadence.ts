@@ -3,6 +3,10 @@ import { MAX_RANKED_ESCROWS, rankedEscrowLimit, RANK_LIMIT, WATCHLIST, WEEK } fr
 
 export const MAX_SNAPSHOT_AGE_MS = 3 * 60 * 60 * 1000;
 export const RECENT_SCHEDULER_WINDOW_MS = 24 * 60 * 60 * 1000;
+/** Hourly is claimed only with a visible cadence: enough scheduler runs in a short window, the newest still fresh. */
+export const SCHEDULER_CADENCE_WINDOW_MS = 6 * 60 * 60 * 1000;
+export const SCHEDULER_CADENCE_MIN_RUNS = 3;
+export const SCHEDULER_FRESH_MS = 2 * 60 * 60 * 1000;
 
 export type TriggerCounts = {
   scheduler: number;
@@ -63,6 +67,8 @@ export function summarizeScheduler(feed: Feed, nowMs: number): SchedulerSummary 
   const latestByTrigger: SchedulerSummary["latestByTrigger"] = {};
   const automatic: RunRecord[] = [];
   let recentSchedulerRuns = 0;
+  let cadenceRuns = 0;
+  let newestSchedulerAgeMs = Infinity;
 
   for (const entry of history) {
     if (entry.trigger === "scheduler") {
@@ -71,6 +77,9 @@ export function summarizeScheduler(feed: Feed, nowMs: number): SchedulerSummary 
       const atMs = Date.parse(entry.at);
       if (Number.isFinite(atMs) && atMs <= nowMs + 60_000 && nowMs - atMs <= RECENT_SCHEDULER_WINDOW_MS) {
         recentSchedulerRuns += 1;
+        const ageMs = Math.max(0, nowMs - atMs);
+        if (ageMs <= SCHEDULER_CADENCE_WINDOW_MS) cadenceRuns += 1;
+        newestSchedulerAgeMs = Math.min(newestSchedulerAgeMs, ageMs);
       }
     } else if (entry.trigger === "github-schedule") {
       counts.githubSchedule += 1;
@@ -82,7 +91,8 @@ export function summarizeScheduler(feed: Feed, nowMs: number): SchedulerSummary 
     if (isAutomatic(entry.trigger)) automatic.push(entry);
   }
 
-  const externalSchedulerActive = recentSchedulerRuns > 0;
+  const externalSchedulerActive =
+    cadenceRuns >= SCHEDULER_CADENCE_MIN_RUNS && newestSchedulerAgeMs <= SCHEDULER_FRESH_MS;
   const [latestAutomatic, previousAutomatic] = automatic;
 
   if (externalSchedulerActive) {

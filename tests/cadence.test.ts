@@ -293,17 +293,31 @@ test("summarizeScheduler counts runs by trigger and claims hourly external sched
   assert.equal(staleScheduler.recentSchedulerRuns, 0);
   assert.match(staleScheduler.headline, /being connected/i);
 
-  // 5. Recent external scheduler run (within 24h) -> claims runs hourly via external scheduler.
-  const activeScheduler = summarizeScheduler({
+  // 5. A single recent scheduler run (e.g. a hand-dispatched test) is not a cadence -> no hourly claim.
+  const singleScheduler = summarizeScheduler({
     ...live,
     runHistory: [
       { at: checkedAt, trigger: "scheduler", status: "healthy", newUpdates: 0, suppressedDuplicates: 2 },
+      { at: "2026-12-11T20:07:00Z", trigger: "github-schedule", status: "healthy", newUpdates: 0, suppressedDuplicates: 2 },
+    ],
+  }, now);
+  assert.equal(singleScheduler.externalSchedulerActive, false);
+  assert.equal(singleScheduler.counts.scheduler, 1);
+  assert.match(singleScheduler.headline, /being connected/i);
+
+  // 6. Three scheduler runs in the last 6h, newest under 2h old -> claims runs hourly via external scheduler.
+  const activeScheduler = summarizeScheduler({
+    ...live,
+    runHistory: [
+      { at: "2026-12-11T21:00:00Z", trigger: "scheduler", status: "healthy", newUpdates: 0, suppressedDuplicates: 2 },
+      { at: "2026-12-11T20:00:00Z", trigger: "scheduler", status: "healthy", newUpdates: 0, suppressedDuplicates: 2 },
+      { at: "2026-12-11T19:00:00Z", trigger: "scheduler", status: "healthy", newUpdates: 0, suppressedDuplicates: 2 },
       { at: "2026-12-11T20:07:00Z", trigger: "github-schedule", status: "healthy", newUpdates: 0, suppressedDuplicates: 2 },
       { at: "2026-12-11T19:00:00Z", trigger: "manual", status: "healthy", newUpdates: 1, suppressedDuplicates: 1 },
     ],
   }, now);
   assert.equal(activeScheduler.externalSchedulerActive, true);
-  assert.equal(activeScheduler.recentSchedulerRuns, 1);
-  assert.deepEqual(activeScheduler.counts, { scheduler: 1, githubSchedule: 1, manual: 1, total: 3 });
+  assert.equal(activeScheduler.recentSchedulerRuns, 3);
+  assert.deepEqual(activeScheduler.counts, { scheduler: 3, githubSchedule: 1, manual: 1, total: 5 });
   assert.match(activeScheduler.headline, /Runs hourly via external scheduler/);
 });

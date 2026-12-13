@@ -183,7 +183,7 @@ export default async function HomePage({ searchParams }: {
                 </p>
               </article>
               <article className="decision-card">
-                <h3>Warned about</h3>
+                <h3>{resolvedDecisions?.source === "derived" ? "Warned about (re-evaluated under current rules)" : "Warned about"}</h3>
                 {decisions.warningsActive > 0 ? (
                   <p>
                     <strong>{decisions.warningsActive}</strong> active cliff warning{decisions.warningsActive === 1 ? "" : "s"}:{" "}
