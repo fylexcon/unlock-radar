@@ -9,7 +9,11 @@ import { Scope } from "./scope";
 import { DAY, scopeSignals } from "./scope-data";
 import { ReceiptArc, RunMandala, ShareDial, SignalArcs, SonarRings, SourceMap, StepGlyph, UnlockSkyline } from "./art";
 import { RunPulse } from "./run-pulse";
+import { TraceCard } from "./agent-trace";
+import { featuredReasoning, verdictCounts } from "../lib/reasoning";
 import { CoinGeckoBadge } from "./brand";
+import { SITE_URL } from "./site-url";
+import { TOOLS } from "../lib/agent-api";
 import { FeedbackForm } from "./feedback-form";
 import { SubscribeForm } from "./subscribe-form";
 import { SiteFooter, SiteNav } from "./site";
@@ -19,9 +23,11 @@ import { formatUsd, formatDurationBetween, formatShortUtc, formatTokenAmount, fo
 export const dynamic = "force-dynamic";
 
 const steps = [
-  ["Watch the schedule", "The worker scans Streamflow escrows on Solana, groups cliffs by token mint, and ranks up to 25 tokens due in the next seven days by summed USD value."],
-  ["Verify on-chain", "Each cliff is checked against finalized Solana accounts. Receipts are matched to token balance changes."],
-  ["Flag large unlocks", "CoinGecko DEX reserves and 24-hour volume put the size of each upcoming release in context and flag thin pools."],
+  ["Observe", "Every hour the worker scans Streamflow escrows on Solana, verifies each cliff against finalized accounts and groups same-time releases by token mint."],
+  ["Price", "It asks CoinGecko's on-chain API for each token's price, aggregate DEX reserves and 24-hour volume, and marks any missing input as unavailable."],
+  ["Decide", "Four checks per cliff group lead to an alert, a hold or a skip, written up with its reason, its confidence and the market change that would flip it."],
+  ["Act", "New warnings go out on the live feed and the RSS feed. States it already published are suppressed, so a warning is sent once."],
+  ["Follow up", "After the cliff it looks for the claim and the first outgoing transaction, and records what happened next to its warning in the outcomes ledger."],
 ];
 
 function buildQuestions(scheduleAnswer: string): [string, string][] {
@@ -33,6 +39,7 @@ function buildQuestions(scheduleAnswer: string): [string, string][] {
     ["How often is the feed checked?", scheduleAnswer],
     ["What can a receipt prove?", "A receipt proves a withdrawal and the first same-mint debit from the recipient token account. A relock needs a matching Streamflow escrow deposit. If transaction history is incomplete, the outcome stays unknown."],
     ["What are the limits?", "Only verified Streamflow cliffs with a CoinGecko price can enter the ranking. Recurring installments are excluded. Jupiter Lock and other vesting programs are not tracked yet. Sales through a different wallet or token account are not detected. Missing market data is shown as unavailable, never filled in."],
+    ["Can my own AI agent use it?", `Yes. Unlock Radar is also a read-only MCP server at ${SITE_URL}/api/mcp. Add it to any agent that speaks the Model Context Protocol and it can list upcoming unlocks with the agent's verdicts, read the full decision trace for a token, check what happened after each warning, and see the latest run. No key or sign-in is needed.`],
     ["Is this financial advice?", "No. Unlock Radar shows public data and simple ratios. It does not predict prices or recommend trades. Verify every receipt on Solscan before acting."],
     ["Does it need my wallet?", "No. There is no wallet connection, no sign-in and no tracking. Email is optional: the alert signup keeps only your address with our email provider, and feedback includes an email only if you add one."],
   ];
@@ -61,6 +68,12 @@ export default async function HomePage({ searchParams }: {
   const groups = groupSimultaneousCliffs(feed.events, now);
   const warningGroups = groups.filter(group => group.activeWarning);
   const signals = scopeSignals(groups);
+  const traces = featuredReasoning(groups, feed.events, now, 2, feed.runHistory);
+  const verdicts = verdictCounts(groups, feed.events, now);
+  const decided = verdicts.alert + verdicts.hold + verdicts.skip;
+  const nextTest = traces
+    .filter(trace => trace.verdict === "alert")
+    .sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt))[0];
   const nowMs = Date.parse(now);
   const inRadarWindow = (at: string) => {
     const left = Date.parse(at) - nowMs;
@@ -208,14 +221,59 @@ export default async function HomePage({ searchParams }: {
             </p>
           )}
         </section>
+        {traces.length > 0 && (
+          <section className="landing-section trace-section wrap" id="reasoning" aria-labelledby="reasoning-heading">
+            <div className="trace-section-head">
+              <div>
+                <p className="eyebrow">Decision trace</p>
+                <h2 id="reasoning-heading">Why the agent decided</h2>
+              </div>
+              <p>
+                The agent weighed {decided} upcoming priced cliff{decided === 1 ? "" : "s"}:{" "}
+                <strong>{verdicts.alert}</strong> alert{verdicts.alert === 1 ? "" : "s"}, <strong>{verdicts.skip}</strong> skipped
+                {verdicts.hold > 0 ? <>, <strong>{verdicts.hold}</strong> on hold for missing data</> : null}.
+                Every reason below is written from the release value, CoinGecko&apos;s DEX reserves and 24h volume,
+                and the escrow state read on Solana. Here are all the alerts, any holds, and the skips that came closest to a line.
+              </p>
+            </div>
+            <div className="trace-grid">
+              {traces.map(trace => <TraceCard key={trace.key} reasoning={trace} />)}
+            </div>
+            {nextTest && (
+              <p className="trace-next-test">
+                <b>Next call to be tested:</b> {nextTest.symbol} unlocks at{" "}
+                <time dateTime={nextTest.scheduledAt}>{formatShortUtc(nextTest.scheduledAt)}</time>. After that the agent
+                checks on Solana whether the tokens were claimed and where they went first, and records the result in the{" "}
+                <a className="text-link" href="/ledger">outcomes ledger <span aria-hidden="true">↗</span></a>.
+              </p>
+            )}
+            <a className="text-link" href="/app">See every cliff with its reasoning <span aria-hidden="true">↗</span></a>
+          </section>
+        )}
         <section className="landing-section wrap" id="how">
           <p className="eyebrow">How it works</p>
-          <h2>From schedule to signal</h2>
-          <ol className="process-grid">
+          <h2>The agent loop, every hour</h2>
+          <ol className="process-grid loop-grid">
             {steps.map(([title, description], index) => (
               <li key={title}><StepGlyph index={index} /><span className="process-index">0{index + 1}</span><h3>{title}</h3><p>{description}</p></li>
             ))}
           </ol>
+        </section>
+        <section className="landing-section agent-api-section wrap" id="mcp" aria-labelledby="mcp-heading">
+          <div className="agent-api-copy">
+            <p className="eyebrow">For other agents</p>
+            <h2 id="mcp-heading">Ask the radar from your own agent</h2>
+            <p>
+              The same decisions are served as a read-only Model Context Protocol server. Point any MCP client at the address
+              below and your agent can ask what unlocks are coming, why each was flagged or skipped, and how past warnings turned out.
+            </p>
+            <pre className="agent-api-url"><code>{`${SITE_URL}/api/mcp`}</code></pre>
+          </div>
+          <ul className="agent-api-tools">
+            {TOOLS.map(tool => (
+              <li key={tool.name}><code>{tool.name}</code><span>{tool.title}</span></li>
+            ))}
+          </ul>
         </section>
         <section className="proof-band wrap" id="proof">
           <div>

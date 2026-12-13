@@ -125,7 +125,19 @@ export type RunRecordDecisions = {
   thinPoolGroups: number;
   warningsActive: number;
   warnedSymbols: string[];
+  /** The agent's written reason for each warning, in the same order as the run's warned list. */
+  warnedReasons?: string[];
   pendingFollowUps: number;
+  /** Where the cliffs closest to a liquidity line stood this run, so later runs can show the trend. */
+  lines?: LinePosition[];
+};
+
+export type LinePosition = {
+  key: string;
+  symbol: string;
+  verdict: "alert" | "hold" | "skip";
+  /** Strongest liquidity ratio over its line (1 = on the line), rounded to 2 decimals. */
+  pressure: number;
 };
 
 export type RunRecord = {

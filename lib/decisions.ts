@@ -10,6 +10,7 @@ import type {
   RunSummary,
 } from "./types";
 import { MIN_WARNING_USD } from "./watchlist";
+import { groupInput, reasonAbout } from "./reasoning";
 
 const MAX_WARNED_ITEMS = 10;
 const MAX_FOLLOW_UP_ITEMS = 8;
@@ -64,7 +65,9 @@ export function computeRunDecisions(
         releaseCount: group.releaseCount,
         combinedEstimatedUsd: group.combinedEstimatedUsd,
         thinPool: group.thinPool,
-        reason: formatWarningReason(group.market),
+        reason: group.primary.scheduleState === "verified"
+          ? reasonAbout(groupInput(group), events, referenceIso).reason
+          : formatWarningReason(group.market),
       });
     } else if (group.combinedEstimatedUsd < MIN_WARNING_USD) {
       belowThresholdGroups += 1;
@@ -196,6 +199,7 @@ export function summarizeRecordDecisions(decisions: RunDecisions): RunRecordDeci
     thinPoolGroups: decisions.thinPoolGroups,
     warningsActive: decisions.warningsActive,
     warnedSymbols: uniqueWarnedSymbols,
+    warnedReasons: decisions.warned.slice(0, MAX_RECORD_SYMBOLS).map((item) => item.reason),
     pendingFollowUps:
       decisions.pendingFollowUps.awaitingClaim +
       decisions.pendingFollowUps.awaitingMovement +
@@ -216,5 +220,16 @@ export function resolveRunDecisions(
   return {
     decisions: computeRunDecisions(feed.events, feed.checkedAt, feed.run.ranking),
     source: "derived",
+  };
+}
+
+/** Warnings that appeared or cleared between two consecutive recorded runs. */
+export function warningChanges(current?: RunRecordDecisions, previous?: RunRecordDecisions) {
+  if (!current || !previous) return null;
+  const before = new Set(previous.warnedSymbols);
+  const after = new Set(current.warnedSymbols);
+  return {
+    added: current.warnedSymbols.filter((symbol) => !before.has(symbol)),
+    cleared: previous.warnedSymbols.filter((symbol) => !after.has(symbol)),
   };
 }
