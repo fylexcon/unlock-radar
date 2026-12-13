@@ -107,3 +107,32 @@ test("RSS marks thin-pool warnings and includes reserves and 24h volume", async 
   // Liquid warning does not carry the thin-pool tag.
   assert.doesNotMatch(xml, /doge-head-coin · Market warning \(Thin pool\)/);
 });
+
+test("RSS publishes one combined warning for simultaneous releases (tygary-like)", async () => {
+  const feed = await snapshot();
+  const tygaryMint = "TygaryMint111111111111111111111111111111111";
+  const simultaneous = Array.from({ length: 5 }, (_, index): RadarEvent => ({
+    ...eventFromSchedule({
+      symbol: "tygary",
+      mint: tygaryMint,
+      escrow: `TygaryEscrow${index + 1}11111111111111111111111111111`,
+      scheduledAt: DOGE.scheduledAt,
+      amount: "435",
+    }),
+    scheduleState: "verified",
+    scheduleSource: "solana_rpc",
+    marketState: "fresh",
+    market: assessMarket("435", {
+      at,
+      priceUsd: 1,
+      reserveUsd: 25_000,
+      volumeUsd: 52.49,
+    }),
+  }));
+  feed.events.push(...simultaneous);
+  feed.updates = mergeUpdates(feed.updates, feed.events, at).updates;
+  const xml = buildRss(feed, site);
+  const tygaryItems = xml.match(/<title>tygary · Market warning<\/title>/g) ?? [];
+  assert.equal(tygaryItems.length, 1);
+  assert.match(xml, /5 releases at the same time · \$2,175 combined/);
+});

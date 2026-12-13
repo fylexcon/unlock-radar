@@ -172,8 +172,13 @@ test("every internal link and route answers 200 or its intended redirect", { ski
       assert.match(rows[0], /\$1,750/);
       assert.match(rows[0], /Reserves \$1,200 · 24h vol \$3,400/);
       assert.match(rows[0], /Thin pool/);
+      assert.match(rows[0], /Warning/);
       assert.match(rows[1], /doge-head-coin/);
       assert.doesNotMatch(rows[1], /Thin pool/);
+      // Expanded grouped cliff shows combined summary and individual releases.
+      assert.match(markup, /15 releases at the same time · \$1,500 combined/);
+      assert.match(markup, /Individual releases \(15\)/);
+      assert.ok(markup.includes("escrow-0") && markup.includes("escrow-14"));
     });
   } finally {
     server.kill();

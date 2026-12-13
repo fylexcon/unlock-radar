@@ -62,8 +62,9 @@ flowchart TB
     FORMS["Routes /api/feedback · /api/subscribe"]
   end
 
-  QSTASH(["Upstash QStash<br/>hourly dispatch, trigger=scheduler"])
-  CRON(["GitHub schedule<br/>backup at :07, :27, :47"])
+  QSTASH(["External scheduler (connecting)<br/>workflow_dispatch, trigger=scheduler"])
+  CRON(["GitHub backup cron<br/>:07, :27, :47 UTC"])
+  MANUAL(["Manual dispatch<br/>trigger=manual"])
 
   subgraph Worker["Worker (GitHub Actions)"]
     REFRESH["scripts/refresh.ts"]
@@ -100,6 +101,7 @@ flowchart TB
   FORMS --> RESEND
   QSTASH --> REFRESH
   CRON --> REFRESH
+  MANUAL --> REFRESH
   REFRESH -- "decode Streamflow escrows" --> ACCT
   REFRESH -- "withdrawal and first debit" --> TXS
   REFRESH -- "upcoming cliffs" --> MULTI
@@ -130,7 +132,7 @@ CoinGecko is the market layer of the agent: it decides whether an upcoming unloc
 |---|---|
 | `GET /onchain/networks/solana/tokens/multi/{addresses}` | Price, aggregate DEX reserves (`total_reserve_in_usd`) and 24-hour volume (`volume_usd.h24`) in batches of up to 30 distinct mints ([`lib/refresh.ts`](lib/refresh.ts)) |
 
-**Warning rule:** the estimated unlock value is the cliff amount times `price_usd`. A warning needs a value of at least **$1,000** that is at least **50%** of aggregate DEX reserves or at least **1×** the 24-hour volume, a verified schedule, and market data younger than three hours ([`lib/watchlist.ts`](lib/watchlist.ts), [`lib/state.ts`](lib/state.ts)). Every ranked row shows aggregate DEX reserves and 24-hour volume from the run, and tokens with aggregate DEX reserves below **$5,000** are labeled **thin pool** even when they trigger a valid warning. The ratios describe the size of a release, not a price forecast. Valid zeros are kept apart from missing or empty fields (`parseCoinGeckoNumber`), so missing data never creates a zero-liquidity alarm.
+**Warning rule:** releases for the same token mint unlocking at the exact same timestamp are grouped and summed before threshold checks (`cliff amount × price_usd` across the group). A warning needs a combined value of at least **$1,000** that is at least **50%** of aggregate DEX reserves or at least **1×** the 24-hour volume, a verified schedule, and market data younger than three hours ([`lib/watchlist.ts`](lib/watchlist.ts), [`lib/state.ts`](lib/state.ts)). Every ranked row shows aggregate DEX reserves and 24-hour volume from the run, and tokens with aggregate DEX reserves below **$5,000** are labeled **thin pool** even when they trigger a valid warning. The ratios describe the size of a release, not a price forecast. Valid zeros are kept apart from missing or empty fields (`parseCoinGeckoNumber`), so missing data never creates a zero-liquidity alarm.
 
 **Call budget:** at most 80 requests per run (2,400 mints). At one run per hour that caps usage at 59,520 requests per 31-day month against the hackathon plan’s 500,000. A failed batch stops the price scan. Manual runs and retries after failures can add calls. Visitor page loads and the replay make **0** CoinGecko calls. The research scan that sized the market used **53** calls in batches of 30 mints ([`scripts/unlock_density.py`](scripts/unlock_density.py), [output](research/data/unlock-density.json)).
 
@@ -144,7 +146,7 @@ CoinGecko is the market layer of the agent: it decides whether an upcoming unloc
 | [`scripts/`](scripts) | `refresh.ts` (the worker entry) and the research probes |
 | [`fixtures/`](fixtures) | Recorded NEET transactions, escrow accounts and a doge-head-coin market snapshot for replay and offline fallback |
 | [`supabase/`](supabase) | Optional schema for storing events and state updates in Supabase |
-| [`.github/workflows/`](.github/workflows) | The hourly refresh workflow |
+| [`.github/workflows/`](.github/workflows) | Refresh workflow (backup cron :07/:27/:47, external scheduler hook, manual dispatch) |
 | [`tests/`](tests) | Unit tests and the route crawl |
 | [`research/`](research) | Idea research, kill test, coverage scans, build plan and the submission summary |
 | [`docs/images/`](docs/images) | README screenshots of the landing page, monitor and replay |
@@ -177,7 +179,7 @@ Snapshots are written to `.radar/feed.json`, or to Supabase when `SUPABASE_URL` 
 - **Scoped coverage.** Up to 25 priced tokens (grouped by mint, expandable to their individual Streamflow cliffs) due in seven days, pinned examples and recent follow-ups. Paused, rate-modified and unsupported schedules are excluded.
 - **Streamflow only.** Jupiter Lock and other vesting programs aren't tracked yet.
 - **One token account.** Receipts follow the recipient's token account only. Moves through other wallets or token accounts aren't followed, and a transfer is never labeled a sale.
-- **Timing can vary.** Upstash QStash triggers the worker hourly. GitHub’s schedule provides backup checks. Both skip an hour that already has a healthy snapshot. The [status page](https://unlockradar-app.vercel.app/status) shows the actual last check, and the site marks snapshots older than three hours as cached. See the [run history](https://github.com/fylexcon/unlock-radar/actions/workflows/radar.yml) and [refresh rules](docs/refresh-trigger.md).
+- **Timing can vary.** External hourly scheduling (`workflow_dispatch` with `trigger=scheduler`) is the primary trigger, with GitHub’s backup cron (`:07`, `:27`, `:47` UTC) and manual dispatches as fallbacks; the status page shows which of these have actually run. Automatic triggers skip an hour that already has a healthy snapshot. The [status page](https://unlockradar-app.vercel.app/status) counts recorded runs by trigger (external scheduler, GitHub backup cron, and manual), claims hourly external scheduling only when recent scheduler runs are recorded, and marks snapshots older than three hours as cached. See the [run history](https://github.com/fylexcon/unlock-radar/actions/workflows/radar.yml) and [refresh rules](docs/refresh-trigger.md).
 - **One market snapshot per run.** Market figures can lag fast markets, and the historical NEET replay is never priced with current data.
 - **Not financial advice.** The ratios show the scale of a release, not where the price will go.
 
@@ -190,7 +192,7 @@ Snapshots are written to `.radar/feed.json`, or to Supabase when `SUPABASE_URL` 
 - **[GitHub Actions](https://github.com/features/actions)**: the scheduled worker ([`radar.yml`](.github/workflows/radar.yml)).
 - **[Vercel](https://vercel.com)**: hosting for the site and the form routes.
 - **[Resend](https://resend.com)**: feedback email and alert sign-ups ([`lib/feedback.ts`](lib/feedback.ts)).
-- **[Upstash](https://upstash.com)**: QStash for hourly workflow dispatch and Redis for shared rate limits on the forms ([`lib/form-rate-limit.ts`](lib/form-rate-limit.ts)).
+- **[Upstash](https://upstash.com)**: Redis for shared rate limits on the forms ([`lib/form-rate-limit.ts`](lib/form-rate-limit.ts)), with QStash external hourly dispatch being connected.
 
 ## Team
 

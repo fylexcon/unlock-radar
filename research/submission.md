@@ -8,11 +8,11 @@ Unlock Radar monitors a fixed watchlist of Streamflow vesting escrows on Solana.
 
 ## How the agent works
 
-An external scheduler triggers the [worker](../.github/workflows/radar.yml) hourly, with GitHub’s schedule as a backup. Automatic runs skip a UTC hour that already has a healthy snapshot. Partial checks stay eligible for retry. The [state engine](../lib/state.ts) records each event state once, so repeated observations do not duplicate alerts. The status page reports actual refresh times, sources, outcomes and suppressed duplicates. Snapshots older than three hours are labeled cached.
+The [worker](../.github/workflows/radar.yml) supports an external hourly dispatch (`workflow_dispatch` with `trigger=scheduler`, currently being connected), GitHub’s backup cron at `:07/:27/:47` UTC, and manual runs. Automatic runs skip a UTC hour that already has a healthy snapshot. Partial checks stay eligible for retry. The [state engine](../lib/state.ts) records each event state once, so repeated observations do not duplicate alerts. The status page counts recorded runs by trigger, claims hourly external scheduling only when recent scheduler runs exist, and reports actual refresh times, sources, outcomes and suppressed duplicates. Snapshots older than three hours are labeled cached.
 
 ## Advance warnings
 
-For upcoming cliffs, the [worker](../lib/refresh.ts) decodes the escrow account and batches Solana mints into one CoinGecko Pro on-chain request. The price times the unlock amount gives the estimated USD value. A warning requires a verified schedule, fresh data and a release worth at least $1,000 that reaches either 50% of aggregate DEX reserves or 100% of reported 24-hour volume. Missing inputs stay distinct from zero.
+For upcoming cliffs, the [worker](../lib/refresh.ts) decodes the escrow account and batches Solana mints into CoinGecko Pro on-chain requests. Releases for the same mint unlocking at the same timestamp are combined before threshold checks. The price times the combined unlock amount gives the estimated USD value. A warning requires a verified schedule, fresh data and a combined release worth at least $1,000 that reaches either 50% of aggregate DEX reserves or 100% of reported 24-hour volume. Missing inputs stay distinct from zero.
 
 The [doge-head-coin escrow](https://solscan.io/account/9RrqCZDTX3ZE7zSb3kqJNCSAddi84H9x1EgsLL3S27PD) schedules approximately 501,161 tokens for December 25, 2026 at 09:50 UTC. The [live monitor](https://unlockradar-app.vercel.app/app?mode=live) shows the snapshot time alongside the market figures.
 

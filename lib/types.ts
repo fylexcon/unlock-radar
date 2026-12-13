@@ -16,6 +16,9 @@ export type Market = {
   reserveLeg?: MarketLegStatus;
   volumeLeg?: MarketLegStatus;
   thinPool?: boolean;
+  // Present when 2+ verified releases for the same mint share an unlock timestamp.
+  groupCount?: number;
+  groupEstimatedUsd?: number;
 };
 
 type Receipt = { signature: string; at: string; amount: string };
@@ -67,12 +70,71 @@ export type SourceHealth = {
 
 export type RefreshTrigger = "scheduler" | "github-schedule" | "manual";
 
+export type DecisionWarningItem = {
+  symbol: string;
+  mint: string;
+  scheduledAt: string;
+  releaseCount: number;
+  combinedEstimatedUsd: number;
+  thinPool: boolean;
+  reason: string;
+};
+
+export type DecisionFollowUpItem = {
+  symbol: string;
+  escrow: string;
+  scheduledAt: string;
+  stage: "awaiting_claim" | "awaiting_movement" | "retry_history";
+};
+
+export type RunDecisions = {
+  candidatesFound?: number;
+  pricedCandidates?: number;
+  pricedTokens?: number;
+  cliffGroupsEvaluated: number;
+  simultaneousGroups: number;
+  unpricedCandidates?: number;
+  unpricedWatches: number;
+  belowRankCutoffTokens?: number;
+  belowThresholdGroups: number;
+  withinMarketLimitsGroups: number;
+  indeterminateGroups: number;
+  thinPoolGroups: number;
+  thinPoolBelowThresholdGroups: number;
+  canceledSchedules: number;
+  omittedEscrows: number;
+  warningsActive: number;
+  warned: DecisionWarningItem[];
+  nextUpcomingAt?: string;
+  nextUpcomingSymbol?: string;
+  pendingFollowUps: {
+    awaitingClaim: number;
+    awaitingMovement: number;
+    retryHistory: number;
+    items: DecisionFollowUpItem[];
+  };
+};
+
+export type RunRecordDecisions = {
+  candidatesFound?: number;
+  unpricedCandidates?: number;
+  cliffGroupsEvaluated: number;
+  belowThresholdGroups: number;
+  withinMarketLimitsGroups: number;
+  indeterminateGroups: number;
+  thinPoolGroups: number;
+  warningsActive: number;
+  warnedSymbols: string[];
+  pendingFollowUps: number;
+};
+
 export type RunRecord = {
   at: string;
   trigger: RefreshTrigger;
   status: "healthy" | "partial" | "failed";
   newUpdates: number;
   suppressedDuplicates: number;
+  decisions?: RunRecordDecisions;
 };
 
 export type RunSummary = {
@@ -101,6 +163,7 @@ export type RunSummary = {
     incomplete: number;
     error?: string;
   };
+  decisions?: RunDecisions;
   solana: SourceHealth;
   coingecko: SourceHealth;
 };
