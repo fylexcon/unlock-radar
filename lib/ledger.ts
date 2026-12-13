@@ -58,31 +58,50 @@ export type LedgerEntry = {
   /** True when at least one escrow of the group is in the latest snapshot. */
   tracked: boolean;
   cliffPassed: boolean;
+  /** The most advanced outcome among the escrows. Read it with memberCounts when mixed. */
   status: LedgerStatus;
+  /** How many escrows of the group are in each state (canceled included). */
+  memberCounts: Partial<Record<LedgerStatus, number>>;
+  /** True when the escrows that were not canceled are in different states. */
+  mixed: boolean;
   /** For a cliff still ahead: whether the warning is still active in the latest snapshot. */
   warningActive?: boolean;
   /** Latest recorded valuation. Re-quoted every run, so not the value at warning time. */
   latestEstimate?: { usd: number; at: string; combined: boolean };
 };
 
+/** Cliff groups. A group counts under every outcome at least one of its escrows reached. */
 export type LedgerSummary = {
   warned: number;
   cliffPassed: number;
+  /** Passed groups with at least one recorded claim. */
   claimed: number;
+  /** Passed groups with at least one recorded outgoing transfer after a claim. */
   moved: number;
   relocked: number;
   transferred: number;
-  /** Cliff passed and no claim recorded (awaiting claim, unknown history or no longer tracked). */
+  /** Passed groups with at least one escrow that has no recorded claim (awaiting, unknown history or no longer tracked). */
   unresolved: number;
   awaitingCliff: number;
   canceled: number;
   untracked: number;
 };
 
+/** Individual escrows in passed, warned groups (canceled escrows excluded). */
+export type EscrowSummary = {
+  passed: number;
+  claimed: number;
+  moved: number;
+  relocked: number;
+  transferred: number;
+  unresolved: number;
+};
+
 export type Ledger = {
   asOf: string;
   entries: LedgerEntry[];
   summary: LedgerSummary;
+  escrows: EscrowSummary;
   nextCliff?: { symbol: string; scheduledAt: string };
 };
 
@@ -182,6 +201,33 @@ function groupStatus(members: LedgerMember[], cliffPassed: boolean): LedgerStatu
   return "awaiting_claim";
 }
 
+const MIXED_PARTS: [LedgerStatus, string][] = [
+  ["relocked", "relocked"],
+  ["transferred", "moved by transfer"],
+  ["claimed", "claimed, not moved"],
+  ["unknown", "history incomplete"],
+  ["awaiting_claim", "no claim recorded"],
+  ["untracked", "not tracked"],
+  ["awaiting_cliff", "awaiting cliff"],
+];
+
+/** Describes a group whose escrows differ escrow by escrow, never by its best member alone. */
+export function mixedLabel(counts: Partial<Record<LedgerStatus, number>>): string {
+  const live = MIXED_PARTS.reduce((sum, [status]) => sum + (counts[status] ?? 0), 0);
+  return MIXED_PARTS.filter(([status]) => counts[status])
+    .map(([status, text], i) => `${counts[status]}${i === 0 ? ` of ${live}` : ""} ${text}`)
+    .join(" · ");
+}
+
+function countStatuses(members: LedgerMember[]): Partial<Record<LedgerStatus, number>> {
+  const counts: Partial<Record<LedgerStatus, number>> = {};
+  for (const member of members) counts[member.status] = (counts[member.status] ?? 0) + 1;
+  return counts;
+}
+
+const isClaimed = (status: LedgerStatus) => RANK[status] >= RANK.claimed;
+const isMoved = (status: LedgerStatus) => status === "relocked" || status === "transferred";
+
 function byAmountDesc(a: RadarEvent, b: RadarEvent) {
   return Number(b.amount) - Number(a.amount) || a.id.localeCompare(b.id);
 }
@@ -224,6 +270,8 @@ export function buildLedger(feed: Pick<Feed, "checkedAt" | "events" | "updates">
       tracked: groupEvents.length > 0,
       cliffPassed,
       status: groupStatus(members, cliffPassed),
+      memberCounts: countStatuses(members),
+      mixed: new Set(members.filter((m) => m.status !== "canceled").map((m) => m.status)).size > 1,
       ...(groupEvents.length && !cliffPassed
         ? { warningActive: groupEvents.some((event) => isActiveWarning(event, asOf)) }
         : {}),
@@ -241,6 +289,7 @@ export function buildLedger(feed: Pick<Feed, "checkedAt" | "events" | "updates">
     cliffPassed: 0, claimed: 0, moved: 0, relocked: 0, transferred: 0,
     unresolved: 0, awaitingCliff: 0, canceled: 0, untracked: 0,
   };
+  const escrows: EscrowSummary = { passed: 0, claimed: 0, moved: 0, relocked: 0, transferred: 0, unresolved: 0 };
   for (const entry of list) {
     const status = entry.status;
     if (status === "canceled") summary.canceled++;
@@ -248,17 +297,27 @@ export function buildLedger(feed: Pick<Feed, "checkedAt" | "events" | "updates">
     if (status === "awaiting_cliff") summary.awaitingCliff++;
     if (!entry.cliffPassed || status === "canceled") continue;
     summary.cliffPassed++;
-    if (RANK[status] >= RANK.claimed) summary.claimed++;
-    if (status === "relocked" || status === "transferred") summary.moved++;
-    if (status === "relocked") summary.relocked++;
-    if (status === "transferred") summary.transferred++;
-    if (RANK[status] < RANK.claimed) summary.unresolved++;
+    const live = entry.members.map((m) => m.status).filter((s) => s !== "canceled");
+    if (live.some(isClaimed)) summary.claimed++;
+    if (live.some(isMoved)) summary.moved++;
+    if (live.includes("relocked")) summary.relocked++;
+    if (live.includes("transferred")) summary.transferred++;
+    if (live.some((s) => !isClaimed(s))) summary.unresolved++;
+    for (const s of live) {
+      escrows.passed++;
+      if (isClaimed(s)) escrows.claimed++;
+      if (isMoved(s)) escrows.moved++;
+      if (s === "relocked") escrows.relocked++;
+      if (s === "transferred") escrows.transferred++;
+      if (!isClaimed(s)) escrows.unresolved++;
+    }
   }
   const next = list.find((entry) => !entry.cliffPassed && entry.status !== "canceled");
   return {
     asOf,
     entries: list,
     summary,
+    escrows,
     ...(next ? { nextCliff: { symbol: next.symbol, scheduledAt: next.scheduledAt } } : {}),
   };
 }

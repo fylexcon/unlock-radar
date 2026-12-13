@@ -3,6 +3,7 @@ import { getLive, getReplay } from "../../lib/feed";
 import {
   buildHistoricalExample,
   buildLedger,
+  mixedLabel,
   type HistoricalExample,
   type LedgerEntry,
   type LedgerMember,
@@ -45,9 +46,9 @@ function Time({ iso }: { iso: string }) {
   return <time dateTime={iso}>{formatUtcTimestamp(iso)}</time>;
 }
 
-function Badge({ status }: { status: LedgerStatus }) {
-  const { label, tone } = STATUS[status];
-  return <span className={`${styles.badge} ${styles[tone]}`}>{label}</span>;
+function Badge({ status, label }: { status: LedgerStatus; label?: string }) {
+  const { tone } = STATUS[status];
+  return <span className={`${styles.badge} ${styles[tone]}`}>{label ?? STATUS[status].label}</span>;
 }
 
 function TxLink({ signature, label }: { signature: string; label: string }) {
@@ -148,7 +149,7 @@ function Entry({ entry }: { entry: LedgerEntry }) {
     <article className={styles.entry} aria-labelledby={headingId}>
       <header className={styles.entryHead}>
         <h3 id={headingId}>{entry.symbol}{entry.releaseCount > 1 ? ` · ${entry.releaseCount} releases at the same time` : ""}</h3>
-        <Badge status={entry.status} />
+        <Badge status={entry.status} label={entry.mixed ? mixedLabel(entry.memberCounts) : undefined} />
       </header>
       <dl className={styles.facts}>
         <div><dt>Scheduled cliff</dt><dd><Time iso={entry.scheduledAt} /></dd></div>
@@ -164,6 +165,11 @@ function Entry({ entry }: { entry: LedgerEntry }) {
           </div>
         )}
       </dl>
+      {!entry.tracked && (
+        <p className={styles.recorded}>
+          This cliff is no longer in the snapshot. Only the warned escrow’s recorded receipts remain; other escrows that released at the same time, if any, are not shown.
+        </p>
+      )}
       {entry.releaseCount > entry.members.length && (
         <p className={styles.recorded}>{entry.releaseCount - entry.members.length} more release{entry.releaseCount - entry.members.length === 1 ? " is" : "s are"} in this group but not stored in the snapshot.</p>
       )}
@@ -207,15 +213,15 @@ export default async function LedgerPage() {
   const feed = await getLive();
   const ledger = buildLedger(feed);
   const example = await getReplay().then(buildHistoricalExample).catch(() => undefined);
-  const { summary } = ledger;
+  const { summary, escrows } = ledger;
   const fallback = feed.run?.runNumber === 0;
   const counts: [string, number, string][] = [
     ["Warned", summary.warned, "Cliff groups the agent warned about"],
     ["Cliff passed", summary.cliffPassed, "Warned cliffs whose time has passed"],
-    ["Claimed", summary.claimed, "Passed cliffs with a recorded withdrawal"],
-    ["Moved", summary.moved, "Claims followed by a recorded outgoing transfer"],
-    ["Relocked", summary.relocked, "Moves that funded a new Streamflow escrow"],
-    ["Unresolved", summary.unresolved, "Passed cliffs with no claim recorded yet"],
+    ["Claimed", summary.claimed, "Passed cliffs where at least one escrow has a recorded withdrawal"],
+    ["Moved", summary.moved, "Passed cliffs where at least one claim was followed by a recorded outgoing transfer"],
+    ["Relocked", summary.relocked, "Passed cliffs where at least one move funded a new Streamflow escrow"],
+    ["Unresolved", summary.unresolved, "Passed cliffs where at least one escrow has no recorded claim yet"],
   ];
   return (
     <div className="landing">
@@ -249,6 +255,10 @@ export default async function LedgerPage() {
           <p className={styles.subcounts}>
             Awaiting cliff: <strong>{summary.awaitingCliff}</strong> · Moved by plain transfer: <strong>{summary.transferred}</strong> ·
             {" "}Canceled: <strong>{summary.canceled}</strong> · No longer tracked: <strong>{summary.untracked}</strong>
+          </p>
+          <p className={styles.subcounts}>
+            Counts are cliff groups; a group with escrows in different states counts under each state one of them reached.
+            {escrows.passed > 0 && <> By escrow: <strong>{escrows.passed}</strong> passed · <strong>{escrows.claimed}</strong> claimed · <strong>{escrows.moved}</strong> moved (<strong>{escrows.relocked}</strong> relocked) · <strong>{escrows.unresolved}</strong> with no claim recorded.</>}
           </p>
           {summary.warned === 0 ? (
             <p className={styles.notice}>No cliff warning is recorded in this snapshot’s history yet, so there are no outcomes to report.</p>

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getReplay } from "../lib/feed";
-import { buildHistoricalExample, buildLedger, splitEventId } from "../lib/ledger";
+import { buildHistoricalExample, buildLedger, mixedLabel, splitEventId } from "../lib/ledger";
 import type { Feed, Market, RadarEvent, RadarUpdate } from "../lib/types";
 
 const asOf = "2026-12-20T12:00:00.000Z";
@@ -68,10 +68,39 @@ test("a same-mint same-time group is one row; receipts are shown per escrow and 
   assert.equal(row.status, "relocked");
   assert.equal(row.members[0].movement?.signature, "sigM1");
   assert.equal(row.latestEstimate, undefined, "no valuation is shown for a passed cliff");
+  assert.equal(row.mixed, true);
+  assert.deepEqual(row.memberCounts, { relocked: 1, awaiting_claim: 1, claimed: 1 });
+  // One escrow has no claim yet, so the group is also unresolved.
   assert.deepEqual(ledger.summary, {
     warned: 1, cliffPassed: 1, claimed: 1, moved: 1, relocked: 1, transferred: 0,
-    unresolved: 0, awaitingCliff: 0, canceled: 0, untracked: 0,
+    unresolved: 1, awaitingCliff: 0, canceled: 0, untracked: 0,
   });
+  assert.deepEqual(ledger.escrows, { passed: 3, claimed: 2, moved: 1, relocked: 1, transferred: 0, unresolved: 1 });
+});
+
+test("one relock, one transfer and three unclaimed escrows are reported escrow by escrow", () => {
+  const cliff = "2026-12-14T07:00:00.000Z";
+  const claim = (sig: string) => ({ signature: sig, at: "2026-12-14T07:02:00.000Z", amount: "1000", tokenAccount: "TA" + sig });
+  const members = [
+    event("E1", cliff, { amount: "5000", evidenceState: "checked", withdrawal: claim("w1"),
+      movement: { signature: "m1", at: "2026-12-14T09:00:00.000Z", amount: "900", kind: "new_lock", destination: "Lock" } }),
+    event("E2", cliff, { amount: "4000", evidenceState: "checked", withdrawal: claim("w2"),
+      movement: { signature: "m2", at: "2026-12-14T10:00:00.000Z", amount: "1000", kind: "transfer", destination: "Wallet" } }),
+    event("E3", cliff, { amount: "3000", evidenceState: "awaiting" }),
+    event("E4", cliff, { amount: "2000", evidenceState: "awaiting" }),
+    event("E5", cliff, { amount: "1000", evidenceState: "incomplete_history" }),
+  ];
+  const ledger = buildLedger({ checkedAt: asOf, events: members, updates: [warning(members[0], "2026-12-13T13:58:34.676Z")] });
+  const [row] = ledger.entries;
+  assert.equal(row.status, "relocked");
+  assert.equal(row.mixed, true);
+  assert.deepEqual(row.memberCounts, { relocked: 1, transferred: 1, awaiting_claim: 2, unknown: 1 });
+  assert.equal(mixedLabel(row.memberCounts), "1 of 5 relocked · 1 moved by transfer · 1 history incomplete · 2 no claim recorded");
+  assert.deepEqual(ledger.summary, {
+    warned: 1, cliffPassed: 1, claimed: 1, moved: 1, relocked: 1, transferred: 1,
+    unresolved: 1, awaitingCliff: 0, canceled: 0, untracked: 0,
+  });
+  assert.deepEqual(ledger.escrows, { passed: 5, claimed: 2, moved: 2, relocked: 1, transferred: 1, unresolved: 3 });
 });
 
 test("transfers, plain claims, pending claims and incomplete history stay distinct", () => {
