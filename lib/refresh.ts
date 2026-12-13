@@ -47,6 +47,8 @@ export type RefreshOptions = {
 // The workflow job stops after eight minutes, and a killed job saves nothing.
 // Stop history lookups first, so the run still publishes an honest partial snapshot.
 const RUN_BUDGET_MS = 300_000;
+const SCAN_BUDGET_MS = RUN_BUDGET_MS - 90_000;
+const HISTORY_BUDGET_MS = 240_000;
 const OUT_OF_TIME = { status: "incomplete", reason: "Run time budget reached before the history check finished." } as const;
 
 export function parseCoinGeckoNumber(raw: string | number | null | undefined): number | null {
@@ -63,16 +65,36 @@ export function parseCoinGeckoNumber(raw: string | number | null | undefined): n
 
 type RequestSource = (url: string, init: RequestInit, timeoutMs?: number) => Promise<Response>;
 
+class BudgetError extends Error {}
+
+async function readJson<T>(response: Response, source: string): Promise<T> {
+  try {
+    return await response.json();
+  } catch {
+    throw new Error(`${source} returned invalid JSON.`);
+  }
+}
+
 function retryingRequests(fetchImpl: typeof fetch, deadline: number,
   sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)),
 ): RequestSource {
   return async (url, init, timeoutMs = 12_000) => {
     for (let attempt = 0; ; attempt++) {
       const remaining = deadline - Date.now();
-      if (remaining <= 0) throw new Error("Refresh time budget exhausted.");
-      const response = await fetchImpl(url, {
-        ...init, signal: AbortSignal.timeout(Math.min(timeoutMs, remaining)),
-      });
+      if (remaining <= 0) throw new BudgetError("Refresh time budget exhausted.");
+      let response: Response;
+      try {
+        response = await fetchImpl(url, {
+          ...init, signal: AbortSignal.timeout(Math.min(timeoutMs, remaining)),
+        });
+      } catch (err) {
+        if (err instanceof BudgetError) throw err;
+        if (Date.now() >= deadline) throw new BudgetError("Refresh time budget exhausted.");
+        const delay = Math.floor(250 * (1 + Math.random()));
+        if (attempt !== 0 || Date.now() + delay >= deadline) throw err;
+        await sleep(delay);
+        continue;
+      }
       if (attempt === 2 || ![429, 500, 502, 503, 504].includes(response.status)) return response;
 
       const after = response.headers.get("Retry-After")?.trim();
@@ -96,12 +118,15 @@ function rpcClient(url: string, fetchImpl: RequestSource) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
       }, method === "getProgramAccounts" ? 210_000 : 12_000);
-    } catch {
+    } catch (err) {
+      if (err instanceof BudgetError) throw err;
       throw new Error(`Solana ${method} could not connect.`);
     }
     if (!response.ok) throw new Error(`Solana ${method} failed (HTTP ${response.status}).`);
-    const envelope: { result?: T; error?: { code: number } } = await response.json();
-    if (envelope.error || !("result" in envelope)) throw new Error(`Solana ${method} returned an RPC error.`);
+    const envelope = await readJson<{ result?: T; error?: { code: number } }>(response, `Solana ${method}`);
+    if (!envelope || typeof envelope !== "object" || envelope.error || !("result" in envelope)) {
+      throw new Error(`Solana ${method} returned an RPC error.`);
+    }
     return envelope.result as T;
   };
 }
@@ -294,14 +319,16 @@ async function marketsFor(
     response = await fetchImpl(endpoint, {
       headers: { "x-cg-pro-api-key": key, accept: "application/json" },
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof BudgetError) throw err;
     throw new Error("CoinGecko could not connect.");
   }
   if (!response.ok) throw new Error(`CoinGecko failed (HTTP ${response.status}).`);
-  const result: { data?: { attributes?: CoinGeckoToken }[] } = await response.json();
+  const result = await readJson<{ data?: { attributes?: CoinGeckoToken }[] }>(response, "CoinGecko");
+  if (!Array.isArray(result?.data)) throw new Error("CoinGecko returned invalid market data.");
   const map = new Map<string, ParsedMarket>();
-  for (const entry of result.data ?? []) {
-    const token = entry.attributes;
+  for (const entry of result.data) {
+    const token = entry?.attributes;
     if (!token?.address || !mints.includes(token.address)) continue;
     const priceUsd = parseCoinGeckoNumber(token.price_usd);
     if (priceUsd === null || priceUsd <= 0) continue;
@@ -319,12 +346,14 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
   if (!url || !key) throw new Error("Set SOLANA_RPC_URL and COINGECKO_API_KEY before refreshing.");
 
   const start = Date.now();
-  const fetchImpl = retryingRequests(options?.fetchImpl ?? globalThis.fetch, start + RUN_BUDGET_MS, options?.sleep);
+  const fetchImpl = options?.fetchImpl ?? globalThis.fetch;
   const nowDate = options?.now ? options.now() : new Date();
   const nowIso = nowDate.toISOString();
   const nowMs = nowDate.getTime();
-  const rpc = rpcClient(url, fetchImpl);
-  const deadline = start + (options?.evidenceBudgetMs ?? RUN_BUDGET_MS);
+  // Share the scan deadline across discovery retries and account batches.
+  const rpc = rpcClient(url, retryingRequests(fetchImpl, start + SCAN_BUDGET_MS, options?.sleep));
+  const deadline = start + (options?.evidenceBudgetMs ?? HISTORY_BUDGET_MS);
+  const historyRpc = rpcClient(url, retryingRequests(fetchImpl, deadline, options?.sleep));
 
   function recordRun(snapshot: Feed & { run: RunSummary }): Feed {
     const trigger = options?.trigger ?? "manual";
@@ -353,11 +382,14 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
   const prior = (previous?.events ?? []).filter(event =>
     !pinned.has(event.escrow) && event.scheduleState !== "canceled" &&
     Date.parse(event.scheduledAt) >= nowMs - WEEK);
-  const targets = [...WATCHLIST, ...prior];
   const batch = await readPriorWatches(rpc, prior).catch(() => {
     solanaErrors.push("Could not load the previous watchlist batch.");
     return { escrows: new Map(), decimals: new Map() };
   });
+  // Only an explicit null in a successful finalized batch confirms disappearance.
+  // Keep past cliffs for receipts and keep unavailable watches on RPC failures.
+  const targets = [...WATCHLIST, ...prior.filter(event =>
+    Date.parse(event.scheduledAt) <= nowMs || batch.escrows.get(event.escrow) !== null)];
   type Row = { event: RadarEvent; recipient?: string; old?: RadarEvent };
   const watched: Row[] = await mapLimited(targets, async (target) => {
     try {
@@ -375,10 +407,12 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
       return { event, recipient: loaded.recipient, old };
     } catch (err) {
       const followUp = !pinned.has(target.escrow) && Date.parse(target.scheduledAt) <= nowMs;
-      (followUp ? followUpErrors : solanaErrors).push(
-        err instanceof Error ? err.message : `Failed to load schedule for ${target.symbol}.`,
-      );
       const old = previous?.events.find((entry) => entry.escrow === target.escrow);
+      if (!followUp || !old?.withdrawal || !old.movement) {
+        (followUp ? followUpErrors : solanaErrors).push(
+          err instanceof Error ? err.message : `Failed to load schedule for ${target.symbol}.`,
+        );
+      }
       const event = old ? { ...old } : eventFromSchedule(target);
       delete event.rank;
       event.scheduleState = event.scheduleState === "canceled" ? "canceled" : "unavailable";
@@ -391,7 +425,7 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
 
   // Let the scan pick up prior watches that failed to load, so a failed batch
   // cannot push the previous leaders out of the ranking. A found row replaces its fallback.
-  const loadedEscrows = new Set(watched.filter(({ event }) => event.scheduleVerifiedAt === nowIso)
+  const loadedEscrows = new Set(watched.filter(({ event }) => event.scheduleState !== "unavailable")
     .map(({ event }) => event.escrow));
   let kept = watched;
   const pool = [...watched];
@@ -425,9 +459,9 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
   let coingeckoError: string | undefined;
   let marketCalls = 0;
   const marketFetch = retryingRequests(async (input, init) => {
-    if (marketCalls >= MAX_MARKET_CALLS) throw new Error("CoinGecko batch budget reached.");
+    if (marketCalls >= MAX_MARKET_CALLS) throw new BudgetError("CoinGecko batch budget reached.");
     marketCalls++;
-    return (options?.fetchImpl ?? globalThis.fetch)(input, init);
+    return fetchImpl(input, init);
   }, start + RUN_BUDGET_MS, options?.sleep);
   for (let i = 0; i < mints.length; i += MARKET_BATCH) {
     if (marketCalls >= MAX_MARKET_CALLS) {
@@ -484,23 +518,24 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
   };
   // If the scan or the prices failed outright, keep the previous order and
   // counts marked partial, rather than publish an empty or pinned-only ranking.
-  const scanned = pool.some(({ event }) => !pinned.has(event.escrow) && event.scheduleVerifiedAt === nowIso);
+  const scanned = pool.some(({ event }) => !pinned.has(event.escrow) && event.scheduleState === "verified");
   if (!ranking.complete && (!scanned || !priced.length) && previous?.run?.ranking?.ranked) {
     for (const row of ranked) delete row.event.rank;
-    ranked = kept.filter(row => row.old?.rank && isUpcoming(row))
+    const ranks = new Map<string, number>();
+    ranked = pool.filter(row => row.old?.rank && isUpcoming(row))
       .sort((a, b) =>
         a.old!.rank! - b.old!.rank! ||
         (b.old!.market?.estimatedUsd ?? 0) - (a.old!.market?.estimatedUsd ?? 0) ||
         a.event.id.localeCompare(b.event.id),
       )
       .map(row => {
-        row.event.rank = row.old!.rank;
+        if (!ranks.has(row.event.mint)) ranks.set(row.event.mint, ranks.size + 1);
+        row.event.rank = ranks.get(row.event.mint);
         return row;
       });
-    const preservedTokens = new Set(ranked.map(row => row.event.mint)).size;
     ranking = {
       ...previous.run.ranking,
-      ranked: preservedTokens,
+      ranked: ranks.size,
       rankedEscrows: ranked.length,
       complete: false,
       marketCalls,
@@ -557,7 +592,7 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
       try {
         let incompleteReason: string | undefined;
         if (!event.withdrawal && recipient) {
-          const wResult = await withdrawalFor(rpc, event, recipient, deadline);
+          const wResult = await withdrawalFor(historyRpc, event, recipient, deadline);
           if (wResult.status === "found") {
             event.withdrawal = wResult.receipt;
           } else if (wResult.status === "incomplete") {
@@ -565,7 +600,7 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
           }
         }
         if (event.withdrawal && !event.movement && !incompleteReason) {
-          const mResult = await movementFor(rpc, event, event.withdrawal, deadline);
+          const mResult = await movementFor(historyRpc, event, event.withdrawal, deadline);
           if (mResult.status === "found") {
             event.movement = mResult.receipt;
           } else if (mResult.status === "incomplete") {
@@ -579,6 +614,11 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
           event.evidenceState = event.withdrawal ? "checked" : "awaiting";
         }
       } catch (err) {
+        if (err instanceof BudgetError || Date.now() >= deadline) {
+          followUpErrors.push(OUT_OF_TIME.reason);
+          event.evidenceState = "incomplete_history";
+          return event;
+        }
         followUpErrors.push(
           err instanceof Error ? err.message : `Transaction evidence failed for ${event.symbol}.`,
         );

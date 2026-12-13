@@ -176,6 +176,36 @@ test("retry transient RPC and pricing responses with backoff and Retry-After", a
   assert.equal(delays[2], 2000);
 });
 
+test("a thrown network error gets one retry, even if the second attempt also fails", async () => {
+  for (const recover of [true, false]) {
+    const base = createMockFetch();
+    let calls = 0;
+    const feed = await refreshFeed(undefined, {
+      now: () => new Date("2026-12-10T09:00:00Z"), rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY,
+      sleep: async () => {},
+      fetchImpl: async (input, init) => {
+        if (input !== MOCK_RPC_URL && (++calls === 1 || !recover)) throw new TypeError("fetch failed");
+        return base(input, init);
+      },
+    });
+    assert.equal(calls, 2);
+    assert.equal(feed.run?.ranking?.marketCalls, 2);
+    assert.equal(healthySnapshot(feed), recover);
+  }
+});
+
+test("malformed source responses report the source without leaking response text", async () => {
+  const base = createMockFetch();
+  const feed = await refreshFeed(undefined, {
+    now: () => new Date("2026-12-10T09:00:00Z"), rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY,
+    fetchImpl: async (input, init) => input !== MOCK_RPC_URL ||
+      JSON.parse(String(init?.body)).method === "getProgramAccounts"
+      ? new Response("<html>private text</html>") : base(input, init),
+  });
+  assert.equal(feed.run?.solana.error, "Solana getProgramAccounts returned invalid JSON.");
+  assert.equal(feed.run?.coingecko.error, "CoinGecko returned invalid JSON.");
+});
+
 test("retry at most three times, never on permanent errors or beyond the time budget", async () => {
   for (const [status, after, attempts] of [[502, "", 3], [403, "", 1], [429, "3600", 1],
     [503, new Date(Date.now() + 3600000).toUTCString(), 1]] as const) {
@@ -789,7 +819,8 @@ function scanFixture() {
     failScan: () => { failScan = true; },
     failBatch: (n: number) => { failBatch = n; },
     unlist: (mints: string[]) => { unlisted = new Set(mints); },
-    options: (time = now) => ({ fetchImpl, rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY, now: () => new Date(time) }),
+    options: (time = now) => ({ fetchImpl, rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY,
+      now: () => new Date(time), sleep: async () => {} }),
   };
 }
 
@@ -844,6 +875,9 @@ test("scan failures retain prior watches, and a failed price batch leaves a retr
   assert.equal(next.run?.ranking?.complete, false);
   assert.equal(next.run?.solana.status, "partial");
   assert.equal(next.events.length, feed.events.length);
+  assert.deepEqual(next.events.filter(e => e.rank).map(e => [e.escrow, e.rank]),
+    feed.events.filter(e => e.rank).map(e => [e.escrow, e.rank]));
+  assert.ok(next.events.filter(e => e.rank).every(e => e.scheduleVerifiedAt === next.checkedAt && e.marketState === "fresh"));
   assert.equal(healthySnapshot(next), false);
 
   const limited = scanFixture();
@@ -886,6 +920,89 @@ test("a Solana outage keeps the previous ranking, and a failed prior batch canno
   assert.equal(new Set(failed.events.map(e => e.escrow)).size, failed.events.length);
   assert.equal(failed.events.filter(e => e.rank).length, 27);
   assert.equal(new Set(failed.events.filter(e => e.rank).map(e => e.mint)).size, 25);
+});
+
+test("discovery restores prior leaders when both the prior batch and pricing fail", async () => {
+  const scan = scanFixture();
+  const feed = await refreshFeed(undefined, scan.options());
+  const base = scan.options(scan.now + 1000);
+  scan.failBatch(1);
+  let batches = 0;
+  const next = await refreshFeed(feed, { ...base, fetchImpl: async (input, init) => {
+    if (input === MOCK_RPC_URL && JSON.parse(String(init?.body)).method === "getMultipleAccounts" &&
+        ++batches === 1) return new Response("", { status: 403 });
+    return base.fetchImpl(input, init);
+  } });
+  assert.equal(next.run?.solana.status, "partial");
+  assert.equal(next.run?.coingecko.status, "error");
+  const ranked = next.events.filter(e => e.rank);
+  assert.deepEqual(ranked.map(e => [e.escrow, e.rank]), feed.events.filter(e => e.rank).map(e => [e.escrow, e.rank]));
+  assert.ok(ranked.every(e => e.scheduleVerifiedAt === next.checkedAt && e.marketState === "stale"));
+});
+
+test("fallback renumbers surviving mints after the leading cliff passes", async () => {
+  const scan = scanFixture();
+  for (const offset of [START_OFFSET, CLIFF_OFFSET, END_OFFSET]) {
+    scan.rows[0].data.writeBigUInt64LE(BigInt(scan.now / 1000 + 1), offset);
+  }
+  const feed = await refreshFeed(undefined, scan.options());
+  assert.equal(feed.events[0].rank, 1);
+  scan.failBatch(1);
+  const next = await refreshFeed(feed, scan.options(scan.now + 2000));
+  assert.equal(next.events.find(e => e.escrow === "escrow-0")?.rank, undefined);
+  assert.deepEqual(next.events.filter(e => e.rank === 1).map(e => e.escrow), ["escrow-32", "escrow-31"]);
+  assert.deepEqual([...new Set(next.events.filter(e => e.rank).map(e => e.rank))],
+    Array.from({ length: 24 }, (_, i) => i + 1));
+  assert.equal(next.run?.ranking?.ranked, 24);
+});
+
+test("a legacy per-escrow feed upgrades on refresh without losing watches or replaying updates", async () => {
+  const scan = scanFixture();
+  const legacy = await refreshFeed(undefined, scan.options());
+  const ranking = legacy.run!.ranking!;
+  delete ranking.pricedTokens;
+  delete ranking.rankedEscrows;
+  delete legacy.run!.followUps;
+  legacy.events.splice(25, 1);
+  legacy.run!.watchlistTotal--;
+  legacy.run!.schedulesLoaded--;
+  legacy.run!.upcomingPriced--;
+  legacy.events.forEach((event, index) => {
+    if (event.rank) event.rank = index + 1;
+    if (event.market) delete event.market.thinPool;
+  });
+  assert.ok(healthySnapshot(legacy));
+  const next = await refreshFeed(legacy, scan.options());
+  assert.ok(healthySnapshot(next));
+  assert.equal(next.run?.ranking?.pricedTokens, 31);
+  assert.equal(next.run?.ranking?.rankedEscrows, 26);
+  assert.equal(next.run?.newUpdates, 0);
+  assert.ok(legacy.events.every(old => next.events.some(e => e.id === old.id)));
+});
+
+test("a finalized null drops an upcoming prior watch without claiming a cancellation or degrading health", async () => {
+  const scan = scanFixture();
+  const feed = await refreshFeed(undefined, scan.options());
+  const [closed] = scan.rows.splice(scan.rows.findIndex(row => row.pubkey === "escrow-32"), 1);
+  const next = await refreshFeed(feed, scan.options(scan.now + 1000));
+  assert.ok(feed.events.some(e => e.escrow === closed.pubkey));
+  assert.ok(!next.events.some(e => e.escrow === closed.pubkey));
+  assert.ok(!next.updates?.some(u => u.state === "canceled"));
+  assert.ok(healthySnapshot(next));
+});
+
+test("closed post-cliff watches with both receipts keep their evidence without a follow-up error", async () => {
+  const scan = scanFixture();
+  const feed = await refreshFeed(undefined, scan.options());
+  const receipt = feed.events.find(e => e.escrow === NEET.escrow)!;
+  const closed = feed.events.find(e => e.escrow === "escrow-32")!;
+  closed.withdrawal = receipt.withdrawal;
+  closed.movement = receipt.movement;
+  scan.rows.splice(32, 1);
+  const next = await refreshFeed(feed, scan.options(scan.cliff + 1000));
+  assert.equal(next.events.find(e => e.id === closed.id)?.evidenceState, "checked");
+  assert.equal(next.run?.followUps?.error, undefined);
+  assert.ok(healthySnapshot(next));
 });
 
 test("a failed first price batch keeps the previous ranking, and history lookups stop at the run budget", async () => {

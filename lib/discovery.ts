@@ -27,14 +27,14 @@ export function decodeCliff(account: Account, nowMs: number) {
 }
 
 async function accounts(rpc: Rpc, keys: string[], dataSlice?: { offset: number; length: number }) {
-  const result = new Map<string, Account>();
+  const result = new Map<string, Account | null>();
   for (let i = 0; i < keys.length; i += 100) {
     const batch = keys.slice(i, i + 100);
     const { value } = await rpc<{ value: (Account | null)[] }>("getMultipleAccounts", [
       batch, { encoding: "base64", commitment: "finalized", dataSlice },
     ]);
     if (value.length !== batch.length) throw new Error("Incomplete Solana account batch.");
-    value.forEach((account, index) => { if (account) result.set(batch[index], account); });
+    value.forEach((account, index) => result.set(batch[index], account));
   }
   return result;
 }
@@ -44,7 +44,7 @@ async function mintDecimals(rpc: Rpc, mints: string[]) {
   const decimals = new Map<string, number>();
   const tokens = await accounts(rpc, [...new Set(mints)], { offset: 44, length: 2 });
   for (const [mint, token] of tokens) {
-    if (!TOKEN_PROGRAMS.has(token.owner)) continue;
+    if (!token || !TOKEN_PROGRAMS.has(token.owner)) continue;
     const data = Buffer.from(token.data[0], "base64");
     if (data.length === 2 && data[1] === 1) decimals.set(mint, data[0]);
   }
@@ -78,6 +78,7 @@ export async function discoverCliffs(rpc: Rpc, nowMs: number, watched: Set<strin
 
   const candidates = [];
   for (const [escrow, account] of await accounts(rpc, [...keys].sort())) {
+    if (!account) continue;
     try {
       const stream = decodeCliff(account, nowMs);
       if (!stream || stream.canceledAt) continue;
