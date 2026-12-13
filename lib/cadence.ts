@@ -113,6 +113,23 @@ export function summarizeScheduler(feed: Feed, nowMs: number): SchedulerSummary 
     };
   }
 
+  if (recentSchedulerRuns > 0) {
+    const detail = `The external scheduler triggered ${recentSchedulerRuns} run${recentSchedulerRuns === 1 ? "" : "s"} in the last 24 hours. Hourly cadence is not yet confirmed. GitHub’s backup cron is configured for :07/:27/:47 UTC.`;
+    return {
+      counts,
+      recentSchedulerRuns,
+      externalSchedulerActive: false,
+      latestAutomatic,
+      previousAutomatic,
+      latestByTrigger,
+      headline: "Hourly scheduling is being connected",
+      detail,
+      faqAnswer: detail + " Snapshots older than three hours are labeled cached.",
+      badgeLabel: "Cadence unconfirmed",
+      badgeTone: "slate",
+    };
+  }
+
   if (counts.scheduler > 0) {
     return {
       counts,
