@@ -42,6 +42,8 @@ import {
 
 type ViewMode = "live" | "replay";
 
+const FEED_PAGE_SIZE = 10;
+
 const UPDATE_STATE_META: Record<
   EventStateKey,
   { label: string; tone: "amber" | "slate" | "sky" | "emerald" }
@@ -1379,6 +1381,10 @@ export function RadarDashboard({
   const liveFeed = useMemo(() => ({ ...snapshot, mode }), [snapshot, mode]);
   const replaySteps = useMemo(() => buildReplaySteps(replayFeed.events), [replayFeed.events]);
   const [stepIndex, setStepIndex] = useState<number>(0);
+  const [warningsOnly, setWarningsOnly] = useState(false);
+  const [visibleItems, setVisibleItems] = useState(FEED_PAGE_SIZE);
+  const [focusItem, setFocusItem] = useState<number | null>(null);
+  const feedListRef = useRef<HTMLElement>(null);
 
   const clampedStepIndex = Math.min(stepIndex, Math.max(0, replaySteps.length - 1));
   const currentStep = replaySteps[clampedStepIndex];
@@ -1408,6 +1414,27 @@ export function RadarDashboard({
     () => groupSimultaneousCliffs(unranked, referenceIso),
     [unranked, referenceIso],
   );
+  const pagingActive = viewMode === "live";
+  const filteredRanked = useMemo(
+    () => (pagingActive && warningsOnly ? rankedGroups.filter((group) => group.warningCount > 0) : rankedGroups),
+    [pagingActive, warningsOnly, rankedGroups],
+  );
+  const filteredUnranked = useMemo(
+    () => (pagingActive && warningsOnly ? unrankedGroups.filter((cliff) => cliff.activeWarning) : unrankedGroups),
+    [pagingActive, warningsOnly, unrankedGroups],
+  );
+  const feedTotal = filteredRanked.length + filteredUnranked.length;
+  const feedLimit = pagingActive ? visibleItems : Infinity;
+  const shownRanked = filteredRanked.slice(0, feedLimit);
+  const shownUnranked = filteredUnranked.slice(0, Math.max(0, feedLimit - shownRanked.length));
+  const feedShown = shownRanked.length + shownUnranked.length;
+  useEffect(() => {
+    if (focusItem === null) return;
+    const item = feedListRef.current?.querySelector<HTMLElement>(`[data-feed-item="${focusItem}"]`);
+    const target = item?.querySelector<HTMLElement>("summary, button, a") ?? item;
+    target?.focus();
+    setFocusItem(null);
+  }, [focusItem, feedShown]);
   const activeUpdates = useMemo(() => [...(activeFeed.updates ?? [])].sort((a, b) =>
     Date.parse(b.recordedAt) - Date.parse(a.recordedAt) ||
     Number(a.state === "scheduled") - Number(b.state === "scheduled")
@@ -1711,7 +1738,28 @@ export function RadarDashboard({
       ) : null}
 
       <div className="monitor-columns">
-      <section className="feed-list" aria-label="Unlock evidence feed">
+      <section className="feed-list" aria-label="Unlock evidence feed" ref={feedListRef}>
+        {pagingActive && (
+          <div className="feed-controls">
+            <button
+              type="button"
+              className="feed-filter"
+              aria-pressed={warningsOnly}
+              onClick={() => {
+                setWarningsOnly((value) => !value);
+                setVisibleItems(FEED_PAGE_SIZE);
+              }}
+            >
+              <span className="feed-filter-box" aria-hidden="true">{warningsOnly ? "✓" : ""}</span>
+              Warnings only
+            </button>
+            <p className="banner-meta feed-count" role="status" aria-live="polite">
+              {warningsOnly && feedTotal === 0 && activeEvents.length > 0
+                ? "No active warnings in this snapshot."
+                : `Showing ${feedShown} of ${feedTotal}${warningsOnly ? " warned" : ""} item${feedTotal === 1 ? "" : "s"}`}
+            </p>
+          </div>
+        )}
         {ranking && (
           <section className="cliff-ranking" aria-labelledby="ranking-title">
             <h2 className="feed-title" id="ranking-title">Next 7 days · ranked by token unlock value</h2>
@@ -1724,14 +1772,15 @@ export function RadarDashboard({
               {" "}Expand a token for individual escrows, market context and receipts.
             </p>
             {!rankedGroups.length && <p>No priced cliffs to rank in this snapshot.</p>}
-            {rankedGroups.map(group => {
+            {rankedGroups.length > 0 && !filteredRanked.length && <p>No ranked token has an active warning in this snapshot.</p>}
+            {shownRanked.map((group, rankedIndex) => {
               const singleSimultaneous =
                 group.cliffGroups.length === 1 && group.cliffGroups[0].releaseCount > 1
                   ? group.cliffGroups[0]
                   : undefined;
               const multiReleaseCount = group.cliffGroups.filter((c) => c.releaseCount > 1).length;
               return (
-              <details className="ranked-cliff" key={group.mint}>
+              <details className="ranked-cliff" key={group.mint} data-feed-item={rankedIndex}>
                 <summary>
                   <span className="rank-number mono">#{group.rank}</span>
                   <span className="rank-asset">
@@ -1798,23 +1847,27 @@ export function RadarDashboard({
             })}
           </section>
         )}
-        {unrankedGroups.length > 0 && <h2 className="feed-title">
+        {shownUnranked.length > 0 && <h2 className="feed-title">
           {viewMode === "replay" ? "Recorded unlock evidence" : ranking ? "Other watches and follow-ups" : "Watched unlocks"}
         </h2>}
         {activeEvents.length > 0 ? (
-          unrankedGroups.map((cliff) =>
-            cliff.events.length > 1 && viewMode !== "replay" ? (
-              <GroupedCliffCard key={cliff.key} group={cliff} referenceIso={referenceIso} />
-            ) : (
-              <EventCard
-                key={cliff.primary.id}
-                event={cliff.primary}
-                referenceIso={referenceIso}
-                isReplay={viewMode === "replay"}
-                activeReplayStage={viewMode === "replay" ? currentStep?.stage : undefined}
-              />
-            ),
-          )
+          shownUnranked.map((cliff, unrankedIndex) => {
+            const itemIndex = shownRanked.length + unrankedIndex;
+            return (
+              <div className="feed-item" key={cliff.key} data-feed-item={itemIndex} tabIndex={-1}>
+                {cliff.events.length > 1 && viewMode !== "replay" ? (
+                  <GroupedCliffCard group={cliff} referenceIso={referenceIso} />
+                ) : (
+                  <EventCard
+                    event={cliff.primary}
+                    referenceIso={referenceIso}
+                    isReplay={viewMode === "replay"}
+                    activeReplayStage={viewMode === "replay" ? currentStep?.stage : undefined}
+                  />
+                )}
+              </div>
+            );
+          })
         ) : (
           <div className="empty-card">
             <strong>No events available in the current feed snapshot.</strong>
@@ -1829,6 +1882,18 @@ export function RadarDashboard({
               Open Recorded Replay
             </button>
           </div>
+        )}
+        {pagingActive && feedShown < feedTotal && (
+          <button
+            type="button"
+            className="feed-more"
+            onClick={() => {
+              setFocusItem(feedShown);
+              setVisibleItems((value) => value + FEED_PAGE_SIZE);
+            }}
+          >
+            Show more ({feedTotal - feedShown} remaining)
+          </button>
         )}
       </section>
 

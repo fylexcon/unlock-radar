@@ -822,3 +822,13 @@
     font-size: 12.5px;
   }
 }
+
+.radar-board .feed-controls { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; }
+.radar-board .feed-controls .feed-count { margin:0; }
+.radar-board .feed-filter { appearance:none; display:inline-flex; align-items:center; gap:10px; min-height:44px; padding:8px 16px; border:1px solid var(--line); border-radius:22px; background:var(--surface); color:var(--ink); font-weight:600; font-size:15px; line-height:1.2; font-family:inherit; cursor:pointer; }
+.radar-board .feed-filter[aria-pressed="true"] { border-color:var(--primary); box-shadow:inset 0 0 0 1px var(--primary); }
+.radar-board .feed-filter-box { display:inline-grid; place-items:center; width:20px; height:20px; border:2px solid var(--muted); border-radius:6px; font-size:13px; line-height:1; color:var(--primary); }
+.radar-board .feed-filter[aria-pressed="true"] .feed-filter-box { border-color:var(--primary); }
+.radar-board .feed-more { appearance:none; justify-self:stretch; min-height:48px; padding:12px 18px; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--primary); font-weight:650; font-family:inherit; font-size:15px; cursor:pointer; }
+.radar-board .feed-more:hover { background:var(--bg, var(--surface)); }
+.radar-board .feed-item:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
