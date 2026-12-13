@@ -915,3 +915,7 @@
   .radar-board .tx-node:nth-of-type(3) { animation-delay: .24s; }
 }
 @keyframes deposit { from { transform: scaleX(.1); } }
+@media (max-width: 400px) {
+  .radar-board .board-links { flex-wrap: wrap; }
+  .radar-board .board-links .gecko-badge { position: static; }
+}

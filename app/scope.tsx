@@ -50,6 +50,7 @@ export function Scope({ signals, renderedAt, label, queue = false }: { signals: 
   }, []);
 
   const points = plotSignals(signals, clock);
+  const warnedBeyond = signals.filter(s => s.activeWarning && Date.parse(s.scheduledAt) - clock > 7 * 86_400_000).length;
   const topWarning = points.filter(p => p.activeWarning)
     .sort((a, b) => (b.estimatedUsd ?? 0) - (a.estimatedUsd ?? 0))[0];
   const current = points.find(p => p.key === selected) ?? topWarning ?? points[0];
@@ -59,7 +60,8 @@ export function Scope({ signals, renderedAt, label, queue = false }: { signals: 
     <div className="scope-screen">
       <div className={"scope-caption" + (/partial|cached/i.test(label) ? " warn" : "")}>{label}</div>
       <div className="scope-count">{points.length} {points.length === 1 ? "cliff" : "cliffs"}</div>
-      {points.length > 0 && <a className="skip-scope" href={"#" + listId}>Skip to cliff list</a>}
+      {points.length > 0 && <a className="skip-scope" href={"#" + listId}
+        onClick={() => { const list = document.getElementById(listId)?.parentElement; if (list instanceof HTMLDetailsElement) list.open = true; }}>Skip to cliff list</a>}
       <div className="dial">
         {grid}
         {points.length > 0 && <div className="beam-mask" aria-hidden="true"><div className="beam" /></div>}
@@ -78,7 +80,7 @@ export function Scope({ signals, renderedAt, label, queue = false }: { signals: 
         </ol>
       </div>
       <div className="scope-key"><i /> Scheduled <i /> Warning</div>
-      <span className="scope-range">7 days</span>
+      <span className="scope-range">7 days{warnedBeyond > 0 && ` · ${warnedBeyond} warned beyond`}</span>
     </div>
     <div className="scope-details">
       {queue && points.length > 0 && <>

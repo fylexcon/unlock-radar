@@ -8,10 +8,11 @@
 .mono { font-family: var(--mono, ui-monospace, Consolas, monospace); font-size: .92em; }
 
 .notice {
-  margin: 20px 0; padding: 14px 16px; border: 1px solid #e7c98a; border-radius: 12px;
-  background: #fff8e8; color: #4d3500 !important;
+  margin: 20px 0; padding: 14px 16px; border: 1px solid rgba(255, 195, 108, .38); border-radius: 12px;
+  background: rgba(255, 195, 108, .1); color: var(--ink) !important;
 }
-.notice a { color: inherit; text-decoration: underline; }
+.notice a { color: var(--amber); text-decoration: underline; }
+.notice strong, .notice time { color: var(--amber); }
 
 .counts {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; margin: 28px 0 10px;
@@ -43,10 +44,10 @@
   display: inline-block; padding: 4px 10px; border-radius: 999px;
   font-size: 12.5px; font-weight: 650; line-height: 1.35;
 }
-.emerald { color: #0f5c3d; background: #e3f3ea; }
-.amber { color: #623a02; background: #fff0cf; }
-.sky { color: #1d2fa8; background: #eceffe; }
-.slate { color: #343949; background: var(--tile, #f1f2f7); }
+.emerald { color: var(--primary); background: rgba(89, 250, 194, .14); }
+.amber { color: var(--amber); background: rgba(255, 195, 108, .14); }
+.sky { color: #9ad8ff; background: rgba(154, 216, 255, .14); }
+.slate { color: var(--muted); background: rgba(168, 188, 198, .14); }
 
 .facts {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 18px; margin: 14px 0 6px;
@@ -73,12 +74,12 @@
 .facts a, .memberHead a, .step a { color: var(--primary, #253fe4); }
 
 .historical {
-  margin-top: 44px; padding: 20px; border: 1px dashed #b9bccb; border-radius: 18px; background: #fbfbf8;
+  margin-top: 44px; padding: 20px; border: 1px dashed var(--line); border-radius: 18px; background: var(--surface);
 }
 .historical h2 { margin-top: 4px !important; }
 .historical .entry { margin: 16px 0; }
 .kicker {
-  margin: 0; font-size: 12px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; color: #623a02 !important;
+  margin: 0; font-size: 12px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; color: var(--amber) !important;
 }
 
 .links { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 36px; }
