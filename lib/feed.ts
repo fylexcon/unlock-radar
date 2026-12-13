@@ -1,7 +1,7 @@
 ﻿import transactions from "../fixtures/neet-transactions.json";
 import dogeMarket from "../fixtures/doge-market.json";
 import { snapshotMode } from "./cadence";
-import { mergeUpdates, relockSummary } from "./state";
+import { mergeUpdates, relockSummary, warningSummary } from "./state";
 import { storedFeed } from "./store";
 import { observeMovement, observeWithdrawal, type Transaction } from "./transactions";
 import { assessMarket, DOGE, eventFromSchedule, NEET } from "./watchlist";
@@ -107,6 +107,9 @@ export async function getLive(): Promise<Feed> {
     if (feed) {
       const events = feed.events.map(withRecordedTransfers);
       const updates = feed.updates?.map((update) => {
+        if (update.state === "warning") {
+          return { ...update, summary: warningSummary(events.find(event => event.id === update.eventId)) };
+        }
         if (update.state !== "new_lock") return update;
         const event = events.find((event) => event.id === update.eventId &&
           event.movement?.kind === "new_lock" && event.movement.signature === update.txSignature);

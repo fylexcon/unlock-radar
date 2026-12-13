@@ -31,6 +31,7 @@ export function SiteFooter() {
         <nav aria-label="Product">
           <h2>Product</h2>
           <a href="/app?mode=live">Live radar</a>
+          <a href="/feed.xml">RSS alerts</a>
           <a href="/app?mode=replay">NEET replay</a>
           <a href="/#how">How it works</a>
           <a href="/#faq">FAQ</a>

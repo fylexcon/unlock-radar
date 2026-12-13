@@ -15,6 +15,7 @@ export type Market = {
   warningStatus?: MarketWarningStatus;
   reserveLeg?: MarketLegStatus;
   volumeLeg?: MarketLegStatus;
+  thinPool?: boolean;
 };
 
 type Receipt = { signature: string; at: string; amount: string };
@@ -32,6 +33,9 @@ export type RadarEvent = {
   escrow: string;
   scheduledAt: string;
   amount: string;
+  rank?: number;
+  // Stored once per truncated mint, on its largest published escrow.
+  omitted?: { count: number; estimatedUsd: number; earliestAt: string };
   scheduleState?: "verified" | "canceled" | "unavailable";
   scheduleVerifiedAt?: string;
   scheduleSource?: "solana_rpc" | "watchlist_fallback" | "recorded_fixture";
@@ -80,6 +84,23 @@ export type RunSummary = {
   watchlistTotal: number;
   schedulesLoaded: number;
   upcomingPriced: number;
+  ranking?: {
+    complete: boolean;
+    candidates: number;
+    priced: number;
+    pricedTokens?: number;
+    ranked: number;
+    rankedEscrows?: number;
+    omittedEscrows?: number;
+    marketCalls: number;
+  };
+  // Receipt checks for cliffs that have passed. They never change the health label.
+  followUps?: {
+    total: number;
+    awaiting: number;
+    incomplete: number;
+    error?: string;
+  };
   solana: SourceHealth;
   coingecko: SourceHealth;
 };

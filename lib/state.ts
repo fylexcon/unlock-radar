@@ -1,5 +1,7 @@
+import { formatUsd, formatUtcTimestamp } from "../app/format";
 import { MAX_SNAPSHOT_AGE_MS } from "./cadence";
 import type { EventStateKey, Feed, RadarEvent, RadarUpdate } from "./types";
+import { isThinPool } from "./watchlist";
 
 export type ReplayStep = {
   id: string;
@@ -42,11 +44,6 @@ function formatShare(part: string, total: string): string | null {
   const t = Number(total);
   if (!Number.isFinite(p) || !Number.isFinite(t) || t <= 0) return null;
   return `${((p / t) * 100).toFixed(2)}%`;
-}
-
-function formatRoundedUsd(value: number): string {
-  if (!Number.isFinite(value)) return "$0";
-  return `$${Math.round(value).toLocaleString("en-US")}`;
 }
 
 function formatCompactAmount(raw: string): string {
@@ -187,6 +184,16 @@ export function deriveEventBadge(
   return { label: "Cliff Reached · Awaiting Claim", tone: "sky" };
 }
 
+// Keep the original alert time and ID, but never pair the latest card with a prior quote.
+export function warningSummary(event?: RadarEvent): string {
+  const market = event?.market;
+  if (!market) return "Advance warning recorded. No current market quote.";
+  const reserves = market.reserveUsd === null ? "reserves unavailable" : `reserves ${formatUsd(market.reserveUsd)}`;
+  const volume = market.volumeUsd === null ? "24h vol unavailable" : `24h vol ${formatUsd(market.volumeUsd)}`;
+  const thin = isThinPool(market) ? " Thin pool." : "";
+  return `Advance warning recorded. Estimated unlock value ${formatUsd(market.estimatedUsd)} as of ${formatUtcTimestamp(market.at)} (${reserves}, ${volume}).${thin}`;
+}
+
 export function deriveEventUpdates(
   event: RadarEvent,
   nowIso: string,
@@ -207,21 +214,13 @@ export function deriveEventUpdates(
     });
   } else if (!cliffReached) {
     if (isActiveWarning(event, nowIso) && event.market) {
-      const reserveText =
-        event.market.reserveUsd === null
-          ? "unavailable"
-          : formatRoundedUsd(event.market.reserveUsd);
-      const volumeText =
-        event.market.volumeUsd === null
-          ? "unavailable"
-          : formatRoundedUsd(event.market.volumeUsd);
       candidates.push({
         id: `${event.id}:warning`,
         eventId: event.id,
         symbol: event.symbol,
         state: "warning",
         at: event.market.at,
-        summary: `Advance warning: ${formatCompactAmount(event.amount)} ${event.symbol} (${formatRoundedUsd(event.market.estimatedUsd)}) vs ${reserveText} DEX reserves and ${volumeText} 24h volume.`,
+        summary: warningSummary(event),
       });
     } else {
       candidates.push({
@@ -306,6 +305,11 @@ export function mergeUpdates(
         newUpdates += 1;
       }
     }
+  }
+
+  for (const event of events) {
+    const warning = map.get(event.id + ":warning");
+    if (warning) map.set(warning.id, { ...warning, summary: warningSummary(event) });
   }
 
   const updates = Array.from(map.values()).sort((a, b) => {

@@ -1,8 +1,11 @@
+import { decodeStream } from "@streamflow/stream";
+import { healthySnapshot } from "../lib/cadence";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import escrowAccounts from "../fixtures/escrow-accounts.json";
 import neetTransactions from "../fixtures/neet-transactions.json";
 import { parseCoinGeckoNumber, refreshFeed } from "../lib/refresh";
+import { groupRankedEvents } from "../lib/ranking";
 import { deriveEventBadge, isActiveWarning } from "../lib/state";
 import type { Transaction } from "../lib/transactions";
 import { assessMarket, DOGE, NEET } from "../lib/watchlist";
@@ -67,6 +70,7 @@ function createMockFetch(overrides: MockOverrides = {}): typeof fetch {
         params: unknown[];
       };
 
+      if (payload.method === "getProgramAccounts") return Response.json({ result: [] });
       if (payload.method === "getAccountInfo") {
         const key = String(payload.params[0]);
         const escrow = escrows[key];
@@ -147,6 +151,106 @@ function createMockFetch(overrides: MockOverrides = {}): typeof fetch {
     throw new Error(`Unexpected network URL in test mock: ${url}`);
   }) as typeof fetch;
 }
+
+test("retry transient RPC and pricing responses with backoff and Retry-After", async () => {
+  const base = createMockFetch();
+  let scans = 0, prices = 0;
+  const delays: number[] = [];
+  const feed = await refreshFeed(undefined, {
+    now: () => new Date("2026-12-10T09:00:00Z"), rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY,
+    sleep: async (ms) => { delays.push(ms); },
+    fetchImpl: async (input, init) => {
+      if (input === MOCK_RPC_URL && JSON.parse(String(init?.body)).method === "getProgramAccounts" &&
+          ++scans < 3) return new Response("", { status: 503 });
+      if (input !== MOCK_RPC_URL && ++prices === 1) {
+        return new Response("", { status: 429, headers: { "Retry-After": "2" } });
+      }
+      return base(input, init);
+    },
+  });
+  assert.equal(scans, 3);
+  assert.equal(prices, 2);
+  assert.equal(feed.run?.ranking?.marketCalls, 2);
+  assert.equal(feed.runHistory?.[0].status, "healthy");
+  assert.equal(delays.length, 3);
+  assert.ok(delays[0] > 0 && delays[1] > delays[0]);
+  assert.equal(delays[2], 2000);
+});
+
+test("a thrown network error gets one retry, even if the second attempt also fails", async () => {
+  for (const recover of [true, false]) {
+    const base = createMockFetch();
+    let calls = 0;
+    const feed = await refreshFeed(undefined, {
+      now: () => new Date("2026-12-10T09:00:00Z"), rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY,
+      sleep: async () => {},
+      fetchImpl: async (input, init) => {
+        if (input !== MOCK_RPC_URL && (++calls === 1 || !recover)) throw new TypeError("fetch failed");
+        return base(input, init);
+      },
+    });
+    assert.equal(calls, 2);
+    assert.equal(feed.run?.ranking?.marketCalls, 2);
+    assert.equal(healthySnapshot(feed), recover);
+  }
+});
+
+test("a timed-out scan leaves pricing time and history stops at its earlier deadline", async (t) => {
+  let clock = Date.now();
+  t.mock.method(Date, "now", () => clock);
+  const base = createMockFetch();
+  let scans = 0;
+  const feed = await refreshFeed(undefined, {
+    now: () => new Date("2026-12-10T09:00:00Z"), rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY,
+    sleep: async (ms) => { clock += ms; },
+    fetchImpl: async (input, init) => {
+      if (input !== MOCK_RPC_URL) {
+        clock += 30_000;
+      } else if (JSON.parse(String(init?.body)).method === "getProgramAccounts") {
+        scans++;
+        clock += 210_000;
+        throw new DOMException("Timed out", "TimeoutError");
+      }
+      return base(input, init);
+    },
+  });
+  assert.equal(scans, 1);
+  assert.equal(feed.run?.solana.error, "Refresh time budget exhausted.");
+  assert.equal(feed.run?.coingecko.status, "ok");
+  assert.equal(feed.events.find(e => e.escrow === NEET.escrow)?.evidenceState, "incomplete_history");
+  assert.match(feed.run?.followUps?.error ?? "", /time budget/);
+});
+
+test("malformed source responses report the source without leaking response text", async () => {
+  const base = createMockFetch();
+  const feed = await refreshFeed(undefined, {
+    now: () => new Date("2026-12-10T09:00:00Z"), rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY,
+    fetchImpl: async (input, init) => input !== MOCK_RPC_URL ||
+      JSON.parse(String(init?.body)).method === "getProgramAccounts"
+      ? new Response("<html>private text</html>") : base(input, init),
+  });
+  assert.equal(feed.run?.solana.error, "Solana getProgramAccounts returned invalid JSON.");
+  assert.equal(feed.run?.coingecko.error, "CoinGecko returned invalid JSON.");
+});
+
+test("retry at most three times, never on permanent errors or beyond the time budget", async () => {
+  for (const [status, after, attempts] of [[502, "", 3], [403, "", 1], [429, "3600", 1],
+    [503, new Date(Date.now() + 3600000).toUTCString(), 1]] as const) {
+    const base = createMockFetch();
+    let calls = 0;
+    const feed = await refreshFeed(undefined, {
+      now: () => new Date("2026-12-10T09:00:00Z"), rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY,
+      sleep: async () => {},
+      fetchImpl: async (input, init) => {
+        if (input === MOCK_RPC_URL) return base(input, init);
+        calls++;
+        return new Response("", { status, headers: { "Retry-After": after } });
+      },
+    });
+    assert.equal(calls, attempts);
+    assert.equal(feed.runHistory?.[0].status, "partial");
+  }
+});
 
 test("refreshFeed suppresses duplicate updates on consecutive identical runs", async () => {
   const t1 = new Date("2026-12-10T09:00:00.000Z");
@@ -255,7 +359,7 @@ test("parseCoinGeckoNumber and refreshFeed separate valid zeros from missing val
   const run2 = await refreshFeed(run1, {
     fetchImpl: createMockFetch({
       coingeckoAttributes: {
-        price_usd: "1.20",
+        price_usd: "",
         total_reserve_in_usd: "",
         volume_usd: { h24: null },
       },
@@ -675,4 +779,372 @@ test("Finding #10: invalid Streamflow layout, magic, or bounds are rejected and 
   assert.equal(badBoundsFeed.events.find((event) => event.escrow === DOGE.escrow)?.scheduleState, "unavailable");
   assert.equal(badBoundsFeed.run?.solana.status, "partial");
   assert.match(badBoundsFeed.run?.solana.error ?? "", /Unsupported Streamflow schedule layout/);
+});
+
+// Exercise the production decoder with variations of the recorded Solana account.
+// Each cliff is a separate escrow. The last two share a mint.
+function scanFixture() {
+  const now = Date.parse("2026-12-10T09:00:00Z");
+  const cliff = now + 7 * 86_400_000;
+  const base = escrows[DOGE.escrow].value;
+  const rows = Array.from({ length: 36 }, (_, index) => {
+    const data = Buffer.from(base.data[0], "base64");
+    const at = index === 33 ? cliff + 1000 : index === 34 ? now : cliff;
+    for (const offset of [START_OFFSET, CLIFF_OFFSET, END_OFFSET]) data.writeBigUInt64LE(BigInt(at / 1000), offset);
+    data.writeBigUInt64LE(BigInt(index + 1) * 1_000_000_000n, CLIFF_AMOUNT_OFFSET);
+    if (index === 35) data.writeBigUInt64LE(1n, CANCELED_AT_OFFSET);
+    data.writeUInt32LE(Math.min(index, 31), 177);
+    const mint = decodeStream(data).mint.toBase58();
+    return { pubkey: "escrow-" + index, data, mint };
+  });
+  const fallback = createMockFetch();
+  const batches: string[][] = [];
+  const history: string[] = [];
+  let failScan = false;
+  let failBatch = 0;
+  let unlisted = new Set<string>();
+  const fetchImpl: typeof fetch = async (input, init) => {
+    if (String(input) === MOCK_RPC_URL) {
+      const { method, params } = JSON.parse(String(init?.body));
+      if (method === "getProgramAccounts") {
+        if (failScan) return new Response("", { status: 503 });
+        const { offset, length } = params[1].dataSlice;
+        return Response.json({ result: [...rows, rows[0]].map(({ pubkey, data }) => ({
+          pubkey, account: { ...base, data: [data.subarray(offset, offset + length).toString("base64"), "base64"] },
+        })) });
+      }
+      const account = (key: string) => {
+        const row = rows.find(row => row.pubkey === key);
+        if (row) return { ...base, data: [row.data.toString("base64"), "base64"] };
+        if (rows.some(row => row.mint === key)) return {
+          owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          data: [Buffer.from([9, 1]).toString("base64"), "base64"],
+        };
+      };
+      if (method === "getMultipleAccounts") {
+        return Response.json({ result: { value: params[0].map(account) } });
+      }
+      if (method === "getAccountInfo" && account(params[0])) {
+        return Response.json({ result: { value: account(params[0]) } });
+      }
+      if (method === "getTokenSupply" && account(params[0])) {
+        return Response.json({ result: { value: { decimals: 9 } } });
+      }
+      if (method === "getSignaturesForAddress") history.push(params[0]);
+      return fallback(input, init);
+    }
+    const mints = String(input).split("/").at(-1)!.split(",");
+    batches.push(mints);
+    if (failBatch && batches.length >= failBatch) return new Response("", { status: 429 });
+    return Response.json({ data: mints.filter(mint => mint !== rows[3].mint && !unlisted.has(mint)).map(address => ({
+      attributes: { address, symbol: "TOKEN", price_usd: address === rows[0].mint ? "9000" : "100",
+        total_reserve_in_usd: address === rows[0].mint ? null : "1000" },
+    })) });
+  };
+  return {
+    now, cliff, rows, batches, history,
+    failScan: () => { failScan = true; },
+    failBatch: (n: number) => { failBatch = n; },
+    unlist: (mints: string[]) => { unlisted = new Set(mints); },
+    options: (time = now) => ({ fetchImpl, rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY,
+      now: () => new Date(time), sleep: async () => {} }),
+  };
+}
+
+test("rank verified cliffs grouped by mint by summed USD, deduplicate mints, then follow through the cliff", async () => {
+  const scan = scanFixture();
+  const feed = await refreshFeed(undefined, scan.options());
+  assert.deepEqual(feed.run?.ranking, {
+    complete: true, candidates: 33, priced: 32, pricedTokens: 31, ranked: 25, rankedEscrows: 26, omittedEscrows: 0, marketCalls: 2,
+  });
+  assert.deepEqual(scan.batches.map(batch => batch.length), [30, 3]);
+  assert.equal(new Set(scan.batches.flat()).size, 33);
+  assert.equal(feed.events.length, 28);
+  assert.equal(feed.run?.watchlistTotal, feed.events.length);
+  assert.equal(feed.events[0].escrow, "escrow-0");
+  assert.equal(feed.events[0].rank, 1);
+  assert.equal(feed.events[0].market?.estimatedUsd, 9000);
+  assert.equal(feed.events[0].market?.warningStatus, "indeterminate");
+  assert.equal(feed.events[0].market?.thinPool, false);
+  // escrow-32 ($3,300) and escrow-31 ($3,200) share mint 31 and group together at rank #2 ($6,500 combined).
+  assert.equal(feed.events[1].mint, feed.events[2].mint);
+  assert.equal(feed.events[1].rank, 2);
+  assert.equal(feed.events[2].rank, 2);
+  assert.equal(feed.events[1].market?.estimatedUsd, 3300);
+  assert.equal(feed.events[2].market?.estimatedUsd, 3200);
+  assert.equal(feed.events[1].market?.thinPool, true);
+  assert.equal(feed.events[25].rank, 25);
+  assert.equal(new Set(feed.events.filter(e => e.rank).map(e => e.mint)).size, 25);
+  assert.ok(healthySnapshot(feed));
+  // Splitting a rank across two mints or putting a mint out of rank order fails the health check.
+  const badRank = { ...feed.events[0], rank: 2 };
+  assert.equal(healthySnapshot({ ...feed, events: [badRank, ...feed.events.slice(1)] }), false);
+
+  const rerun = await refreshFeed(feed, scan.options());
+  assert.equal(rerun.run?.newUpdates, 0);
+  assert.deepEqual(rerun.events.map(e => e.id), feed.events.map(e => e.id));
+  const rolled = await refreshFeed(rerun, scan.options(scan.now + 1000));
+  assert.equal(rolled.run?.ranking?.candidates, 34);
+  assert.ok(rolled.events.some(event => event.escrow === "escrow-33"));
+  const past = await refreshFeed(rolled, scan.options(scan.cliff + 1000));
+  assert.ok(scan.history.includes("escrow-0"));
+  assert.equal(past.events.find(e => e.escrow === "escrow-0")?.market, undefined);
+  assert.equal(past.run?.ranking?.ranked, 0);
+  const later = await refreshFeed(past, scan.options(scan.cliff + 8 * 86_400_000));
+  assert.equal(later.events.length, 2);
+});
+
+test("only the largest 15 of 20 escrows are stored, while all 20 determine value, rank and next cliff", async () => {
+  const scan = scanFixture();
+  const source = scan.rows[31];
+  const early = scan.now + 60_000;
+  for (let i = 0; i < 18; i++) {
+    const data = Buffer.from(source.data);
+    data.writeBigUInt64LE(i < 5 ? 1_000_000_000n : 1_700_000_000n, CLIFF_AMOUNT_OFFSET);
+    if (i === 0) {
+      for (const offset of [START_OFFSET, CLIFF_OFFSET, END_OFFSET]) data.writeBigUInt64LE(BigInt(early / 1000), offset);
+    }
+    scan.rows.push({ ...source, pubkey: "extra-" + i, data });
+  }
+  const feed = await refreshFeed(undefined, scan.options());
+  const [first, second] = groupRankedEvents(feed.events);
+  assert.equal(first.events.length, 15);
+  assert.equal(first.omittedEscrows, 5);
+  assert.equal(first.totalEstimatedUsd, 9210);
+  assert.equal(second.totalEstimatedUsd, 9000);
+  assert.equal(first.earliestAt, new Date(early).toISOString());
+  assert.ok(first.events.every(e => e.market!.estimatedUsd >= 170));
+  assert.equal(feed.events.filter(e => e.mint === source.mint).length, 15);
+  assert.equal(feed.run?.ranking?.omittedEscrows, 5);
+  assert.equal(feed.run?.ranking?.rankedEscrows, 39);
+  assert.ok(healthySnapshot(feed));
+  const malformed = structuredClone(feed);
+  malformed.events[0].omitted!.count--;
+  assert.equal(healthySnapshot(malformed), false);
+  malformed.events[0].omitted!.count++;
+  malformed.events[0].omitted!.estimatedUsd = 10_000;
+  assert.equal(healthySnapshot(malformed), false);
+  const rerun = await refreshFeed(feed, scan.options());
+  assert.ok(healthySnapshot(rerun));
+  assert.equal(rerun.run?.newUpdates, 0);
+  const repriced = await refreshFeed(rerun, {
+    ...scan.options(scan.now + 1000),
+    fetchImpl: async (input, init) => {
+      if (input === MOCK_RPC_URL) return new Response("", { status: 403 });
+      const response = await scan.options().fetchImpl(input, init);
+      const { data } = await response.json();
+      for (const { attributes } of data) attributes.price_usd = Number(attributes.price_usd) * 2;
+      return Response.json({ data });
+    },
+  });
+  assert.equal(repriced.run?.ranking?.omittedEscrows, 5);
+  assert.equal(groupRankedEvents(repriced.events)[0].totalEstimatedUsd, 18_420);
+  scan.failBatch(1);
+  const partial = await refreshFeed(rerun, scan.options());
+  assert.equal(groupRankedEvents(partial.events)[0].totalEstimatedUsd, 9210);
+  assert.equal(partial.run?.ranking?.omittedEscrows, 5);
+});
+
+test("the 150-escrow budget preserves all 25 token ranks and excludes omitted details from follow-ups", async () => {
+  const scan = scanFixture();
+  for (const source of scan.rows.slice(10, 22)) {
+    for (let i = 0; i < 14; i++) scan.rows.push({ ...source, pubkey: source.pubkey + "-copy-" + i });
+  }
+  const feed = await refreshFeed(undefined, scan.options());
+  assert.equal(feed.run?.ranking?.rankedEscrows, 150);
+  assert.equal(feed.events.length, 152);
+  const groups = groupRankedEvents(feed.events);
+  assert.equal(groups.length, 25);
+  assert.ok(groups.every(g => g.events.length > 0 && g.events.length <= 15));
+  assert.equal(groups.reduce((sum, g) => sum + g.omittedEscrows, 0), 44);
+  assert.ok(healthySnapshot(feed));
+  const past = await refreshFeed(feed, scan.options(scan.cliff + 2000));
+  assert.equal(past.run?.followUps?.total, 151); // Includes pinned NEET.
+});
+
+test("scan failures retain prior watches, and a failed price batch leaves a retryable partial ranking", async () => {
+  const scan = scanFixture();
+  const feed = await refreshFeed(undefined, scan.options());
+  scan.failScan();
+  const next = await refreshFeed(feed, scan.options(scan.now + 3600000));
+  assert.equal(next.run?.ranking?.complete, false);
+  assert.equal(next.run?.solana.status, "partial");
+  assert.equal(next.events.length, feed.events.length);
+  assert.deepEqual(next.events.filter(e => e.rank).map(e => [e.escrow, e.rank]),
+    feed.events.filter(e => e.rank).map(e => [e.escrow, e.rank]));
+  assert.ok(next.events.filter(e => e.rank).every(e => e.scheduleVerifiedAt === next.checkedAt && e.marketState === "fresh"));
+  assert.equal(healthySnapshot(next), false);
+
+  const limited = scanFixture();
+  limited.failBatch(2);
+  const partial = await refreshFeed(undefined, limited.options());
+  assert.equal(partial.run?.coingecko.status, "partial");
+  assert.equal(partial.run?.ranking?.complete, false);
+  assert.ok(partial.events.some(event => event.rank));
+  assert.equal(healthySnapshot(partial), false);
+});
+
+test("a Solana outage keeps the previous ranking, and a failed prior batch cannot drop the leaders", async () => {
+  const scan = scanFixture();
+  const feed = await refreshFeed(undefined, scan.options());
+  const base = scan.options(scan.now + 3600000);
+
+  const outage = await refreshFeed(feed, { ...base, fetchImpl: async (input, init) =>
+    String(input) === MOCK_RPC_URL ? new Response("", { status: 429 }) : base.fetchImpl(input, init) });
+  assert.equal(outage.run?.solana.status, "error");
+  assert.equal(outage.run?.ranking?.complete, false);
+  assert.equal(outage.run?.ranking?.ranked, 25);
+  assert.equal(outage.run?.ranking?.candidates, feed.run?.ranking?.candidates);
+  assert.deepEqual(outage.events.filter(e => e.rank).map(e => [e.escrow, e.rank]),
+    feed.events.filter(e => e.rank).map(e => [e.escrow, e.rank]));
+  assert.equal(healthySnapshot(outage), false);
+
+  let batches = 0;
+  const failed = await refreshFeed(feed, { ...base, fetchImpl: async (input, init) => {
+    if (String(input) === MOCK_RPC_URL && JSON.parse(String(init?.body)).method === "getMultipleAccounts" &&
+        ++batches <= 3) return new Response("", { status: 429 });
+    return base.fetchImpl(input, init);
+  } });
+  assert.equal(failed.run?.ranking?.complete, false);
+  // At now + 1h, escrow-33 ($3,400) joins mint 31 ($3,300 + $3,200 = $9,900 combined),
+  // moving mint 31 to rank #1 while prior leader escrow-0 ($9,000) is still reloaded via scan at rank #2.
+  assert.deepEqual(failed.events.filter(e => e.rank === 1).map(e => e.escrow), ["escrow-33", "escrow-32", "escrow-31"]);
+  const leader = failed.events.find(e => e.escrow === "escrow-0")!;
+  assert.equal(leader.rank, 2);
+  assert.equal(leader.scheduleState, "verified");
+  assert.equal(new Set(failed.events.map(e => e.escrow)).size, failed.events.length);
+  assert.equal(failed.events.filter(e => e.rank).length, 27);
+  assert.equal(new Set(failed.events.filter(e => e.rank).map(e => e.mint)).size, 25);
+});
+
+test("discovery restores prior leaders when both the prior batch and pricing fail", async () => {
+  const scan = scanFixture();
+  const feed = await refreshFeed(undefined, scan.options());
+  const base = scan.options(scan.now + 1000);
+  scan.failBatch(1);
+  let batches = 0;
+  const next = await refreshFeed(feed, { ...base, fetchImpl: async (input, init) => {
+    if (input === MOCK_RPC_URL && JSON.parse(String(init?.body)).method === "getMultipleAccounts" &&
+        ++batches === 1) return new Response("", { status: 403 });
+    return base.fetchImpl(input, init);
+  } });
+  assert.equal(next.run?.solana.status, "partial");
+  assert.equal(next.run?.coingecko.status, "error");
+  const ranked = next.events.filter(e => e.rank);
+  assert.deepEqual(ranked.map(e => [e.escrow, e.rank]), feed.events.filter(e => e.rank).map(e => [e.escrow, e.rank]));
+  assert.ok(ranked.every(e => e.scheduleVerifiedAt === next.checkedAt && e.marketState === "stale"));
+});
+
+test("fallback renumbers surviving mints after the leading cliff passes", async () => {
+  const scan = scanFixture();
+  for (const offset of [START_OFFSET, CLIFF_OFFSET, END_OFFSET]) {
+    scan.rows[0].data.writeBigUInt64LE(BigInt(scan.now / 1000 + 1), offset);
+  }
+  const feed = await refreshFeed(undefined, scan.options());
+  assert.equal(feed.events[0].rank, 1);
+  scan.failBatch(1);
+  const next = await refreshFeed(feed, scan.options(scan.now + 2000));
+  assert.equal(next.events.find(e => e.escrow === "escrow-0")?.rank, undefined);
+  assert.deepEqual(next.events.filter(e => e.rank === 1).map(e => e.escrow), ["escrow-32", "escrow-31"]);
+  assert.deepEqual([...new Set(next.events.filter(e => e.rank).map(e => e.rank))],
+    Array.from({ length: 24 }, (_, i) => i + 1));
+  assert.equal(next.run?.ranking?.ranked, 24);
+});
+
+test("a legacy per-escrow feed upgrades on refresh without losing watches or replaying updates", async () => {
+  const scan = scanFixture();
+  const legacy = await refreshFeed(undefined, scan.options());
+  const ranking = legacy.run!.ranking!;
+  delete ranking.pricedTokens;
+  delete ranking.rankedEscrows;
+  delete ranking.omittedEscrows;
+  delete legacy.run!.followUps;
+  legacy.events.splice(25, 1);
+  legacy.run!.watchlistTotal--;
+  legacy.run!.schedulesLoaded--;
+  legacy.run!.upcomingPriced--;
+  legacy.events.forEach((event, index) => {
+    if (event.rank) event.rank = index + 1;
+    if (event.market) delete event.market.thinPool;
+  });
+  assert.ok(healthySnapshot(legacy));
+  const next = await refreshFeed(legacy, scan.options());
+  assert.ok(healthySnapshot(next));
+  assert.equal(next.run?.ranking?.pricedTokens, 31);
+  assert.equal(next.run?.ranking?.rankedEscrows, 26);
+  assert.equal(next.run?.newUpdates, 0);
+  assert.ok(legacy.events.every(old => next.events.some(e => e.id === old.id)));
+});
+
+test("a finalized null drops an upcoming prior watch without claiming a cancellation or degrading health", async () => {
+  const scan = scanFixture();
+  const feed = await refreshFeed(undefined, scan.options());
+  const [closed] = scan.rows.splice(scan.rows.findIndex(row => row.pubkey === "escrow-32"), 1);
+  const next = await refreshFeed(feed, scan.options(scan.now + 1000));
+  assert.ok(feed.events.some(e => e.escrow === closed.pubkey));
+  assert.ok(!next.events.some(e => e.escrow === closed.pubkey));
+  assert.ok(!next.updates?.some(u => u.state === "canceled"));
+  assert.ok(healthySnapshot(next));
+});
+
+test("closed post-cliff watches with both receipts keep their evidence without a follow-up error", async () => {
+  const scan = scanFixture();
+  const feed = await refreshFeed(undefined, scan.options());
+  const receipt = feed.events.find(e => e.escrow === NEET.escrow)!;
+  const closed = feed.events.find(e => e.escrow === "escrow-32")!;
+  closed.withdrawal = receipt.withdrawal;
+  closed.movement = receipt.movement;
+  scan.rows.splice(32, 1);
+  const next = await refreshFeed(feed, scan.options(scan.cliff + 1000));
+  assert.equal(next.events.find(e => e.id === closed.id)?.evidenceState, "checked");
+  assert.equal(next.run?.followUps?.error, undefined);
+  assert.ok(healthySnapshot(next));
+});
+
+test("a failed first price batch keeps the previous ranking, and history lookups stop at the run budget", async () => {
+  const scan = scanFixture();
+  const feed = await refreshFeed(undefined, scan.options());
+  scan.failBatch(scan.batches.length + 1);
+  const unpriced = await refreshFeed(feed, scan.options(scan.now + 3600000));
+  assert.equal(unpriced.run?.coingecko.status, "error");
+  assert.equal(unpriced.run?.ranking?.complete, false);
+  assert.equal(unpriced.run?.ranking?.ranked, 25);
+  assert.deepEqual(unpriced.events.filter(e => e.rank).map(e => e.escrow),
+    feed.events.filter(e => e.rank).map(e => e.escrow));
+  assert.equal(new Set(unpriced.events.map(e => e.escrow)).size, unpriced.events.length);
+
+  const fresh = scanFixture();
+  const ranked = await refreshFeed(undefined, fresh.options());
+  const late = await refreshFeed(ranked, { ...fresh.options(fresh.cliff + 1000), evidenceBudgetMs: -1 });
+  assert.equal(late.events.find(e => e.escrow === "escrow-0")?.evidenceState, "incomplete_history");
+  // Follow-ups cut by the run budget are still pending. They are reported, but the
+  // run is healthy, so the scheduler does not rerun the whole scan within the hour.
+  assert.equal(late.run?.solana.status, "ok");
+  assert.match(late.run?.followUps?.error ?? "", /time budget/);
+  assert.ok(late.run!.followUps!.incomplete >= 1);
+  assert.equal(late.run?.followUps?.total, late.events.filter(e =>
+    e.scheduleState !== "canceled" && Date.parse(e.scheduledAt) <= fresh.cliff + 1000).length);
+  assert.equal(late.runHistory?.[0].status, "healthy");
+  assert.equal(healthySnapshot(late), true);
+});
+
+test("a few unlisted watches stay healthy, a missing price batch or many unpriced watches do not", async () => {
+  const scan = scanFixture();
+  const feed = await refreshFeed(undefined, scan.options());
+  const ranked = feed.events.filter(e => e.rank);
+  const singleMint = ranked.filter(e => ranked.filter(other => other.mint === e.mint).length === 1);
+  // Three single-escrow ranked tokens lose their CoinGecko listing: 27 of 30 upcoming watches priced (exact 90%).
+  scan.unlist(singleMint.slice(0, 3).map(e => e.mint));
+  const next = await refreshFeed(feed, scan.options(scan.now + 3600000));
+  assert.equal(next.run?.upcomingPriced, next.events.filter(e => e.marketState === "fresh").length);
+  assert.ok(next.events.some(e => e.marketState === "stale"));
+  assert.equal(next.run?.coingecko.status, "ok");
+  assert.equal(next.runHistory?.[0].status, "healthy");
+  assert.equal(healthySnapshot(next), true);
+  // A fourth unlisted token drops upcoming coverage to 27 of 31 (< 90%).
+  scan.unlist(singleMint.slice(0, 4).map(e => e.mint));
+  const thin = await refreshFeed(feed, scan.options(scan.now + 3600000));
+  assert.equal(thin.run?.coingecko.status, "partial");
+  assert.equal(thin.runHistory?.[0].status, "partial");
+  assert.equal(healthySnapshot(thin), false);
 });

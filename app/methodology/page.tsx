@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { STREAMFLOW } from "../../lib/watchlist";
+import { PRICE_TOLERANCE } from "../../lib/cadence";
+import { MAX_ESCROWS_PER_TOKEN, MAX_RANKED_ESCROWS, STREAMFLOW, THIN_POOL_RESERVE_USD } from "../../lib/watchlist";
+import { formatUsd } from "../format";
 import { CoinGeckoBadge } from "../brand";
 import { SiteFooter, SiteNav } from "../site";
 
@@ -9,6 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default function MethodologyPage() {
+  const tolerancePct = Math.round(PRICE_TOLERANCE * 100);
   return (
     <div className="landing">
       <SiteNav />
@@ -19,7 +22,10 @@ export default function MethodologyPage() {
 
         <section aria-labelledby="m-schedule">
           <h2 id="m-schedule">1. Schedule</h2>
-          <p>The worker reads each watched Streamflow escrow from finalized Solana mainnet state with <code>getAccountInfo</code> and decodes it with the official Streamflow SDK. It checks the account owner, the mint, the cliff time and the cliff amount. A canceled escrow is published as <strong>canceled</strong>, and its warnings are switched off. If the account cannot be read, the schedule is marked <strong>unavailable</strong>, never assumed.</p>
+          <p>Each run scans open Streamflow accounts with <code>getProgramAccounts</code>. The worker fetches full candidate accounts and mint decimals in batches with <code>getMultipleAccounts</code>. It groups eligible cliffs by token mint and ranks up to 25 tokens due in the next seven days by summed estimated USD value.</p>
+          <p>Each token total includes every priced cliff for that mint. The ranking shows up to {MAX_ESCROWS_PER_TOKEN} of the largest escrows per token and {MAX_RANKED_ESCROWS} across all tokens. Each row reports how many details were omitted. Warnings and follow-ups cover published escrows only.</p>
+          <p>The ranking excludes recurring installments, paused or rate-modified schedules, and cliffs without a current price. The monitor shows both priced tokens and eligible cliffs. A missing batch makes the scan partial.</p>
+          <p>The worker reads pinned escrows with <code>getAccountInfo</code> and prior picks in batches. It decodes finalized Solana accounts with the Streamflow SDK and checks the owner, mint, cliff time and amount. A confirmed cancellation turns off warnings. If a finalized batch confirms that an upcoming non-pinned account is gone, the worker drops that watch. A failed read leaves the schedule <strong>unavailable</strong>.</p>
           <p>Program: <a className="text-link" href={"https://solscan.io/account/" + STREAMFLOW} rel="noopener">Streamflow {STREAMFLOW.slice(0, 6)}…{STREAMFLOW.slice(-4)} ↗</a></p>
         </section>
 
@@ -33,6 +39,7 @@ export default function MethodologyPage() {
               <li>Volume leg: value ≥ <code>1×</code> reported 24-hour volume.</li>
             </ul>
             <p>Each leg is checked on its own. A missing or zero figure makes that leg <strong>indeterminate</strong>, not clear. An active warning also needs a verified schedule and market data younger than three hours.</p>
+            <p>Every ranked row displays aggregate DEX reserves and reported 24-hour volume from the run. A large unlock against a small pool is still a valid warning, and any token with aggregate DEX reserves below <code>{formatUsd(THIN_POOL_RESERVE_USD)}</code> is labeled <strong>thin pool</strong>.</p>
           </div>
           <p>These ratios show how big a release is compared with the market. They do not predict the price.</p>
           <CoinGeckoBadge />
@@ -47,13 +54,24 @@ export default function MethodologyPage() {
             <li><strong>Relock:</strong> that transaction includes a verified deposit into a newly created Streamflow escrow. Other transfers in the same transaction are excluded from the relock amount.</li>
             <li><strong>Transfer:</strong> any other verified same-mint debit. Unlock Radar does not label it as a sale.</li>
           </ul>
-          <p>If a history page is full or a transaction cannot be fetched, the outcome is <strong>history incomplete</strong>. That is never shown as &ldquo;no movement&rdquo;.</p>
+          <p>The worker marks a check <strong>history incomplete</strong> (<code>incomplete_history</code>) if it reaches the history time or page limit, or if required transaction data is missing. The outcome remains unknown.</p>
+        </section>
+
+        <section aria-labelledby="m-health">
+          <h2 id="m-health">4. Snapshot health</h2>
+          <p>Run history records healthy, partial or failed checks. Price coverage counts upcoming watched schedules, meaning upcoming escrows published in the feed, including pinned watches. The seven-day scan counts all eligible cliffs separately.</p>
+          <ul>
+            <li>A <strong>healthy</strong> run completes the scan, prior-watch batch, pinned and upcoming schedule checks and all price batches. Every ranked row has a fresh price and at least <strong>{tolerancePct}%</strong> of upcoming watched schedules are priced. Automatic triggers skip the rest of the UTC hour once a healthy snapshot is stored.</li>
+            <li>A <strong>partial</strong> run has a core scan or batch error, an unpriced ranked row, or price coverage below <strong>{tolerancePct}%</strong>. Backup triggers keep retrying within the hour.</li>
+            <li><strong>Post-cliff follow-ups:</strong> receipt checks for cliffs that have already passed (awaiting claim, incomplete history or unavailable RPC) are reported on each card and on the status page, and never make a snapshot partial.</li>
+            <li>A run is <strong>failed (cached)</strong> when all live sources fail and the worker keeps the last stored snapshot. A snapshot also becomes <strong>cached</strong> after three hours, even if its run was healthy.</li>
+          </ul>
         </section>
 
         <section aria-labelledby="m-limits">
           <h2 id="m-limits">Limits</h2>
           <ul>
-            <li>Coverage is a fixed Streamflow watchlist, not all of Solana. Jupiter Lock is not tracked yet.</li>
+            <li>The worker keeps doge-head-coin and NEET pinned and follows ranked escrows for seven days after their cliffs. These watches appear separately when outside the ranking. Jupiter Lock is not tracked.</li>
             <li>Moves from other wallets or token accounts owned by the same person are not followed.</li>
             <li>An external scheduler triggers GitHub Actions hourly, with GitHub’s own schedule as a backup. Runs can be delayed or missed. The radar shows the time of the last check.</li>
             <li>Market figures come from one CoinGecko snapshot per run and can lag fast markets.</li>

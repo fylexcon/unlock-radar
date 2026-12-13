@@ -2,31 +2,30 @@ import { redirect } from "next/navigation";
 import { getLive, getReplay } from "../lib/feed";
 import { healthySnapshot } from "../lib/cadence";
 import { isActiveWarning, relockSummary } from "../lib/state";
-import { STREAMFLOW } from "../lib/watchlist";
+import { isThinPool, STREAMFLOW, THIN_POOL_RESERVE_USD } from "../lib/watchlist";
 import { CoinGeckoBadge } from "./brand";
 import { FeedbackForm } from "./feedback-form";
 import { SubscribeForm } from "./subscribe-form";
-import { CountUp } from "./motion";
 import { SiteFooter, SiteNav } from "./site";
 import { feedbackEnabled, subscribeEnabled } from "../lib/feedback";
-import { formatDurationBetween, formatShortUtc, formatRatio, formatTokenAmount, formatPercentShare, solscanTxUrl } from "./format";
+import { formatUsd, formatDurationBetween, formatShortUtc, formatRatio, formatTokenAmount, formatPercentShare, solscanTxUrl } from "./format";
 
 export const dynamic = "force-dynamic";
 
 const steps = [
-  ["Watch the schedule", "A scheduled worker follows a fixed watchlist of Streamflow escrows on Solana."],
+  ["Watch the schedule", "The worker scans Streamflow escrows on Solana, groups cliffs by token mint, and ranks up to 25 tokens due in the next seven days by summed USD value."],
   ["Verify on-chain", "Each cliff is checked against finalized Solana accounts. Receipts are matched to token balance changes."],
-  ["Flag large unlocks", "CoinGecko DEX reserves and 24-hour volume put the size of each upcoming release in context."],
+  ["Flag large unlocks", "CoinGecko DEX reserves and 24-hour volume put the size of each upcoming release in context and flag thin pools."],
 ];
 
 const questions = [
-  ["What does Unlock Radar do?", "It watches a fixed list of Streamflow vesting escrows on Solana. Before a cliff, it compares the size of the release with DEX liquidity and trading volume. After a cliff, it looks for the withdrawal and the first outgoing transaction from the recipient token account, and links each step to the transaction on Solscan."],
+  ["What does Unlock Radar do?", "It groups verified Streamflow cliffs by token mint and watches up to 25 of the highest-value priced tokens due in the next seven days (with each token expandable to its individual escrows), plus pinned escrows and recent follow-ups. Before a cliff, it compares the size of the release with DEX liquidity and trading volume. After a cliff, it looks for the withdrawal and the first outgoing transaction from the recipient token account, and links each step to the transaction on Solscan."],
   ["What is a token unlock?", "A token unlock makes previously locked tokens available to claim. A cliff is a scheduled release at a specific time."],
-  ["What triggers a market warning?", "An upcoming verified unlock qualifies when its estimated value is at least $1,000 and reaches at least 50% of aggregate DEX reserves or one times reported 24-hour volume. These ratios describe the scale of a release, not a price forecast."],
+  ["What triggers a market warning?", `An upcoming verified unlock qualifies when its estimated value is at least $1,000 and reaches at least 50% of aggregate DEX reserves or one times reported 24-hour volume. Tokens with aggregate DEX reserves below ${formatUsd(THIN_POOL_RESERVE_USD)} are also labeled thin pool. These ratios describe the scale of a release, not a price forecast.`],
   ["Where does the data come from?", "Schedules, withdrawals and transfers come from finalized Solana mainnet data read over Helius JSON-RPC. Token price, aggregate DEX reserves and 24-hour volume come from the CoinGecko Pro on-chain API."],
   ["How often is the feed checked?", "An external scheduler triggers the worker hourly, with GitHub’s schedule as a backup. The radar shows the snapshot time and labels a snapshot older than three hours as cached."],
   ["What can a receipt prove?", "A receipt proves a withdrawal and the first same-mint debit from the recipient token account. A relock needs a matching Streamflow escrow deposit. If transaction history is incomplete, the outcome stays unknown."],
-  ["What are the limits?", "Coverage is a small, fixed Streamflow watchlist, not every Solana token. Jupiter Lock and other vesting programs are not tracked yet. Sales through a different wallet or token account are not detected. Missing market data is shown as unavailable, never filled in."],
+  ["What are the limits?", "Only verified Streamflow cliffs with a CoinGecko price can enter the ranking. Recurring installments are excluded. Jupiter Lock and other vesting programs are not tracked yet. Sales through a different wallet or token account are not detected. Missing market data is shown as unavailable, never filled in."],
   ["Is this financial advice?", "No. Unlock Radar shows public data and simple ratios. It does not predict prices or recommend trades. Verify every receipt on Solscan before acting."],
   ["Does it need my wallet?", "No. There is no wallet connection, no sign-in and no tracking. Email is optional: the alert signup keeps only your address with our email provider, and feedback includes an email only if you add one."],
 ];
@@ -78,7 +77,7 @@ export default async function HomePage({ searchParams }: {
             <div className="radar-disc" aria-hidden="true"><span /><span /><span /><i /><b /><div className="radar-sweep" /></div>
             <article className="hero-signal">
               <div className="signal-top">
-                <span className={event ? "signal-warning" : "signal-neutral"}>{event ? "⚠ Market warning" : isLive ? "Monitoring" : showReplay ? "Confirmed relock" : "Cached snapshot"}</span>
+                <span className={event ? "signal-warning" : "signal-neutral"}>{event ? (isThinPool(market) ? "⚠ Market warning · Thin pool" : "⚠ Market warning") : isLive ? "Monitoring" : showReplay ? "Confirmed relock" : "Cached snapshot"}</span>
                 <span className="signal-live"><span className={"dot " + (isLive ? "dot-emerald" : "dot-amber")} />{isLive ? "Live feed" : showReplay ? "Recorded replay" : partial ? "Partial check" : "Latest available"}</span>
               </div>
               {event && market ? (
@@ -86,9 +85,13 @@ export default async function HomePage({ searchParams }: {
                   <h2>{event.symbol}</h2>
                   <p>{formatTokenAmount(event.amount)} tokens · {formatShortUtc(event.scheduledAt)}</p>
                   <dl className="signal-metrics">
-                    <div><dt>Est. unlock value</dt><dd><CountUp value={market.estimatedUsd} format="usd" /></dd></div>
+                    <div><dt>Est. unlock value</dt><dd>{formatUsd(market.estimatedUsd)}</dd></div>
                     <div><dt>Relative to 24h volume</dt><dd>{market.volumeUsd === null ? "Unavailable" : formatRatio(market.estimatedUsd, market.volumeUsd) ?? "Undefined"}</dd></div>
                   </dl>
+                  <small>
+                    {market.reserveUsd === null ? "Reserves unavailable" : `Reserves ${formatUsd(market.reserveUsd)}`} ·{" "}
+                    {market.volumeUsd === null ? "24h vol unavailable" : `24h vol ${formatUsd(market.volumeUsd)}`} · As of {formatShortUtc(market.at)}
+                  </small>
                 </>
               ) : showReplay && proof.withdrawal && proof.movement ? (
                 <>
@@ -111,8 +114,11 @@ export default async function HomePage({ searchParams }: {
         </section>
         <div className="stats-band">
           <dl className="landing-stats wrap">
-            <div><dt>Watched escrows</dt><dd><CountUp value={feed.run?.watchlistTotal ?? feed.events.length} /></dd></div>
-            <div><dt>Active warnings</dt><dd>{isLive ? <CountUp value={warnings.length} /> : "Unavailable"}</dd></div>
+            <div><dt>Watched escrows</dt><dd>{feed.events.length}</dd></div>
+            <div>
+              <dt>Escrows with active warnings{partial ? " · Partial coverage could undercount warnings" : ""}</dt>
+              <dd>{isLive ? warnings.length : "Unavailable"}</dd>
+            </div>
             <div><dt>Snapshot{isLive ? "" : partial ? " · Partial" : " · Cached"}</dt><dd><a className="check-link" href="/status"><time dateTime={feed.checkedAt}>{formatShortUtc(feed.checkedAt)}</time> <span aria-hidden="true">↗</span></a></dd></div>
           </dl>
         </div>
@@ -163,7 +169,7 @@ export default async function HomePage({ searchParams }: {
           <h2>Data sources</h2>
           <div className="data-grid">
             <article><h3>Market context</h3><p>CoinGecko Pro provides Solana token prices, aggregate DEX reserves, and reported 24-hour volume.</p><code>GET /api/v3/onchain/networks/solana/tokens/multi/{"{addresses}"}</code><CoinGeckoBadge /></article>
-            <article><h3>Chain verification</h3><p>Helius Solana mainnet JSON-RPC reads finalized Streamflow escrow accounts and SPL token transfers.</p><p className="rpc-methods"><code>getAccountInfo</code> <code>getTokenSupply</code> <code>getSignaturesForAddress</code> <code>getTransaction</code></p><a className="text-link" href={"https://solscan.io/account/" + STREAMFLOW}>Streamflow program ↗</a></article>
+            <article><h3>Chain verification</h3><p>Helius Solana mainnet JSON-RPC reads finalized Streamflow escrow accounts and SPL token transfers.</p><p className="rpc-methods"><code>getProgramAccounts</code> <code>getMultipleAccounts</code> <code>getAccountInfo</code> <code>getTokenSupply</code> <code>getSignaturesForAddress</code> <code>getTransaction</code></p><a className="text-link" href={"https://solscan.io/account/" + STREAMFLOW}>Streamflow program ↗</a></article>
           </div>
         </section>
         <section className="landing-section faq-section wrap" id="faq">
@@ -173,7 +179,8 @@ export default async function HomePage({ searchParams }: {
         <section className="landing-section feedback-section wrap" id="alerts">
           <div>
             <h2>Get unlock alerts.</h2>
-            <p>Join the list for future unlock alerts and occasional product updates.</p>
+            <p><a className="text-link" href="/feed.xml">Subscribe via RSS ↗</a> for market warnings and verified movements. No account needed.</p>
+            <p>Or join the list for future email alerts and product updates.</p>
           </div>
           <SubscribeForm enabled={subscribeEnabled()} />
         </section>

@@ -8,6 +8,7 @@ import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react"
 
 import { healthySnapshot, MAX_SNAPSHOT_AGE_MS, snapshotMode } from "../lib/cadence";
 import type { Feed, RadarEvent } from "../lib/feed";
+import { formatLiquidityLine, groupRankedEvents } from "../lib/ranking";
 import {
   buildReplaySteps,
   deriveEventBadge,
@@ -16,6 +17,7 @@ import {
   type ReplayStep,
 } from "../lib/state";
 import type { EventStateKey, SourceHealth } from "../lib/types";
+import { isThinPool, THIN_POOL_RESERVE_USD } from "../lib/watchlist";
 import {
   formatAge,
   formatDurationBetween,
@@ -631,6 +633,7 @@ function EventCard({
   const status = deriveEventBadge(event, referenceIso);
   const market = event.market;
   const activeWarning = isActiveWarning(event, referenceIso);
+  const thinPool = isThinPool(market);
   const reserveRatio =
     market && market.reserveUsd !== null ? formatRatio(market.estimatedUsd, market.reserveUsd) : null;
   const volumeRatio =
@@ -701,6 +704,7 @@ function EventCard({
                 Warning Indeterminate
               </span>
             ) : null}
+            {thinPool ? <span className="badge badge-amber">Thin pool</span> : null}
             <span className={`badge badge-${status.tone}`}>{status.label}</span>
           </div>
           <div className="event-links">
@@ -757,7 +761,7 @@ function EventCard({
                 <span className="badge badge-amber">Stale Snapshot · Preserved</span>
               ) : null}
               <span className="mono banner-meta">
-                Snapshot: {formatUtcTimestamp(market.at)} ({formatAge(market.at, referenceIso)})
+                As of {formatUtcTimestamp(market.at)} ({formatAge(market.at, referenceIso)})
               </span>
               <a
                 className="cg-attr"
@@ -794,8 +798,8 @@ function EventCard({
                 {market.reserveUsd === null
                   ? "Reserves unavailable from CoinGecko"
                   : reserveRatio
-                    ? `${reserveRatio} of reserves (limit ≥ 0.50×)`
-                    : "Reported as $0 (ratio undefined)"}
+                    ? `${reserveRatio} of reserves (limit ≥ 0.50×)${thinPool ? ` · Thin pool (< ${formatUsd(THIN_POOL_RESERVE_USD)})` : ""}`
+                    : `Reported as $0 (ratio undefined)${thinPool ? " · Thin pool" : ""}`}
               </span>
             </div>
 
@@ -1135,17 +1139,26 @@ export function RadarDashboard({
   }, [viewMode, liveFeed, replayFeed, currentStep]);
 
   const activeEvents = activeFeed.events;
-  const activeUpdates = activeFeed.updates ?? [];
+  const ranking = activeFeed.run?.ranking;
+  const referenceIso =
+    viewMode === "replay"
+      ? (currentStep?.at ?? replayFeed.checkedAt)
+      : now;
+  const rankedGroups = useMemo(
+    () => groupRankedEvents(activeEvents, referenceIso),
+    [activeEvents, referenceIso],
+  );
+  const rankedEscrowCount = rankedGroups.reduce((sum, group) => sum + group.events.length, 0);
+  const unranked = activeEvents.filter(event => event.rank === undefined);
+  const activeUpdates = useMemo(() => [...(activeFeed.updates ?? [])].sort((a, b) =>
+    Date.parse(b.recordedAt) - Date.parse(a.recordedAt) ||
+    Number(a.state === "scheduled") - Number(b.state === "scheduled")
+  ), [activeFeed.updates]);
   const spotlightEvent =
     viewMode === "replay" && currentStep
       ? (activeEvents.find((event) => currentStep.id.startsWith(`${event.id}:`)) ??
         activeEvents[0])
       : undefined;
-
-  const referenceIso =
-    viewMode === "replay"
-      ? (currentStep?.at ?? replayFeed.checkedAt)
-      : now;
 
   const warningCount = activeEvents.filter((event) =>
     isActiveWarning(event, referenceIso),
@@ -1327,14 +1340,17 @@ export function RadarDashboard({
         <div className="kpi-card">
           <span className="kpi-label">Watched Escrows</span>
           <span className="kpi-value mono">{activeEvents.length}</span>
-          <span className="kpi-sub">Streamflow schedules</span>
+          <span className="kpi-sub">{ranking
+            ? `${rankedGroups.length} ranked tokens (${rankedEscrowCount} escrows) · ${unranked.length} other`
+            : "Streamflow schedules"}</span>
         </div>
 
         <div className="kpi-card">
-          <span className="kpi-label">Active Market Warnings</span>
+          <span className="kpi-label">Escrows with active warnings</span>
           <span className="kpi-value mono">{viewMode === "live" && healthy ? warningCount : "—"}</span>
           <span className="kpi-sub">{viewMode === "replay" ? "No historical market snapshot" : healthy
-            ? "≥ $1k and either ≥ 0.5× reserves or ≥ 1× volume" : "Full watchlist count unavailable"}</span>
+            ? "≥ $1k and either ≥ 0.5× reserves or ≥ 1× volume"
+            : liveFeed.mode === "live" ? "Partial coverage could undercount warnings" : "A fresh snapshot is needed"}</span>
         </div>
 
         <div className="kpi-card">
@@ -1360,14 +1376,14 @@ export function RadarDashboard({
           <div className="telemetry-item">
             <div className="telemetry-top">
               <span className="telemetry-label">Coverage</span>
-              <span className="badge badge-sky">Fixed Watchlist</span>
+              <span className="badge badge-sky">{ranking ? "7-day scan" : "Watchlist"}</span>
             </div>
             <div className="telemetry-val mono">
               {run
-                ? `${run.schedulesLoaded}/${run.watchlistTotal} Streamflow escrows decoded · ${run.upcomingPriced} upcoming priced`
+                ? `${run.schedulesLoaded}/${activeEvents.length} Streamflow escrows decoded · ${run.upcomingPriced} upcoming priced`
                 : `${activeEvents.length}/${activeEvents.length} Streamflow escrows · snapshot loaded`}
             </div>
-            <span className="telemetry-sub">Fixed watchlist · past cliffs omit current spot pricing</span>
+            <span className="telemetry-sub">Past cliffs omit current spot pricing</span>
           </div>
 
           <div className="telemetry-item">
@@ -1431,11 +1447,69 @@ export function RadarDashboard({
 
       <div className="monitor-columns">
       <section className="feed-list" aria-label="Unlock evidence feed">
-        <h2 className="feed-title">
-          {viewMode === "replay" ? "Recorded unlock evidence" : "Watched unlocks"}
-        </h2>
+        {ranking && (
+          <section className="cliff-ranking" aria-labelledby="ranking-title">
+            <h2 className="feed-title" id="ranking-title">Next 7 days · ranked by token unlock value</h2>
+            <p className="banner-meta">
+              {ranking.complete ? "" : "Partial scan · "}
+              {ranking.pricedTokens !== undefined
+                ? `${ranking.pricedTokens} priced tokens (${ranking.priced} of ${ranking.candidates} eligible cliffs) · top ${rankedGroups.length} shown`
+                : `${ranking.priced} of ${ranking.candidates} eligible cliffs priced · ${rankedGroups.length} tokens shown`}
+              {" "}· as of {formatUtcTimestamp(activeFeed.checkedAt)}.
+              {" "}Expand a token for individual escrows, market context and receipts.
+            </p>
+            {!rankedGroups.length && <p>No priced cliffs to rank in this snapshot.</p>}
+            {rankedGroups.map(group => (
+              <details className="ranked-cliff" key={group.mint}>
+                <summary>
+                  <span className="rank-number mono">#{group.rank}</span>
+                  <span className="rank-asset">
+                    <span className="rank-asset-top">
+                      <strong>{group.symbol}</strong>
+                      <span className="rank-escrow-count mono">
+                        {group.events.length === 1 ? "1 escrow" : `${group.events.length} escrows`}
+                        {group.omittedEscrows > 0 &&
+                          ` shown · +${group.omittedEscrows} more escrow${group.omittedEscrows === 1 ? "" : "s"} omitted`}
+                      </span>
+                    </span>
+                    <span className="banner-meta">
+                      Next {formatShortUtc(group.earliestAt)} · {formatLiquidityLine(group.market)} · as of {formatShortUtc(group.market?.at ?? activeFeed.checkedAt)}
+                    </span>
+                  </span>
+                  <span className="rank-quote">
+                    <strong className="mono">{formatUsd(group.totalEstimatedUsd)}</strong>
+                    <span className="rank-badges">
+                      {group.warningCount > 0 && (
+                        <span className="badge badge-warning">
+                          {group.warningCount > 1 ? `Warning (${group.warningCount})` : "Warning"}
+                        </span>
+                      )}
+                      {group.thinPool && <span className="badge badge-amber">Thin pool</span>}
+                    </span>
+                  </span>
+                </summary>
+                <div className="ranked-group-body">
+                  {group.events.length + group.omittedEscrows > 1 && (
+                    <p className="banner-meta ranked-group-note">
+                      {group.events.length + group.omittedEscrows} upcoming Streamflow escrows for {group.symbol} · summed{" "}
+                      <strong className="mono">{formatUsd(group.totalEstimatedUsd)}</strong> as of{" "}
+                      {formatUtcTimestamp(group.market?.at ?? activeFeed.checkedAt)}.
+                      {group.omittedEscrows > 0 && " The total includes omitted escrows. Warnings cover published escrows only."}
+                    </p>
+                  )}
+                  {group.events.map(event => (
+                    <EventCard key={event.id} event={event} referenceIso={referenceIso} isReplay={false} />
+                  ))}
+                </div>
+              </details>
+            ))}
+          </section>
+        )}
+        {unranked.length > 0 && <h2 className="feed-title">
+          {viewMode === "replay" ? "Recorded unlock evidence" : ranking ? "Other watches and follow-ups" : "Watched unlocks"}
+        </h2>}
         {activeEvents.length > 0 ? (
-          activeEvents.map((event) => (
+          unranked.map((event) => (
             <EventCard
               key={event.id}
               event={event}
@@ -1466,7 +1540,8 @@ export function RadarDashboard({
         <div className="updates-head">
           <div className="updates-title-row">
             <h2 className="updates-title">Activity history</h2>
-            <span className="badge badge-sky mono">{activeUpdates.length} unique states</span>
+            {viewMode === "live" && <a className="text-link" href="/feed.xml">RSS alerts ↗</a>}
+            <span className="badge badge-sky mono">{activeUpdates.length > 50 ? "Showing 50 of " : ""}{activeUpdates.length} unique states</span>
             {viewMode === "live" && run ? (
               <span className="badge badge-slate mono">
                 Latest run: +{run.newUpdates} new · {run.suppressedDuplicates} duplicates suppressed
@@ -1478,12 +1553,12 @@ export function RadarDashboard({
 
         {activeUpdates.length > 0 ? (
           <div className="updates-list">
-            {activeUpdates.map((update) => {
+            {activeUpdates.slice(0, 50).map((update) => {
               const meta = UPDATE_STATE_META[update.state];
               return (
                 <div key={update.id} className="update-row">
                   <div className="update-meta">
-                    <span className="update-time mono">{formatShortUtc(update.at)}</span>
+                    <span className="update-time mono">{formatShortUtc(update.state === "scheduled" ? update.recordedAt : update.at)}</span>
                     <span className="update-symbol">{update.symbol}</span>
                     <span className={`badge badge-${update.state === "warning" ? "warning" : meta.tone}`}>{meta.label}</span>
                   </div>
@@ -1522,8 +1597,9 @@ export function RadarDashboard({
             Flags a warning only when CoinGecko estimated unlock value is at least{" "}
             <strong className="mono">$1,000</strong> and reaches either{" "}
             <strong className="mono">≥ 50%</strong> of aggregate DEX reserves or{" "}
-            <strong className="mono">≥ 1.0×</strong> reported 24-hour turnover. Ratios are scale
-            indicators, not price predictions.
+            <strong className="mono">≥ 1.0×</strong> reported 24-hour turnover. Tokens with DEX
+            reserves below <strong className="mono">{formatUsd(THIN_POOL_RESERVE_USD)}</strong> are
+            also labeled <strong>Thin pool</strong>. Ratios are scale indicators, not price predictions.
           </p>
         </div>
 
