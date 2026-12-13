@@ -542,3 +542,4 @@ body { background-image: radial-gradient(ellipse 52% 660px at 72% 310px, #0e3b35
 .agent-api-tools code { font: 600 13px var(--mono); color: var(--amber); overflow-wrap: anywhere; }
 .agent-api-tools span { color: var(--muted); font-size: 14px; }
 @media (max-width: 950px) { .agent-api-section { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+.agent-api-copy h2 { margin-bottom: 14px; }

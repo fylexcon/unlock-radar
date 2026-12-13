@@ -7,6 +7,9 @@ const triggers = { manual: "Manual run", scheduler: "Scheduler run", "github-sch
 
 function cadenceLabel(cadence: SchedulerCadence) {
   if (cadence.state === "hourly") return "Hourly cadence confirmed";
+  if (cadence.state === "warming_up" && cadence.hourlyIntervals >= SCHEDULER_HOURLY_MIN_INTERVALS) {
+    return "Hourly runs recorded · waiting for the next run";
+  }
   if (cadence.state === "warming_up") return `Hourly cadence warming up · ${Math.min(cadence.hourlyIntervals, SCHEDULER_HOURLY_MIN_INTERVALS)}/${SCHEDULER_HOURLY_MIN_INTERVALS} hourly intervals seen`;
   if (cadence.state === "stale") return "Scheduler quiet in the last six hours";
   return "No scheduler runs recorded yet";
