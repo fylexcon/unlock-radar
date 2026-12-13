@@ -197,3 +197,7 @@ Snapshots are written to `.radar/feed.json`, or to Supabase when `SUPABASE_URL` 
 ## Team
 
 - **Selim** ([@fylexcon](https://github.com/fylexcon)): research, worker, app and site
+
+## License
+
+MIT. See [LICENSE](LICENSE).
