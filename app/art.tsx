@@ -125,6 +125,26 @@ export function StepGlyph({ index }: { index: number }) {
       </svg>
     );
   }
+  if (index === 3) {
+    return (
+      <svg className="art art-glyph" viewBox="-50 -50 100 100" aria-hidden="true">
+        <circle className="art-ring" r="40" />
+        <circle className="seed seed-warn" cx="-18" r="7" />
+        <path className="art-hand" d="M-6 0 H26 M16 -10 L26 0 L16 10" />
+        <circle className="seed seed-ok" cx="30" cy="-24" r="3" />
+        <circle className="seed seed-ok" cx="30" cy="24" r="3" />
+      </svg>
+    );
+  }
+  if (index === 4) {
+    return (
+      <svg className="art art-glyph" viewBox="-50 -50 100 100" aria-hidden="true">
+        <circle className="art-ring" r="40" strokeDasharray="3 5" />
+        <path className="art-hand" d="M-26 -12 A28 28 0 1 1 -22 18 M-22 18 l-2 -11 M-22 18 l10 -4" />
+        <circle className="seed seed-warn" r="6" />
+      </svg>
+    );
+  }
   return (
     <svg className="art art-glyph" viewBox="-50 -50 100 100" aria-hidden="true">
       {[12, 24, 36, 46].map((r, i) => <circle key={r} className="art-wave" r={r} style={{ animationDelay: i * 0.6 + "s" }} />)}

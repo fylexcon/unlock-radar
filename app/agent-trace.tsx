@@ -61,6 +61,8 @@ export function TraceCard({ reasoning, headingLevel = 3 }: { reasoning: AgentRea
       <TraceChecks checks={reasoning.checks} />
       <p className="trace-note"><b>Why this confidence:</b> {reasoning.confidenceWhy}</p>
       {reasoning.history && <p className="trace-note"><b>Recipient history:</b> {reasoning.history}</p>}
+      {reasoning.trend && <p className="trace-note"><b>Since earlier runs:</b> {reasoning.trend}</p>}
+      {reasoning.boundary && <p className="trace-note trace-boundary"><b>What would change it:</b> {reasoning.boundary}</p>}
       <p className="trace-note"><b>Next step:</b> {reasoning.next}</p>
     </article>
   );
@@ -80,6 +82,8 @@ export function AgentVerdict({ reasoning }: { reasoning: AgentReasoning }) {
         <TraceChecks checks={reasoning.checks} />
         <p className="trace-note"><b>Why this confidence:</b> {reasoning.confidenceWhy}</p>
         {reasoning.history && <p className="trace-note"><b>Recipient history:</b> {reasoning.history}</p>}
+        {reasoning.trend && <p className="trace-note"><b>Since earlier runs:</b> {reasoning.trend}</p>}
+        {reasoning.boundary && <p className="trace-note trace-boundary"><b>What would change it:</b> {reasoning.boundary}</p>}
         <p className="trace-note"><b>Next step:</b> {reasoning.next}</p>
       </details>
     </div>

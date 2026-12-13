@@ -1,6 +1,7 @@
 ﻿import { decodeCliff, discoverCliffs, readPriorWatches, type Rpc } from "./discovery";
 import { healthySnapshot, meetsPriceTolerance } from "./cadence";
 import { computeRunDecisions, summarizeRecordDecisions } from "./decisions";
+import { linePositions } from "./reasoning";
 import { mergeUpdates } from "./state";
 import { observeMovement, observeWithdrawal, formatAmount, type Transaction } from "./transactions";
 import {
@@ -368,7 +369,7 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
       status: snapshot.mode === "cached" ? "failed" : healthySnapshot(snapshot) ? "healthy" : "partial",
       newUpdates,
       suppressedDuplicates,
-      ...(decisions ? { decisions: summarizeRecordDecisions(decisions) } : {}),
+      ...(decisions ? { decisions: { ...summarizeRecordDecisions(decisions), lines: linePositions(snapshot.events, nowIso) } } : {}),
     };
     return {
       ...snapshot,

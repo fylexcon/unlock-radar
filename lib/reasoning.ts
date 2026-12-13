@@ -5,7 +5,8 @@
 // numbers of its own.
 import { formatDurationBetween, formatRatio, formatShortUtc, formatUsd } from "../app/format";
 import type { CliffGroup } from "./ranking";
-import type { Market, RadarEvent } from "./types";
+import type { LinePosition, Market, RadarEvent, RunRecord } from "./types";
+import { groupSimultaneousCliffs } from "./ranking";
 import { MIN_WARNING_USD, THIN_POOL_RESERVE_USD } from "./watchlist";
 
 export const RESERVE_LIMIT = 0.5;
@@ -40,6 +41,10 @@ export type AgentReasoning = {
   next: string;
   /** How close the strongest liquidity test came to its line (1 = on the line). */
   pressure: number | null;
+  /** The market change that would flip this verdict, worked out from the same inputs. */
+  boundary: string | null;
+  /** How the distance to the line moved across recorded runs, when earlier runs recorded it. */
+  trend: string | null;
 };
 
 export type ReasoningInput = {
@@ -103,7 +108,80 @@ export function recipientHistory(mint: string, symbol: string, events: RadarEven
   return `Last recorded ${symbol} cliff (${formatShortUtc(last.scheduledAt).replace(/:\d\d UTC$/, " UTC")}) was claimed ${delay ?? "after the unlock"} later and ${move}.`;
 }
 
-export function reasonAbout(input: ReasoningInput, events: RadarEvent[] | undefined, nowIso: string): AgentReasoning {
+const pct = (p: number) => `${Math.round(p * 100)}%`;
+const ARTICLE: Record<AgentVerdict, string> = { alert: "an alert", hold: "a hold", skip: "a skip" };
+
+/** Compares this cliff's distance to the line with the oldest recorded run that saw it. */
+export function lineTrend(key: string, verdict: AgentVerdict, pressure: number | null, runHistory: RunRecord[] | undefined, nowIso: string): string | null {
+  if (pressure === null || !runHistory?.length) return null;
+  const seen = runHistory
+    .map(run => ({ at: run.at, line: run.decisions?.lines?.find(line => line.key === key) }))
+    .filter((entry): entry is { at: string; line: LinePosition } => Boolean(entry.line) && Date.parse(entry.at) < Date.parse(nowIso));
+  const oldest = seen[seen.length - 1];
+  if (!oldest) return null;
+  const span = formatDurationBetween(oldest.at, nowIso)?.replace(/^\+/, "").replace(/ 0m$/, "");
+  if (!span) return null;
+  const from = oldest.line.pressure;
+  const now = Math.round(pressure * 100) / 100;
+  const runs = seen.length;
+  const flipped = oldest.line.verdict !== verdict ? `, turning ${ARTICLE[oldest.line.verdict]} into ${ARTICLE[verdict]}` : "";
+  if (Math.abs(now - from) < 0.05 && !flipped) {
+    return `Steady at about ${pct(now)} of its line across ${plural(runs, "recorded run")} over the last ${span}.`;
+  }
+  const direction = now > from ? "toward" : "away from";
+  return `Moved from ${pct(from)} to ${pct(now)} of its line over the last ${span} (${plural(runs, "recorded run")}), ${direction} a warning${flipped}.`;
+}
+
+/** The cliffs closest to a line this run, recorded in the run history. */
+export function linePositions(events: RadarEvent[], nowIso: string, limit = 12): LinePosition[] {
+  const now = Date.parse(nowIso);
+  return groupSimultaneousCliffs(events, nowIso)
+    .filter(group => Date.parse(group.scheduledAt) > now && group.primary.scheduleState === "verified" && group.market)
+    .map(group => reasonAbout(groupInput(group), events, nowIso))
+    .filter(r => r.pressure !== null && r.usd >= MIN_WARNING_USD)
+    .sort((a, b) => (b.pressure ?? 0) - (a.pressure ?? 0))
+    .slice(0, limit)
+    .map(r => ({ key: r.key, symbol: r.symbol, verdict: r.verdict, pressure: Math.round((r.pressure ?? 0) * 100) / 100 }));
+}
+
+const multiple = (n: number) => (n >= 100 ? "more than 100×" : n >= 10 ? `about ${Math.round(n)}×` : `about ${n.toFixed(1)}×`);
+
+/** What would have to change, with the price as it is, for the verdict to flip. */
+export function verdictBoundary(
+  verdict: AgentVerdict,
+  usd: number,
+  market: Market | undefined,
+  legs: { reserveHit: boolean; volumeHit: boolean },
+): string | null {
+  if (!market || verdict === "hold") return null;
+  const volumeLine = usd / VOLUME_LIMIT;
+  const reserveLine = usd / RESERVE_LIMIT;
+  if (verdict === "alert") {
+    const needs = [
+      legs.volumeHit ? `24h volume rose above ${formatUsd(volumeLine)}` : null,
+      legs.reserveHit ? `DEX reserves rose above ${formatUsd(reserveLine)}` : null,
+    ].filter(Boolean);
+    if (!needs.length) return null;
+    return `With the price unchanged, the warning clears only if ${needs.join(" and ")}.`;
+  }
+  if (usd < MIN_WARNING_USD) {
+    if (!(usd > 0)) return null;
+    return `The price would have to rise ${multiple(MIN_WARNING_USD / usd)} before this release reaches the ${formatUsd(MIN_WARNING_USD)} floor.`;
+  }
+  const flips = [
+    market.volumeUsd !== null && market.volumeUsd !== undefined ? `24h volume fell to ${formatUsd(volumeLine)}` : null,
+    market.reserveUsd !== null && market.reserveUsd !== undefined ? `DEX reserves fell to ${formatUsd(reserveLine)}` : null,
+  ].filter(Boolean);
+  if (!flips.length) return null;
+  return `With the price unchanged, it becomes a warning if ${flips.join(" or ")}.`;
+}
+
+export function reasonAbout(input: ReasoningInput, events: RadarEvent[] | undefined, nowIso: string, runHistory?: RunRecord[]): AgentReasoning {
+  const decided = decide(input, events, nowIso);
+  return { ...decided, trend: lineTrend(input.key, decided.verdict, decided.pressure, runHistory, nowIso) };
+}
+
+function decide(input: ReasoningInput, events: RadarEvent[] | undefined, nowIso: string): Omit<AgentReasoning, "trend"> {
   const { symbol, usd, market, releaseCount } = input;
   const when = formatShortUtc(input.scheduledAt).replace(/:\d\d UTC$/, " UTC");
   const size = `${formatUsd(usd)}${releaseCount > 1 ? ` across ${releaseCount} same-time releases` : ""}`;
@@ -130,6 +208,7 @@ export function reasonAbout(input: ReasoningInput, events: RadarEvent[] | undefi
       checks: [schedule],
       next: "Ask CoinGecko again on the next run.",
       pressure: null,
+      boundary: null,
     };
   }
 
@@ -176,6 +255,7 @@ export function reasonAbout(input: ReasoningInput, events: RadarEvent[] | undefi
     },
   ];
 
+  const boundary = (verdict: AgentVerdict) => verdictBoundary(verdict, usd, market, { reserveHit, volumeHit });
   const thinNote = input.thinPool ? ` The pool is thin, with under ${formatUsd(THIN_POOL_RESERVE_USD)} in DEX reserves.` : "";
   const legText = (denominator: number | null, noun: string) => {
     const ratio = denominator !== null && denominator > 0 ? formatRatio(usd, denominator) : null;
@@ -206,6 +286,7 @@ export function reasonAbout(input: ReasoningInput, events: RadarEvent[] | undefi
       checks,
       next: followUp,
       pressure,
+      boundary: boundary("alert"),
     };
   }
 
@@ -220,6 +301,7 @@ export function reasonAbout(input: ReasoningInput, events: RadarEvent[] | undefi
       checks,
       next: followUp,
       pressure,
+      boundary: boundary("skip"),
     };
   }
 
@@ -235,6 +317,7 @@ export function reasonAbout(input: ReasoningInput, events: RadarEvent[] | undefi
       checks,
       next: "Re-price on the next hourly run and decide once both inputs are present.",
       pressure,
+      boundary: boundary("hold"),
     };
   }
 
@@ -249,6 +332,7 @@ export function reasonAbout(input: ReasoningInput, events: RadarEvent[] | undefi
       checks,
       next: "Re-price on the next hourly run.",
       pressure,
+      boundary: boundary("hold"),
     };
   }
 
@@ -272,15 +356,16 @@ export function reasonAbout(input: ReasoningInput, events: RadarEvent[] | undefi
     checks,
     next: confidence === "low" ? `Re-price on the next hourly run; this one is close. ${followUp}` : followUp,
     pressure,
+    boundary: boundary("skip"),
   };
 }
 
 /** The decisions worth showing: every alert and hold, then the skips closest to a line. */
-export function featuredReasoning(groups: CliffGroup[], events: RadarEvent[], nowIso: string, extraSkips = 3): AgentReasoning[] {
+export function featuredReasoning(groups: CliffGroup[], events: RadarEvent[], nowIso: string, extraSkips = 3, runHistory?: RunRecord[]): AgentReasoning[] {
   const now = Date.parse(nowIso);
   const all = groups
     .filter(group => Date.parse(group.scheduledAt) > now && group.primary.scheduleState === "verified" && group.market)
-    .map(group => reasonAbout(groupInput(group), events, nowIso));
+    .map(group => reasonAbout(groupInput(group), events, nowIso, runHistory));
   const alerts = all.filter(r => r.verdict === "alert").sort((a, b) => b.usd - a.usd);
   const holds = all.filter(r => r.verdict === "hold");
   const skips = all

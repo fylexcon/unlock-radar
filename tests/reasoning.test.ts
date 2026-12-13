@@ -99,3 +99,36 @@ test("featured reasoning lists every alert first, then the skips nearest a line"
   assert.deepEqual(featured.map(r => r.symbol), ["STREAM", "NEAR"]);
   assert.deepEqual(verdictCounts(groups, events, checkedAt), { alert: 1, hold: 0, skip: 3, high: 3, medium: 0, low: 1 });
 });
+
+test("each verdict names the market change that would flip it, from the same numbers", () => {
+  const [alert] = decide([upcoming("f", "STREAM", "17657", 407_901, 990)]);
+  assert.equal(alert.boundary, "With the price unchanged, the warning clears only if 24h volume rose above $17,657.");
+  const [both] = decide([upcoming("g", "GGT", "2623", 2_548, 5.18)]);
+  assert.match(both.boundary ?? "", /24h volume rose above \$2,623 and DEX reserves rose above \$5,246/);
+  const [skip] = decide([upcoming("h", "NEAR", "4500", 10_000, 100_000)]);
+  assert.equal(skip.boundary, "With the price unchanged, it becomes a warning if 24h volume fell to $4,500 or DEX reserves fell to $9,000.");
+  const [tiny] = decide([upcoming("i", "TINY", "300", 1_200, 10)]);
+  assert.match(tiny.boundary ?? "", /price would have to rise about 3\.3× before this release reaches the \$1,000 floor/);
+  const [hold] = decide([upcoming("j", "HOLD", "5000", null, null)]);
+  assert.equal(hold.verdict, "hold");
+  assert.equal(hold.boundary, null);
+});
+
+test("the trend compares the distance to the line with the oldest recorded run that saw the cliff", () => {
+  const events = applyCliffGroupThresholds([upcoming("k", "NEAR", "4500", 10_000, 100_000)]);
+  const [group] = groupSimultaneousCliffs(events, checkedAt);
+  const run = (at: string, pressure: number, verdict: "alert" | "skip") => ({
+    at, trigger: "scheduler" as const, status: "healthy" as const, newUpdates: 0, suppressedDuplicates: 0,
+    decisions: {
+      cliffGroupsEvaluated: 1, belowThresholdGroups: 0, withinMarketLimitsGroups: 1, indeterminateGroups: 0,
+      thinPoolGroups: 0, warningsActive: 0, warnedSymbols: [], pendingFollowUps: 0,
+      lines: [{ key: group.key, symbol: "NEAR", verdict, pressure }],
+    },
+  });
+  const history = [run("2026-12-13T09:00:00.000Z", 0.7, "skip"), run("2026-12-13T04:00:00.000Z", 0.41, "skip")];
+  const r = reasonAbout(groupInput(group), events, checkedAt, history);
+  assert.equal(r.trend, "Moved from 41% to 90% of its line over the last 6h (2 recorded runs), toward a warning.");
+  const flipped = reasonAbout(groupInput(group), events, checkedAt, [run("2026-12-13T09:00:00.000Z", 1.3, "alert")]);
+  assert.match(flipped.trend ?? "", /away from a warning, turning an alert into a skip\.$/);
+  assert.equal(reasonAbout(groupInput(group), events, checkedAt).trend, null);
+});
