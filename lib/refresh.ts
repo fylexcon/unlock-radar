@@ -2,7 +2,9 @@
 import { healthySnapshot, meetsPriceTolerance } from "./cadence";
 import { mergeUpdates } from "./state";
 import { observeMovement, observeWithdrawal, formatAmount, type Transaction } from "./transactions";
-import { assessMarket, eventFromSchedule, RANK_LIMIT, STREAMFLOW, WATCHLIST, WEEK } from "./watchlist";
+import {
+  assessMarket, eventFromSchedule, rankedEscrowLimit, RANK_LIMIT, STREAMFLOW, WATCHLIST, WEEK,
+} from "./watchlist";
 import type {
   Feed,
   MarketState,
@@ -415,6 +417,7 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
       }
       const event = old ? { ...old } : eventFromSchedule(target);
       delete event.rank;
+      delete event.omitted;
       event.scheduleState = event.scheduleState === "canceled" ? "canceled" : "unavailable";
       if (!event.scheduleSource) {
         event.scheduleSource = "watchlist_fallback";
@@ -483,8 +486,21 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
     const value = Number(row.event.amount) * quote.priceUsd;
     return Number.isFinite(value) && value > 0 ? [{ row, value }] : [];
   });
-  const byMint = new Map<string, { mint: string; totalValue: number; entries: { row: Row; value: number }[] }>();
-  for (const entry of priced) {
+  const complete = !solanaErrors.length && !coingeckoError && (!candidates.length || !!priced.length);
+  // A recovered leader may be in the scan even if its prior batch failed.
+  const scanned = pool.some(({ event }) => !pinned.has(event.escrow) && event.scheduleState === "verified");
+  const fallback = !complete && (!scanned || !priced.length) && previous?.run?.ranking?.ranked
+    ? previous.run.ranking : undefined;
+  const entries = fallback
+    ? upcoming.filter(row => row.old?.rank)
+      .sort((a, b) => a.old!.rank! - b.old!.rank!)
+      .map(row => {
+        const quote = markets.get(row.event.mint);
+        return { row, value: quote ? Number(row.event.amount) * quote.priceUsd : row.old!.market?.estimatedUsd ?? 0 };
+      })
+    : priced;
+  const byMint = new Map<string, { mint: string; totalValue: number; entries: typeof entries }>();
+  for (const entry of entries) {
     const mint = entry.row.event.mint;
     let group = byMint.get(mint);
     if (!group) {
@@ -494,56 +510,53 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
     group.totalValue += entry.value;
     group.entries.push(entry);
   }
-  const rankedGroups = [...byMint.values()]
-    .map(group => ({
-      ...group,
-      entries: group.entries.sort((a, b) => b.value - a.value || a.row.event.id.localeCompare(b.row.event.id)),
-    }))
-    .sort((a, b) => b.totalValue - a.totalValue || a.mint.localeCompare(b.mint))
-    .slice(0, RANK_LIMIT);
-  let ranked = rankedGroups.flatMap((group, i) =>
-    group.entries.map(({ row }) => {
-      row.event.rank = i + 1;
-      return row;
-    }),
-  );
-  let ranking: NonNullable<RunSummary["ranking"]> = {
-    complete: !solanaErrors.length && !coingeckoError && (!candidates.length || !!priced.length),
-    candidates: candidates.length,
-    priced: priced.length,
-    pricedTokens: byMint.size,
-    ranked: rankedGroups.length,
-    rankedEscrows: ranked.length,
-    marketCalls,
-  };
-  // If the scan or the prices failed outright, keep the previous order and
-  // counts marked partial, rather than publish an empty or pinned-only ranking.
-  const scanned = pool.some(({ event }) => !pinned.has(event.escrow) && event.scheduleState === "verified");
-  if (!ranking.complete && (!scanned || !priced.length) && previous?.run?.ranking?.ranked) {
-    for (const row of ranked) delete row.event.rank;
-    const ranks = new Map<string, number>();
-    ranked = pool.filter(row => row.old?.rank && isUpcoming(row))
-      .sort((a, b) =>
-        a.old!.rank! - b.old!.rank! ||
-        (b.old!.market?.estimatedUsd ?? 0) - (a.old!.market?.estimatedUsd ?? 0) ||
-        a.event.id.localeCompare(b.event.id),
-      )
-      .map(row => {
-        if (!ranks.has(row.event.mint)) ranks.set(row.event.mint, ranks.size + 1);
-        row.event.rank = ranks.get(row.event.mint);
-        return row;
-      });
-    ranking = {
-      ...previous.run.ranking,
-      ranked: ranks.size,
-      rankedEscrows: ranked.length,
-      complete: false,
-      marketCalls,
-    };
+  // In fallback mode insertion order already reflects the surviving prior ranks.
+  const groups = [...byMint.values()];
+  if (!fallback) groups.sort((a, b) => b.totalValue - a.totalValue || a.mint.localeCompare(b.mint));
+  const rankedGroups = groups.slice(0, RANK_LIMIT);
+  const ranked: Row[] = [];
+  const omitted = new Set<Row>();
+  let omittedEscrows = 0;
+  for (const [index, group] of rankedGroups.entries()) {
+    group.entries.sort((a, b) => b.value - a.value || a.row.event.id.localeCompare(b.row.event.id));
+    const limit = rankedEscrowLimit(ranked.length, rankedGroups.length - index - 1);
+    const leader = group.entries[0].row;
+    for (const { row } of group.entries.slice(0, limit)) {
+      row.event.rank = index + 1;
+      ranked.push(row);
+    }
+    for (const { row, value } of group.entries.slice(limit)) {
+      omitted.add(row);
+      const summary = leader.event.omitted ??= { count: 0, estimatedUsd: 0, earliestAt: row.event.scheduledAt };
+      summary.count++;
+      summary.estimatedUsd += value;
+      if (row.event.scheduledAt < summary.earliestAt) summary.earliestAt = row.event.scheduledAt;
+    }
+    // Prior detail caps hide individual dates. Keep the aggregate only while
+    // every omitted cliff is still upcoming, using the same quote as the cards.
+    if (fallback) {
+      const priorLeader = previous?.events.find(event => event.mint === group.mint && event.omitted);
+      const summary = priorLeader?.omitted;
+      const oldPrice = priorLeader?.market?.priceUsd;
+      const newPrice = markets.get(group.mint)?.priceUsd;
+      if (summary && oldPrice && Date.parse(summary.earliestAt) > nowMs) {
+        leader.event.omitted = {
+          ...summary,
+          estimatedUsd: newPrice ? summary.estimatedUsd * (newPrice / oldPrice) : summary.estimatedUsd,
+        };
+      }
+    }
+    omittedEscrows += leader.event.omitted?.count ?? 0;
   }
+  const ranking: NonNullable<RunSummary["ranking"]> = {
+    ...(fallback ?? { candidates: candidates.length, priced: priced.length, pricedTokens: byMint.size }),
+    complete, ranked: rankedGroups.length, rankedEscrows: ranked.length, omittedEscrows, marketCalls,
+  };
   // Keep pinned examples, past cliffs and prior evidence on degraded runs.
   const scheduleResults = [...ranked, ...kept.filter(row => !row.event.rank && (
-    pinned.has(row.event.escrow) || !isUpcoming(row) || !ranking.complete || !markets.has(row.event.mint)
+    pinned.has(row.event.escrow) || (!omitted.has(row) && (
+      !isUpcoming(row) || !ranking.complete || !markets.has(row.event.mint)
+    ))
   ))];
   const schedulesLoaded = scheduleResults.filter(({ event }) => event.scheduleVerifiedAt === nowIso &&
     event.scheduleState !== "unavailable").length;

@@ -1346,10 +1346,11 @@ export function RadarDashboard({
         </div>
 
         <div className="kpi-card">
-          <span className="kpi-label">Active Market Warnings</span>
+          <span className="kpi-label">Escrows with active warnings</span>
           <span className="kpi-value mono">{viewMode === "live" && healthy ? warningCount : "—"}</span>
           <span className="kpi-sub">{viewMode === "replay" ? "No historical market snapshot" : healthy
-            ? "≥ $1k and either ≥ 0.5× reserves or ≥ 1× volume" : "Full watchlist count unavailable"}</span>
+            ? "≥ $1k and either ≥ 0.5× reserves or ≥ 1× volume"
+            : liveFeed.mode === "live" ? "Partial coverage could undercount warnings" : "A fresh snapshot is needed"}</span>
         </div>
 
         <div className="kpi-card">
@@ -1467,6 +1468,8 @@ export function RadarDashboard({
                       <strong>{group.symbol}</strong>
                       <span className="rank-escrow-count mono">
                         {group.events.length === 1 ? "1 escrow" : `${group.events.length} escrows`}
+                        {group.omittedEscrows > 0 &&
+                          ` shown · +${group.omittedEscrows} more escrow${group.omittedEscrows === 1 ? "" : "s"} omitted`}
                       </span>
                     </span>
                     <span className="banner-meta">
@@ -1486,11 +1489,12 @@ export function RadarDashboard({
                   </span>
                 </summary>
                 <div className="ranked-group-body">
-                  {group.events.length > 1 && (
+                  {group.events.length + group.omittedEscrows > 1 && (
                     <p className="banner-meta ranked-group-note">
-                      {group.events.length} upcoming Streamflow escrows for {group.symbol} · summed{" "}
+                      {group.events.length + group.omittedEscrows} upcoming Streamflow escrows for {group.symbol} · summed{" "}
                       <strong className="mono">{formatUsd(group.totalEstimatedUsd)}</strong> as of{" "}
                       {formatUtcTimestamp(group.market?.at ?? activeFeed.checkedAt)}.
+                      {group.omittedEscrows > 0 && " The total includes omitted escrows. Warnings cover published escrows only."}
                     </p>
                   )}
                   {group.events.map(event => (

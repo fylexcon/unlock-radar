@@ -20,7 +20,14 @@ export const DOGE = {
 export const WATCHLIST = [DOGE, NEET];
 export const WEEK = 7 * 86_400_000;
 export const RANK_LIMIT = 25;
+export const MAX_ESCROWS_PER_TOKEN = 15;
+export const MAX_RANKED_ESCROWS = 150;
 export const THIN_POOL_RESERVE_USD = 5_000;
+
+// Reserve one detail slot for each lower-ranked mint.
+export function rankedEscrowLimit(stored: number, remainingMints: number) {
+  return Math.min(MAX_ESCROWS_PER_TOKEN, MAX_RANKED_ESCROWS - stored - remainingMints);
+}
 
 export function isThinPool(market?: Pick<Market, "reserveUsd" | "thinPool">): boolean {
   if (!market) return false;

@@ -1,5 +1,5 @@
 import type { Feed, RefreshTrigger } from "./types";
-import { RANK_LIMIT, WATCHLIST, WEEK } from "./watchlist";
+import { MAX_RANKED_ESCROWS, rankedEscrowLimit, RANK_LIMIT, WATCHLIST, WEEK } from "./watchlist";
 
 export const MAX_SNAPSHOT_AGE_MS = 3 * 60 * 60 * 1000;
 
@@ -51,6 +51,10 @@ export function meetsPriceTolerance(priced: number, total: number): boolean {
   return priced * 100 >= PRICE_TOLERANCE_PCT * total;
 }
 
+function exceedsUsd(value: number, limit: number) {
+  return value - limit > Math.max(value, limit) * 1e-9;
+}
+
 export function healthySnapshot(feed: Feed): boolean {
   const { checkedAt, events, run } = feed;
   if (feed.mode !== "live" || !run || run.checkedAt !== checkedAt ||
@@ -71,13 +75,20 @@ export function healthySnapshot(feed: Feed): boolean {
     event.marketState === "fresh" && event.market?.at === checkedAt;
 
   if (run.ranking) {
-    const { complete, candidates, priced, pricedTokens, ranked, rankedEscrows } = run.ranking;
+    const { complete, candidates, priced, pricedTokens, ranked, rankedEscrows, omittedEscrows } = run.ranking;
     const rows = events.filter(event => event.rank !== undefined);
     if (!complete || candidates < priced) return false;
     if (pricedTokens !== undefined) {
       if (priced < pricedTokens || ranked !== Math.min(pricedTokens, RANK_LIMIT) ||
           (rankedEscrows !== undefined && rows.length !== rankedEscrows)) return false;
-      const byRank = new Map<number, { mint: string; totalUsd: number }>();
+      // Older grouped snapshots predate the detail caps and have no omission counter.
+      const capped = omittedEscrows !== undefined;
+      if (capped && (!Number.isSafeInteger(omittedEscrows) || omittedEscrows < 0 ||
+          rankedEscrows !== rows.length || rows.length > MAX_RANKED_ESCROWS)) return false;
+      const byRank = new Map<number, {
+        mint: string; totalUsd: number; count: number; smallestUsd: number;
+        omitted?: Feed["events"][number]["omitted"];
+      }>();
       const seenMints = new Set<string>();
       for (const event of rows) {
         const rank = event.rank!;
@@ -87,20 +98,45 @@ export function healthySnapshot(feed: Feed): boolean {
             !event.market || !Number.isFinite(event.market.estimatedUsd) || event.market.estimatedUsd <= 0) {
           return false;
         }
-        const existing = byRank.get(rank);
-        if (!existing) {
+        let group = byRank.get(rank);
+        if (!group) {
           if (seenMints.has(event.mint)) return false;
           seenMints.add(event.mint);
-          byRank.set(rank, { mint: event.mint, totalUsd: event.market.estimatedUsd });
-        } else {
-          if (existing.mint !== event.mint) return false;
-          existing.totalUsd += event.market.estimatedUsd;
+          group = { mint: event.mint, totalUsd: 0, count: 0, smallestUsd: Infinity };
+          byRank.set(rank, group);
         }
+        if (group.mint !== event.mint) return false;
+        if (event.omitted) {
+          if (!capped || group.omitted) return false;
+          group.omitted = event.omitted;
+        }
+        group.count++;
+        group.totalUsd += event.market.estimatedUsd;
+        group.smallestUsd = Math.min(group.smallestUsd, event.market.estimatedUsd);
       }
       if (byRank.size !== ranked) return false;
-      for (let rank = 2; rank <= ranked; rank++) {
-        if (byRank.get(rank - 1)!.totalUsd < byRank.get(rank)!.totalUsd) return false;
+      let stored = 0, omitted = 0;
+      let previousUsd = Infinity;
+      for (let rank = 1; rank <= ranked; rank++) {
+        const group = byRank.get(rank)!;
+        const limit = rankedEscrowLimit(stored, ranked - rank);
+        if (capped && group.count > limit) return false;
+        stored += group.count;
+        if (group.omitted) {
+          const { count, estimatedUsd, earliestAt } = group.omitted;
+          const earliest = Date.parse(earliestAt);
+          if (group.count !== limit || !Number.isSafeInteger(count) || count <= 0 ||
+              !Number.isFinite(estimatedUsd) || estimatedUsd <= 0 || exceedsUsd(estimatedUsd, group.smallestUsd * count) ||
+              !Number.isFinite(earliest) || earliest <= checked || earliest > checked + WEEK) return false;
+          omitted += count;
+          group.totalUsd += estimatedUsd;
+        }
+        if (!Number.isFinite(group.totalUsd) || exceedsUsd(group.totalUsd, previousUsd)) return false;
+        previousUsd = group.totalUsd;
       }
+      // Every unranked priced mint accounts for at least one additional cliff.
+      if (capped && (omitted !== omittedEscrows || stored + omitted + (pricedTokens - ranked) > priced ||
+          (pricedTokens === ranked && stored + omitted !== priced))) return false;
     } else {
       if (ranked !== Math.min(priced, RANK_LIMIT) ||
           rows.length !== ranked || rows.some((event, i) =>

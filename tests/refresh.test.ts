@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import escrowAccounts from "../fixtures/escrow-accounts.json";
 import neetTransactions from "../fixtures/neet-transactions.json";
 import { parseCoinGeckoNumber, refreshFeed } from "../lib/refresh";
+import { groupRankedEvents } from "../lib/ranking";
 import { deriveEventBadge, isActiveWarning } from "../lib/state";
 import type { Transaction } from "../lib/transactions";
 import { assessMarket, DOGE, NEET } from "../lib/watchlist";
@@ -192,6 +193,32 @@ test("a thrown network error gets one retry, even if the second attempt also fai
     assert.equal(feed.run?.ranking?.marketCalls, 2);
     assert.equal(healthySnapshot(feed), recover);
   }
+});
+
+test("a timed-out scan leaves pricing time and history stops at its earlier deadline", async (t) => {
+  let clock = Date.now();
+  t.mock.method(Date, "now", () => clock);
+  const base = createMockFetch();
+  let scans = 0;
+  const feed = await refreshFeed(undefined, {
+    now: () => new Date("2026-12-10T09:00:00Z"), rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY,
+    sleep: async (ms) => { clock += ms; },
+    fetchImpl: async (input, init) => {
+      if (input !== MOCK_RPC_URL) {
+        clock += 30_000;
+      } else if (JSON.parse(String(init?.body)).method === "getProgramAccounts") {
+        scans++;
+        clock += 210_000;
+        throw new DOMException("Timed out", "TimeoutError");
+      }
+      return base(input, init);
+    },
+  });
+  assert.equal(scans, 1);
+  assert.equal(feed.run?.solana.error, "Refresh time budget exhausted.");
+  assert.equal(feed.run?.coingecko.status, "ok");
+  assert.equal(feed.events.find(e => e.escrow === NEET.escrow)?.evidenceState, "incomplete_history");
+  assert.match(feed.run?.followUps?.error ?? "", /time budget/);
 });
 
 test("malformed source responses report the source without leaking response text", async () => {
@@ -828,7 +855,7 @@ test("rank verified cliffs grouped by mint by summed USD, deduplicate mints, the
   const scan = scanFixture();
   const feed = await refreshFeed(undefined, scan.options());
   assert.deepEqual(feed.run?.ranking, {
-    complete: true, candidates: 33, priced: 32, pricedTokens: 31, ranked: 25, rankedEscrows: 26, marketCalls: 2,
+    complete: true, candidates: 33, priced: 32, pricedTokens: 31, ranked: 25, rankedEscrows: 26, omittedEscrows: 0, marketCalls: 2,
   });
   assert.deepEqual(scan.batches.map(batch => batch.length), [30, 3]);
   assert.equal(new Set(scan.batches.flat()).size, 33);
@@ -865,6 +892,74 @@ test("rank verified cliffs grouped by mint by summed USD, deduplicate mints, the
   assert.equal(past.run?.ranking?.ranked, 0);
   const later = await refreshFeed(past, scan.options(scan.cliff + 8 * 86_400_000));
   assert.equal(later.events.length, 2);
+});
+
+test("only the largest 15 of 20 escrows are stored, while all 20 determine value, rank and next cliff", async () => {
+  const scan = scanFixture();
+  const source = scan.rows[31];
+  const early = scan.now + 60_000;
+  for (let i = 0; i < 18; i++) {
+    const data = Buffer.from(source.data);
+    data.writeBigUInt64LE(i < 5 ? 1_000_000_000n : 1_700_000_000n, CLIFF_AMOUNT_OFFSET);
+    if (i === 0) {
+      for (const offset of [START_OFFSET, CLIFF_OFFSET, END_OFFSET]) data.writeBigUInt64LE(BigInt(early / 1000), offset);
+    }
+    scan.rows.push({ ...source, pubkey: "extra-" + i, data });
+  }
+  const feed = await refreshFeed(undefined, scan.options());
+  const [first, second] = groupRankedEvents(feed.events);
+  assert.equal(first.events.length, 15);
+  assert.equal(first.omittedEscrows, 5);
+  assert.equal(first.totalEstimatedUsd, 9210);
+  assert.equal(second.totalEstimatedUsd, 9000);
+  assert.equal(first.earliestAt, new Date(early).toISOString());
+  assert.ok(first.events.every(e => e.market!.estimatedUsd >= 170));
+  assert.equal(feed.events.filter(e => e.mint === source.mint).length, 15);
+  assert.equal(feed.run?.ranking?.omittedEscrows, 5);
+  assert.equal(feed.run?.ranking?.rankedEscrows, 39);
+  assert.ok(healthySnapshot(feed));
+  const malformed = structuredClone(feed);
+  malformed.events[0].omitted!.count--;
+  assert.equal(healthySnapshot(malformed), false);
+  malformed.events[0].omitted!.count++;
+  malformed.events[0].omitted!.estimatedUsd = 10_000;
+  assert.equal(healthySnapshot(malformed), false);
+  const rerun = await refreshFeed(feed, scan.options());
+  assert.ok(healthySnapshot(rerun));
+  assert.equal(rerun.run?.newUpdates, 0);
+  const repriced = await refreshFeed(rerun, {
+    ...scan.options(scan.now + 1000),
+    fetchImpl: async (input, init) => {
+      if (input === MOCK_RPC_URL) return new Response("", { status: 403 });
+      const response = await scan.options().fetchImpl(input, init);
+      const { data } = await response.json();
+      for (const { attributes } of data) attributes.price_usd = Number(attributes.price_usd) * 2;
+      return Response.json({ data });
+    },
+  });
+  assert.equal(repriced.run?.ranking?.omittedEscrows, 5);
+  assert.equal(groupRankedEvents(repriced.events)[0].totalEstimatedUsd, 18_420);
+  scan.failBatch(1);
+  const partial = await refreshFeed(rerun, scan.options());
+  assert.equal(groupRankedEvents(partial.events)[0].totalEstimatedUsd, 9210);
+  assert.equal(partial.run?.ranking?.omittedEscrows, 5);
+});
+
+test("the 150-escrow budget preserves all 25 token ranks and excludes omitted details from follow-ups", async () => {
+  const scan = scanFixture();
+  for (const source of scan.rows.slice(10, 22)) {
+    for (let i = 0; i < 14; i++) scan.rows.push({ ...source, pubkey: source.pubkey + "-copy-" + i });
+  }
+  const feed = await refreshFeed(undefined, scan.options());
+  assert.equal(feed.run?.ranking?.rankedEscrows, 150);
+  assert.equal(feed.events.length, 152);
+  const groups = groupRankedEvents(feed.events);
+  assert.equal(groups.length, 25);
+  assert.ok(groups.every(g => g.events.length > 0 && g.events.length <= 15));
+  assert.equal(groups.reduce((sum, g) => sum + g.omittedEscrows, 0), 44);
+  assert.ok(healthySnapshot(feed));
+  const past = await refreshFeed(feed, scan.options(scan.cliff + 2000));
+  assert.equal(past.run?.followUps?.total, 151); // Includes pinned NEET.
 });
 
 test("scan failures retain prior watches, and a failed price batch leaves a retryable partial ranking", async () => {
@@ -962,6 +1057,7 @@ test("a legacy per-escrow feed upgrades on refresh without losing watches or rep
   const ranking = legacy.run!.ranking!;
   delete ranking.pricedTokens;
   delete ranking.rankedEscrows;
+  delete ranking.omittedEscrows;
   delete legacy.run!.followUps;
   legacy.events.splice(25, 1);
   legacy.run!.watchlistTotal--;

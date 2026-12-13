@@ -63,8 +63,9 @@ export default async function StatusPage() {
               <p>
                 Seven-day scan · {run.ranking.complete ? "complete" : "partial"}<br />
                 {run.ranking.pricedTokens !== undefined
-                  ? `${run.ranking.pricedTokens} priced tokens (${run.ranking.priced}/${run.ranking.candidates} eligible cliffs) · ${run.ranking.ranked} ranked tokens (${run.ranking.rankedEscrows ?? run.ranking.ranked} escrows) · ${run.ranking.marketCalls} CoinGecko calls`
+                  ? `${run.ranking.pricedTokens} priced tokens (${run.ranking.priced}/${run.ranking.candidates} eligible cliffs) · ${run.ranking.ranked} ranked tokens (${run.ranking.rankedEscrows ?? run.ranking.ranked} escrows shown) · ${run.ranking.marketCalls} CoinGecko calls`
                   : `${run.ranking.priced}/${run.ranking.candidates} eligible cliffs priced · ${run.ranking.ranked} ranked · ${run.ranking.marketCalls} CoinGecko calls`}
+                {!!run.ranking.omittedEscrows && <> · {run.ranking.omittedEscrows} escrow details omitted</>}
               </p>
             )}
             {run?.followUps && run.followUps.total > 0 && (
@@ -77,6 +78,7 @@ export default async function StatusPage() {
         <section aria-labelledby="health-rule">
           <h2 id="health-rule">Health rule</h2>
           <p>A run is marked <strong>healthy</strong> when the open-account scan, prior-watch batch, every pinned and upcoming schedule, and every CoinGecko price batch finish, every ranked row has a fresh price from this run, and at least <strong>{tolerancePct}%</strong> of upcoming watched schedules are priced. Pending or incomplete post-cliff receipt checks are shown per card and never mark a run partial.</p>
+          <p>Price coverage counts upcoming escrows published in the feed, including pinned watches. The seven-day scan counts all eligible cliffs separately. A <strong>failed</strong> run leaves the previous snapshot in place as <strong>cached</strong>.</p>
         </section>
         <section aria-labelledby="last-automatic">
           <h2 id="last-automatic">Last automatic refresh</h2>

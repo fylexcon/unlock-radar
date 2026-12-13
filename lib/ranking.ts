@@ -8,6 +8,7 @@ export type RankedTokenGroup = {
   mint: string;
   symbol: string;
   events: RadarEvent[];
+  omittedEscrows: number;
   earliestAt: string;
   totalEstimatedUsd: number;
   market?: Market;
@@ -42,8 +43,10 @@ export function groupRankedEvents(events: RadarEvent[], referenceIso?: string): 
         Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt) ||
         a.id.localeCompare(b.id),
     );
-    const totalEstimatedUsd = sorted.reduce((sum, event) => sum + (event.market?.estimatedUsd ?? 0), 0);
-    let earliestAt = sorted[0].scheduledAt;
+    const omitted = sorted.find(event => event.omitted)?.omitted;
+    const totalEstimatedUsd = sorted.reduce((sum, event) => sum + (event.market?.estimatedUsd ?? 0),
+      omitted?.estimatedUsd ?? 0);
+    let earliestAt = omitted?.earliestAt ?? sorted[0].scheduledAt;
     for (const event of sorted) {
       if (Date.parse(event.scheduledAt) < Date.parse(earliestAt)) earliestAt = event.scheduledAt;
     }
@@ -58,6 +61,7 @@ export function groupRankedEvents(events: RadarEvent[], referenceIso?: string): 
       mint,
       symbol: sorted[0].symbol,
       events: sorted,
+      omittedEscrows: omitted?.count ?? 0,
       earliestAt,
       totalEstimatedUsd,
       market,

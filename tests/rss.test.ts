@@ -50,6 +50,18 @@ test("RSS publishes unique warnings and receipts with stable GUIDs and original 
   assert.doesNotMatch(buildRss(feed, site), /Market warning/);
 });
 
+test("RSS orders alerts recorded together by event time, newest first", async () => {
+  const feed = await snapshot();
+  const withdrawal = feed.updates!.find(update => update.state === "withdrawn")!;
+  const relock = feed.updates!.find(update => update.state === "new_lock")!;
+  assert.equal(withdrawal.recordedAt, relock.recordedAt);
+  assert.ok(Date.parse(withdrawal.at) < Date.parse(relock.at));
+  feed.updates = [withdrawal, relock];
+  const xml = buildRss(feed, site);
+  assert.deepEqual([...xml.matchAll(/<guid isPermaLink="false">([^<]+)<\/guid>/g)].map(match => match[1]),
+    [relock.id, withdrawal.id]);
+});
+
 test("RSS excludes fixtures and unverified transfers and safely encodes token metadata", async () => {
   const feed = await snapshot();
   assert.doesNotMatch(buildRss(undefined, site), /<item>/);

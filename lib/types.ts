@@ -34,6 +34,8 @@ export type RadarEvent = {
   scheduledAt: string;
   amount: string;
   rank?: number;
+  // Stored once per truncated mint, on its largest published escrow.
+  omitted?: { count: number; estimatedUsd: number; earliestAt: string };
   scheduleState?: "verified" | "canceled" | "unavailable";
   scheduleVerifiedAt?: string;
   scheduleSource?: "solana_rpc" | "watchlist_fallback" | "recorded_fixture";
@@ -89,6 +91,7 @@ export type RunSummary = {
     pricedTokens?: number;
     ranked: number;
     rankedEscrows?: number;
+    omittedEscrows?: number;
     marketCalls: number;
   };
   // Receipt checks for cliffs that have passed. They never change the health label.

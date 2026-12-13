@@ -199,6 +199,11 @@ test("grouped-by-mint ranking validates summed token order and rejects split or 
     },
   };
   assert.equal(refreshedThisHour(validGrouped, now), true);
+  const nearTie = structuredClone(validGrouped);
+  nearTie.events[2].market!.estimatedUsd = 5500 * (1 + 5e-10);
+  assert.equal(refreshedThisHour(nearTie, now), true);
+  nearTie.events[2].market!.estimatedUsd = 5500 * (1 + 2e-9);
+  assert.equal(refreshedThisHour(nearTie, now), false);
 
   // Two different mints sharing rank 1 must fail.
   const collided = {

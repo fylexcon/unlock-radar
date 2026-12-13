@@ -115,7 +115,10 @@ export default async function HomePage({ searchParams }: {
         <div className="stats-band">
           <dl className="landing-stats wrap">
             <div><dt>Watched escrows</dt><dd>{feed.events.length}</dd></div>
-            <div><dt>Active warnings</dt><dd>{isLive ? warnings.length : "Unavailable"}</dd></div>
+            <div>
+              <dt>Escrows with active warnings{partial ? " · Partial coverage could undercount warnings" : ""}</dt>
+              <dd>{isLive ? warnings.length : "Unavailable"}</dd>
+            </div>
             <div><dt>Snapshot{isLive ? "" : partial ? " · Partial" : " · Cached"}</dt><dd><a className="check-link" href="/status"><time dateTime={feed.checkedAt}>{formatShortUtc(feed.checkedAt)}</time> <span aria-hidden="true">↗</span></a></dd></div>
           </dl>
         </div>
