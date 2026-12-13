@@ -8,6 +8,7 @@ export function scopeSignals(groups: CliffGroup[]) {
   return groups.filter(group => group.primary.scheduleState === "verified")
     .map(({ key, mint, symbol, scheduledAt, activeWarning, combinedEstimatedUsd, market, releaseCount }) => ({
       key, mint, symbol, scheduledAt, activeWarning, releaseCount,
+      estimatedUsd: market ? combinedEstimatedUsd : null,
       value: market ? formatUsd(combinedEstimatedUsd) : "Unpriced",
       thin: isThinPool(market),
       volume: market && market.volumeUsd !== null ? formatRatio(combinedEstimatedUsd, market.volumeUsd) : null,
@@ -24,7 +25,7 @@ export function plotSignals(signals: Signal[], now: number) {
   const placed: { x: number; y: number }[] = [];
   return signals.flatMap(signal => {
     const remaining = Date.parse(signal.scheduledAt) - now;
-    if (remaining <= 0 || remaining > 7 * DAY) return [];
+    if (!Number.isFinite(remaining) || remaining <= 0 || remaining > 7 * DAY) return [];
     const radius = Math.sqrt(remaining / (7 * DAY)) * 44;
     let hash = 0;
     for (const char of signal.mint) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;

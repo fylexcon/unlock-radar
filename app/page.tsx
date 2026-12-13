@@ -77,7 +77,7 @@ export default async function HomePage({ searchParams }: {
           <div className="hero-copy">
             <p className="eyebrow"><span className="solana-mark" aria-hidden="true" /> Solana unlock monitor</p>
             <h1>See unlocks<br /><em>coming.</em></h1>
-            <p className="hero-description">An autonomous agent flags large token unlocks against trading volume and liquidity, then traces the first transfer after withdrawal.</p>
+            <p className="hero-description">Our agent flags large unlocks against market volume and liquidity, then traces the first transfer after withdrawal.</p>
             <div className="hero-actions">
               <a className="button button-dark" href={showReplay ? "/app?mode=replay" : "/app?mode=live"}>
                 {showReplay ? "Replay NEET" : "Open radar"} <span aria-hidden="true">→</span>
@@ -95,7 +95,7 @@ export default async function HomePage({ searchParams }: {
             {feed.run?.ranking && <div><dt>Eligible 7-day cliffs</dt><dd>{feed.run.ranking.candidates}</dd></div>}
             <div><dt>Watched escrows</dt><dd>{feed.events.length}</dd></div>
             <div>
-              <dt>Active warnings · all watches{partial ? " · Partial coverage could undercount warnings" : ""}</dt>
+              <dt>All active warnings{partial ? " · Partial coverage could undercount warnings" : ""}</dt>
               <dd>{isLive ? warningGroups.length : "Unavailable"}</dd>
             </div>
             <div><dt>Snapshot{isLive ? "" : partial ? " · Partial" : " · Cached"}</dt><dd><a className="check-link" href="/status"><time dateTime={feed.checkedAt}>{formatShortUtc(feed.checkedAt)}</time> <span aria-hidden="true">↗</span></a></dd></div>

@@ -1546,7 +1546,7 @@ export function RadarDashboard({
               className={`mode-btn ${viewMode === "replay" ? "active" : ""}`}
               onClick={() => switchMode("replay")}
             >
-              <span className="dot dot-sky" />
+              <span aria-hidden="true">▷</span>
               <span>Recorded Replay</span>
             </button>
           </div>
@@ -1934,7 +1934,7 @@ export function RadarDashboard({
           <div className="updates-title-row">
             <h2 className="updates-title">Activity history</h2>
             {viewMode === "live" && <a className="text-link" href="/feed.xml">RSS alerts ↗</a>}
-            <span className="badge badge-sky mono">{activeUpdates.length > 50 ? "Showing 50 of " : ""}{activeUpdates.length} unique states</span>
+            <span className="badge badge-sky mono">{activeUpdates.length > 50 ? "Showing 50 of " : ""}{activeUpdates.length} unique {activeUpdates.length === 1 ? "state" : "states"}</span>
             {viewMode === "live" && run ? (
               <span className="badge badge-slate mono">
                 Latest run: +{run.newUpdates} new · {run.suppressedDuplicates} duplicates suppressed
