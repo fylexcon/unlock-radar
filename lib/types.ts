@@ -125,6 +125,8 @@ export type RunRecordDecisions = {
   thinPoolGroups: number;
   warningsActive: number;
   warnedSymbols: string[];
+  /** The agent's written reason for each warning, in the same order as the run's warned list. */
+  warnedReasons?: string[];
   pendingFollowUps: number;
 };
 

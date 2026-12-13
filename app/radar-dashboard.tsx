@@ -6,6 +6,8 @@ import { scopeSignals } from "./scope-data";
 import { Brand, CoinGeckoBadge } from "./brand";
 
 import "./dashboard.css";
+import { AgentVerdict } from "./agent-trace";
+import { eventInput, groupInput, isDecidable, reasonAbout } from "../lib/reasoning";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import { healthySnapshot, MAX_SNAPSHOT_AGE_MS, snapshotMode, summarizeScheduler } from "../lib/cadence";
@@ -656,16 +658,21 @@ function EventCard({
   referenceIso,
   isReplay,
   activeReplayStage,
+  allEvents,
 }: {
   event: RadarEvent;
   referenceIso: string;
   isReplay: boolean;
   activeReplayStage?: ReplayStep["stage"];
+  allEvents?: RadarEvent[];
 }) {
   const status = deriveEventBadge(event, referenceIso);
   const market = event.market;
   const activeWarning = isActiveWarning(event, referenceIso);
   const thinPool = isThinPool(market);
+  const agentReasoning = !isReplay && isDecidable(event, referenceIso)
+    ? reasonAbout(eventInput(event, activeWarning, thinPool), allEvents, referenceIso)
+    : null;
   const isGroupedMarket = Boolean(
     market && market.groupCount && market.groupCount > 1 && market.groupEstimatedUsd !== undefined,
   );
@@ -858,6 +865,7 @@ function EventCard({
             </div>
           </div>
 
+          {agentReasoning && <AgentVerdict reasoning={agentReasoning} />}
           {activeWarning ? (
             <div className="warning-reason">
               <strong>Policy Trigger:</strong>
@@ -1149,11 +1157,16 @@ function EventCard({
 function GroupedCliffCard({
   group,
   referenceIso,
+  allEvents,
 }: {
   group: CliffGroup;
   referenceIso: string;
+  allEvents?: RadarEvent[];
 }) {
   const { primary, market, activeWarning, thinPool } = group;
+  const agentReasoning = isDecidable(primary, referenceIso)
+    ? reasonAbout(groupInput(group), allEvents, referenceIso)
+    : null;
   const status = deriveEventBadge(primary, referenceIso);
   const assessedUsd = group.combinedEstimatedUsd;
   const reserveRatio =
@@ -1303,6 +1316,7 @@ function GroupedCliffCard({
             </div>
           </div>
 
+          {agentReasoning && <AgentVerdict reasoning={agentReasoning} />}
           {activeWarning ? (
             <div className="warning-reason">
               <strong>Policy Trigger:</strong>
@@ -1866,9 +1880,9 @@ export function RadarDashboard({
                   )}
                   {group.cliffGroups.map(cliff =>
                     cliff.events.length > 1 ? (
-                      <GroupedCliffCard key={cliff.key} group={cliff} referenceIso={referenceIso} />
+                      <GroupedCliffCard key={cliff.key} group={cliff} referenceIso={referenceIso} allEvents={activeFeed.events} />
                     ) : (
-                      <EventCard key={cliff.primary.id} event={cliff.primary} referenceIso={referenceIso} isReplay={false} />
+                      <EventCard key={cliff.primary.id} event={cliff.primary} referenceIso={referenceIso} isReplay={false} allEvents={activeFeed.events} />
                     ),
                   )}
                 </div>
@@ -1887,13 +1901,14 @@ export function RadarDashboard({
             return (
               <div className="feed-item" key={cliff.key} data-feed-item={itemIndex} tabIndex={-1}>
                 {cliff.events.length > 1 && viewMode !== "replay" ? (
-                  <GroupedCliffCard group={cliff} referenceIso={referenceIso} />
+                  <GroupedCliffCard group={cliff} referenceIso={referenceIso} allEvents={activeFeed.events} />
                 ) : (
                   <EventCard
                     event={cliff.primary}
                     referenceIso={referenceIso}
                     isReplay={viewMode === "replay"}
                     activeReplayStage={viewMode === "replay" ? currentStep?.stage : undefined}
+                    allEvents={activeFeed.events}
                   />
                 )}
               </div>

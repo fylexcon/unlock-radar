@@ -9,6 +9,8 @@ import { Scope } from "./scope";
 import { DAY, scopeSignals } from "./scope-data";
 import { ReceiptArc, RunMandala, ShareDial, SignalArcs, SonarRings, SourceMap, StepGlyph, UnlockSkyline } from "./art";
 import { RunPulse } from "./run-pulse";
+import { TraceCard } from "./agent-trace";
+import { featuredReasoning, verdictCounts } from "../lib/reasoning";
 import { CoinGeckoBadge } from "./brand";
 import { FeedbackForm } from "./feedback-form";
 import { SubscribeForm } from "./subscribe-form";
@@ -61,6 +63,9 @@ export default async function HomePage({ searchParams }: {
   const groups = groupSimultaneousCliffs(feed.events, now);
   const warningGroups = groups.filter(group => group.activeWarning);
   const signals = scopeSignals(groups);
+  const traces = featuredReasoning(groups, feed.events, now, 2);
+  const verdicts = verdictCounts(groups, feed.events, now);
+  const decided = verdicts.alert + verdicts.hold + verdicts.skip;
   const nowMs = Date.parse(now);
   const inRadarWindow = (at: string) => {
     const left = Date.parse(at) - nowMs;
@@ -208,6 +213,27 @@ export default async function HomePage({ searchParams }: {
             </p>
           )}
         </section>
+        {traces.length > 0 && (
+          <section className="landing-section trace-section wrap" id="reasoning" aria-labelledby="reasoning-heading">
+            <div className="trace-section-head">
+              <div>
+                <p className="eyebrow">Decision trace</p>
+                <h2 id="reasoning-heading">Why the agent decided</h2>
+              </div>
+              <p>
+                The agent weighed {decided} upcoming priced cliff{decided === 1 ? "" : "s"}:{" "}
+                <strong>{verdicts.alert}</strong> alert{verdicts.alert === 1 ? "" : "s"}, <strong>{verdicts.skip}</strong> skipped
+                {verdicts.hold > 0 ? <>, <strong>{verdicts.hold}</strong> on hold for missing data</> : null}.
+                Every reason below is written from the release value, CoinGecko&apos;s DEX reserves and 24h volume,
+                and the escrow state read on Solana. Here are all the alerts, any holds, and the skips that came closest to a line.
+              </p>
+            </div>
+            <div className="trace-grid">
+              {traces.map(trace => <TraceCard key={trace.key} reasoning={trace} />)}
+            </div>
+            <a className="text-link" href="/app">See every cliff with its reasoning <span aria-hidden="true">↗</span></a>
+          </section>
+        )}
         <section className="landing-section wrap" id="how">
           <p className="eyebrow">How it works</p>
           <h2>From schedule to signal</h2>

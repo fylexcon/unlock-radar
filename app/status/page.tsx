@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cachedReason, healthySnapshot, PRICE_TOLERANCE, summarizeScheduler } from "../../lib/cadence";
-import { resolveRunDecisions } from "../../lib/decisions";
+import { resolveRunDecisions, warningChanges } from "../../lib/decisions";
 import { getLive } from "../../lib/feed";
 import { formatAge, formatDurationBetween, formatShortUtc, formatUsd, formatUtcTimestamp, shortenAddress, solscanAccountUrl } from "../format";
 import { RunPulse } from "../run-pulse";
@@ -197,9 +197,15 @@ export default async function StatusPage() {
                       <ul className="decision-list">
                         {decisions.warned.map((item) => (
                           <li key={`${item.mint}:${item.scheduledAt}`}>
-                            <strong>{item.symbol}</strong> · {formatUsd(item.combinedEstimatedUsd)}
-                            {item.releaseCount > 1 ? ` (${item.releaseCount} releases combined)` : ""} · {item.reason}
-                            {item.thinPool ? " · Thin pool" : ""}
+                            {item.reason.startsWith(`${item.symbol} `) ? (
+                              <><strong>{item.symbol}</strong>{item.reason.slice(item.symbol.length)}</>
+                            ) : (
+                              <>
+                                <strong>{item.symbol}</strong> · {formatUsd(item.combinedEstimatedUsd)}
+                                {item.releaseCount > 1 ? ` (${item.releaseCount} releases combined)` : ""} · {item.reason}
+                                {item.thinPool ? " · Thin pool" : ""}
+                              </>
+                            )}
                           </li>
                         ))}
                       </ul>
@@ -294,9 +300,27 @@ export default async function StatusPage() {
                         {entry.decisions.warnedSymbols.length > 0 ? ` (${entry.decisions.warnedSymbols.join(", ")})` : ""}
                         {` · Next: ${entry.decisions.pendingFollowUps} follow-up${entry.decisions.pendingFollowUps === 1 ? "" : "s"}`}
                       </p>
-                    ) : entry.status === "failed" ? (
-                      <p className="run-decision-line">Run failed; previous snapshot preserved.</p>
                     ) : null}
+                    {entry.decisions && (() => {
+                      const change = warningChanges(entry.decisions, history[index + 1]?.decisions);
+                      if (!change) return null;
+                      return (
+                        <p className="run-change-line">
+                          {change.added.length === 0 && change.cleared.length === 0
+                            ? "Compared with the run before: no warning appeared or cleared."
+                            : <>Compared with the run before:{change.added.length > 0 ? ` raised ${change.added.join(", ")}` : ""}{change.added.length > 0 && change.cleared.length > 0 ? ";" : ""}{change.cleared.length > 0 ? ` cleared ${change.cleared.join(", ")}` : ""}.</>}
+                        </p>
+                      );
+                    })()}
+                    {entry.decisions?.warnedReasons && entry.decisions.warnedReasons.length > 0 && (
+                      <details className="run-reasons">
+                        <summary>Why it warned ({entry.decisions.warnedReasons.length})</summary>
+                        <ul>{entry.decisions.warnedReasons.map((reason, i) => <li key={i}>{reason}</li>)}</ul>
+                      </details>
+                    )}
+                    {!entry.decisions && entry.status === "failed" && (
+                      <p className="run-decision-line">Run failed; previous snapshot preserved.</p>
+                    )}
                   </li>
                 ))}
               </ol>

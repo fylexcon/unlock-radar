@@ -313,6 +313,9 @@ test("run history starts with observed triggers only, keeps 24 attempts and time
       thinPoolGroups: 0,
       warningsActive: 1,
       warnedSymbols: [DOGE.symbol],
+      warnedReasons: [
+        `${DOGE.symbol} releases $601,393 at 25 Dec · 09:50 UTC. That is 5,306× its 24h volume and 2.82× its DEX reserves, so the agent raises a market warning.`,
+      ],
       pendingFollowUps: 0,
     },
   }]);
