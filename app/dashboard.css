@@ -751,3 +751,74 @@
   .radar-board .rank-asset .banner-meta { font-size: 12px; }
   .radar-board .rank-badges .badge { font-size: 11px; padding: 2px 7px; }
 }
+
+/* Simultaneous cliff group card */
+.radar-board .grouped-cliff-headline {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.radar-board .grouped-releases {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--tile);
+}
+.radar-board .grouped-releases-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+  font-size: 13.5px;
+}
+.radar-board .grouped-releases-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.radar-board .grouped-release-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+.radar-board .grouped-release-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.radar-board .grouped-release-amount {
+  color: var(--muted);
+  min-width: 0;
+}
+.radar-board .grouped-release-usd {
+  font-weight: 650;
+  color: var(--ink);
+  text-align: right;
+  white-space: nowrap;
+}
+.radar-board .grouped-omitted-note {
+  margin-top: 8px;
+}
+@media (max-width: 560px) {
+  .radar-board .grouped-release-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+  }
+  .radar-board .grouped-release-amount {
+    grid-column: 1 / -1;
+    font-size: 12.5px;
+  }
+}

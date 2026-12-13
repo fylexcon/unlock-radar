@@ -1,7 +1,7 @@
 import { formatUtcTimestamp, solscanAccountUrl, solscanTxUrl } from "../app/format";
 import { warningSummary } from "./state";
 import type { Feed, RadarUpdate } from "./types";
-import { isThinPool } from "./watchlist";
+import { applyCliffGroupThresholds, cliffGroupKey, isThinPool } from "./watchlist";
 
 const labels = {
   warning: "Market warning",
@@ -19,13 +19,21 @@ function escapeXml(value: string) {
 
 export function buildRss(feed: Feed | undefined, site: string) {
   const published = feed && feed.mode !== "replay" && feed.run?.runNumber ? feed : undefined;
-  const events = new Map(published?.events.map(event => [event.id, event]));
+  const normalizedEvents = published ? applyCliffGroupThresholds(published.events) : [];
+  const events = new Map(normalizedEvents.map(event => [event.id, event]));
   const alerts = new Map<string, RadarUpdate>();
+  const seenWarningGroups = new Set<string>();
   for (const update of published?.updates ?? []) {
     if (!Object.hasOwn(labels, update.state) || !Number.isFinite(Date.parse(update.recordedAt))) continue;
     if (update.state !== "warning" && !update.txSignature) continue;
-    if (events.get(update.eventId)?.scheduleSource === "recorded_fixture") continue;
-    if (update.state === "warning" && events.get(update.eventId)?.scheduleState === "canceled") continue;
+    const event = events.get(update.eventId);
+    if (event?.scheduleSource === "recorded_fixture") continue;
+    if (update.state === "warning" && event?.scheduleState === "canceled") continue;
+    if (update.state === "warning" && event) {
+      const groupKey = cliffGroupKey(event.mint, event.scheduledAt);
+      if (seenWarningGroups.has(groupKey)) continue;
+      seenWarningGroups.add(groupKey);
+    }
     alerts.set(update.id, update);
   }
 

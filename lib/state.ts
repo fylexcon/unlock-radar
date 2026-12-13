@@ -1,7 +1,7 @@
 import { formatUsd, formatUtcTimestamp } from "../app/format";
 import { MAX_SNAPSHOT_AGE_MS } from "./cadence";
 import type { EventStateKey, Feed, RadarEvent, RadarUpdate } from "./types";
-import { isThinPool } from "./watchlist";
+import { addDecimalStrings, applyCliffGroupThresholds, cliffGroupKey, isThinPool } from "./watchlist";
 
 export type ReplayStep = {
   id: string;
@@ -191,6 +191,9 @@ export function warningSummary(event?: RadarEvent): string {
   const reserves = market.reserveUsd === null ? "reserves unavailable" : `reserves ${formatUsd(market.reserveUsd)}`;
   const volume = market.volumeUsd === null ? "24h vol unavailable" : `24h vol ${formatUsd(market.volumeUsd)}`;
   const thin = isThinPool(market) ? " Thin pool." : "";
+  if (market.groupCount && market.groupCount > 1 && market.groupEstimatedUsd !== undefined) {
+    return `Advance warning recorded. ${market.groupCount} releases at the same time · ${formatUsd(market.groupEstimatedUsd)} combined as of ${formatUtcTimestamp(market.at)} (${reserves}, ${volume}).${thin}`;
+  }
   return `Advance warning recorded. Estimated unlock value ${formatUsd(market.estimatedUsd)} as of ${formatUtcTimestamp(market.at)} (${reserves}, ${volume}).${thin}`;
 }
 
@@ -281,20 +284,66 @@ export function mergeUpdates(
   events: RadarEvent[],
   nowIso: string,
 ): { updates: RadarUpdate[]; newUpdates: number; suppressedDuplicates: number } {
+  const normalized = applyCliffGroupThresholds(events);
   const map = new Map<string, RadarUpdate>();
   for (const existing of previousUpdates ?? []) {
     map.set(existing.id, existing);
   }
 
+  const nowMs = Date.parse(nowIso);
+  // Group upcoming non-canceled releases sharing (mint, scheduledAt) so one
+  // warning or scheduled update represents the simultaneous cliff event.
+  const upcomingGroups = new Map<string, RadarEvent[]>();
+  for (const event of normalized) {
+    if (event.scheduleState === "canceled") continue;
+    const schedMs = Date.parse(event.scheduledAt);
+    if (!Number.isNaN(nowMs) && !Number.isNaN(schedMs) && schedMs <= nowMs) continue;
+    const key = cliffGroupKey(event.mint, event.scheduledAt);
+    const list = upcomingGroups.get(key);
+    if (list) list.push(event);
+    else upcomingGroups.set(key, [event]);
+  }
+
+  const secondaryIds = new Set<string>();
+  const groupScheduledSummary = new Map<string, string>();
+  for (const members of upcomingGroups.values()) {
+    if (members.length < 2) continue;
+    const ordered = [...members].sort(
+      (a, b) => Number(b.amount) - Number(a.amount) || a.id.localeCompare(b.id),
+    );
+    const primary = ordered[0];
+    const groupCount = Math.max(ordered.length, primary.market?.groupCount ?? ordered.length);
+    const combinedAmount = addDecimalStrings(ordered.map((item) => item.amount));
+    groupScheduledSummary.set(
+      primary.id,
+      `${groupCount} releases at the same time scheduled for ${formatCompactAmount(combinedAmount)} ${primary.symbol} at ${primary.scheduledAt.slice(0, 16).replace("T", " ")} UTC.`,
+    );
+    for (const member of ordered.slice(1)) {
+      secondaryIds.add(member.id);
+      map.delete(`${member.id}:warning`);
+      map.delete(`${member.id}:scheduled`);
+    }
+  }
+
   let newUpdates = 0;
   let suppressedDuplicates = 0;
 
-  for (const event of events) {
+  for (const event of normalized) {
     if (event.scheduleState === "canceled") {
       map.delete(`${event.id}:warning`);
       map.delete(`${event.id}:scheduled`);
     }
-    for (const candidate of deriveEventUpdates(event, nowIso)) {
+    for (const rawCandidate of deriveEventUpdates(event, nowIso)) {
+      if (
+        secondaryIds.has(event.id) &&
+        (rawCandidate.state === "warning" || rawCandidate.state === "scheduled")
+      ) {
+        continue;
+      }
+      const candidate =
+        rawCandidate.state === "scheduled" && groupScheduledSummary.has(event.id)
+          ? { ...rawCandidate, summary: groupScheduledSummary.get(event.id)! }
+          : rawCandidate;
       if (
         map.has(candidate.id) ||
         (candidate.state === "scheduled" && map.has(`${event.id}:warning`))
@@ -307,7 +356,7 @@ export function mergeUpdates(
     }
   }
 
-  for (const event of events) {
+  for (const event of normalized) {
     const warning = map.get(event.id + ":warning");
     if (warning) map.set(warning.id, { ...warning, summary: warningSummary(event) });
   }

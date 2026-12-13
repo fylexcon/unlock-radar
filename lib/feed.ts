@@ -4,7 +4,7 @@ import { snapshotMode } from "./cadence";
 import { mergeUpdates, relockSummary, warningSummary } from "./state";
 import { storedFeed } from "./store";
 import { observeMovement, observeWithdrawal, type Transaction } from "./transactions";
-import { assessMarket, DOGE, eventFromSchedule, NEET } from "./watchlist";
+import { applyCliffGroupThresholds, assessMarket, DOGE, eventFromSchedule, NEET } from "./watchlist";
 import type { Feed, Movement, RadarEvent, Withdrawal } from "./types";
 
 export type { Feed, RadarEvent } from "./types";
@@ -105,7 +105,7 @@ export async function getLive(): Promise<Feed> {
   try {
     const feed = await storedFeed();
     if (feed) {
-      const events = feed.events.map(withRecordedTransfers);
+      const events = applyCliffGroupThresholds(feed.events.map(withRecordedTransfers));
       const updates = feed.updates?.map((update) => {
         if (update.state === "warning") {
           return { ...update, summary: warningSummary(events.find(event => event.id === update.eventId)) };

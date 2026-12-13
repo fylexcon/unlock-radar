@@ -23,7 +23,7 @@ export default function MethodologyPage() {
         <section aria-labelledby="m-schedule">
           <h2 id="m-schedule">1. Schedule</h2>
           <p>Each run scans open Streamflow accounts with <code>getProgramAccounts</code>. The worker fetches full candidate accounts and mint decimals in batches with <code>getMultipleAccounts</code>. It groups eligible cliffs by token mint and ranks up to 25 tokens due in the next seven days by summed estimated USD value.</p>
-          <p>Each token total includes every priced cliff for that mint. The ranking shows up to {MAX_ESCROWS_PER_TOKEN} of the largest escrows per token and {MAX_RANKED_ESCROWS} across all tokens. Each row reports how many details were omitted. Warnings and follow-ups cover published escrows only.</p>
+          <p>Each token total includes every priced cliff for that mint. The ranking shows up to {MAX_ESCROWS_PER_TOKEN} of the largest escrows per token and {MAX_RANKED_ESCROWS} across all tokens. Each row reports how many details were omitted. Simultaneous cliff totals include omitted escrows sharing the exact unlock timestamp; post-cliff receipts cover published escrows only.</p>
           <p>The ranking excludes recurring installments, paused or rate-modified schedules, and cliffs without a current price. The monitor shows both priced tokens and eligible cliffs. A missing batch makes the scan partial.</p>
           <p>The worker reads pinned escrows with <code>getAccountInfo</code> and prior picks in batches. It decodes finalized Solana accounts with the Streamflow SDK and checks the owner, mint, cliff time and amount. A confirmed cancellation turns off warnings. If a finalized batch confirms that an upcoming non-pinned account is gone, the worker drops that watch. A failed read leaves the schedule <strong>unavailable</strong>.</p>
           <p>Program: <a className="text-link" href={"https://solscan.io/account/" + STREAMFLOW} rel="noopener">Streamflow {STREAMFLOW.slice(0, 6)}…{STREAMFLOW.slice(-4)} ↗</a></p>
@@ -31,9 +31,9 @@ export default function MethodologyPage() {
 
         <section aria-labelledby="m-market">
           <h2 id="m-market">2. Market warning</h2>
-          <p>For an upcoming cliff, the worker requests the token&apos;s price, aggregate DEX reserves and reported 24-hour volume from CoinGecko. The estimated unlock value is the cliff amount times the price.</p>
+          <p>For upcoming cliffs, the worker requests each token&apos;s price, aggregate DEX reserves and reported 24-hour volume from CoinGecko. Releases for the same token mint that unlock at the exact same timestamp are grouped and summed before any threshold check, so split escrows cannot slip below the floor individually.</p>
           <div className="rule-card">
-            <p><strong>A warning fires</strong> when the estimated value is at least <code>$1,000</code> and at least one leg triggers:</p>
+            <p><strong>A warning fires</strong> when the combined estimated value of a cliff (or simultaneous cliff group) is at least <code>$1,000</code> and at least one leg triggers:</p>
             <ul>
               <li>Reserve leg: value ≥ <code>50%</code> of aggregate DEX reserves.</li>
               <li>Volume leg: value ≥ <code>1×</code> reported 24-hour volume.</li>

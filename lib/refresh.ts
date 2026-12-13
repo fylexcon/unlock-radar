@@ -3,7 +3,8 @@ import { healthySnapshot, meetsPriceTolerance } from "./cadence";
 import { mergeUpdates } from "./state";
 import { observeMovement, observeWithdrawal, formatAmount, type Transaction } from "./transactions";
 import {
-  assessMarket, eventFromSchedule, rankedEscrowLimit, RANK_LIMIT, STREAMFLOW, WATCHLIST, WEEK,
+  assessMarket, cliffGroupKey, eventFromSchedule, rankedEscrowLimit, RANK_LIMIT, STREAMFLOW, WATCHLIST, WEEK,
+  type CliffGroupTotals,
 } from "./watchlist";
 import type {
   Feed,
@@ -561,6 +562,23 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
   const schedulesLoaded = scheduleResults.filter(({ event }) => event.scheduleVerifiedAt === nowIso &&
     event.scheduleState !== "unavailable").length;
   const watchedUpcoming = scheduleResults.filter(isUpcoming).length;
+  // Aggregate verified upcoming releases sharing (mint, scheduledAt) before threshold checks.
+  const simultaneousTotals = new Map<string, CliffGroupTotals>();
+  const seenSimultaneous = new Set<string>();
+  for (const { event } of pool) {
+    if (seenSimultaneous.has(event.escrow)) continue;
+    seenSimultaneous.add(event.escrow);
+    if (event.scheduleState !== "verified" || Date.parse(event.scheduledAt) <= nowMs) continue;
+    const quote = markets.get(event.mint);
+    if (!quote) continue;
+    const usd = Number(event.amount) * quote.priceUsd;
+    if (!Number.isFinite(usd) || usd <= 0) continue;
+    const key = cliffGroupKey(event.mint, event.scheduledAt);
+    const total = simultaneousTotals.get(key) ?? { count: 0, estimatedUsd: 0 };
+    total.count += 1;
+    total.estimatedUsd += usd;
+    simultaneousTotals.set(key, total);
+  }
   let upcomingPriced = 0;
   const events = await mapLimited(scheduleResults,
     async ({ event: baseEvent, recipient, old }): Promise<RadarEvent> => {
@@ -571,7 +589,10 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
         if (freshMarket) {
           const { symbol, ...quote } = freshMarket;
           if (symbol && !pinned.has(event.escrow)) event.symbol = symbol;
-          event.market = assessMarket(event.amount, quote);
+          const groupTotal = event.scheduleState === "verified"
+            ? simultaneousTotals.get(cliffGroupKey(event.mint, event.scheduledAt))
+            : undefined;
+          event.market = assessMarket(event.amount, quote, groupTotal);
           event.marketState = "fresh";
           upcomingPriced += 1;
         } else if (old?.market) {

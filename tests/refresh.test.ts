@@ -1148,3 +1148,96 @@ test("a few unlisted watches stay healthy, a missing price batch or many unprice
   assert.equal(thin.runHistory?.[0].status, "partial");
   assert.equal(healthySnapshot(thin), false);
 });
+
+test("refreshFeed aggregates simultaneous releases (tygary-like) before warning checks and emits one alert", async () => {
+  const now = Date.parse("2026-12-10T09:00:00Z");
+  const cliff = now + 3 * 86_400_000;
+  const base = escrows[DOGE.escrow].value;
+  const tygaryRows = Array.from({ length: 5 }, (_, index) => {
+    const data = Buffer.from(base.data[0], "base64");
+    for (const offset of [START_OFFSET, CLIFF_OFFSET, END_OFFSET]) {
+      data.writeBigUInt64LE(BigInt(cliff / 1000), offset);
+    }
+    // 435 tokens (9 decimals) -> $435 each at $1, $2,175 combined across all 5 releases.
+    data.writeBigUInt64LE(435_000_000_000n, CLIFF_AMOUNT_OFFSET);
+    data.writeUInt32LE(777, 177);
+    const mint = decodeStream(data).mint.toBase58();
+    return { pubkey: `tygary-escrow-${index}`, data, mint };
+  });
+  const tygaryMint = tygaryRows[0].mint;
+  const fallback = createMockFetch();
+  const fetchImpl: typeof fetch = async (input, init) => {
+    if (String(input) === MOCK_RPC_URL) {
+      const { method, params } = JSON.parse(String(init?.body));
+      if (method === "getProgramAccounts") {
+        const { offset, length } = params[1].dataSlice;
+        return Response.json({
+          result: tygaryRows.map(({ pubkey, data }) => ({
+            pubkey,
+            account: { ...base, data: [data.subarray(offset, offset + length).toString("base64"), "base64"] },
+          })),
+        });
+      }
+      const account = (key: string) => {
+        const row = tygaryRows.find((r) => r.pubkey === key);
+        if (row) return { ...base, data: [row.data.toString("base64"), "base64"] };
+        if (key === tygaryMint) {
+          return {
+            owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            data: [Buffer.from([9, 1]).toString("base64"), "base64"],
+          };
+        }
+      };
+      if (method === "getMultipleAccounts") {
+        return Response.json({ result: { value: params[0].map(account) } });
+      }
+      return fallback(input, init);
+    }
+    return Response.json({
+      data: [
+        {
+          attributes: {
+            address: DOGE.mint,
+            price_usd: "1.20",
+            total_reserve_in_usd: "213352.12",
+            volume_usd: { h24: "113.35" },
+          },
+        },
+        {
+          attributes: {
+            address: tygaryMint,
+            symbol: "tygary",
+            price_usd: "1",
+            total_reserve_in_usd: "25000",
+            volume_usd: { h24: "52.49" },
+          },
+        },
+      ],
+    });
+  };
+
+  const options = { fetchImpl, rpcUrl: MOCK_RPC_URL, coingeckoApiKey: MOCK_CG_KEY, now: () => new Date(now), sleep: async () => {} };
+  const feed = await refreshFeed(undefined, options);
+  assert.equal(healthySnapshot(feed), true);
+
+  const tygaryEvents = feed.events.filter((e) => e.mint === tygaryMint);
+  assert.equal(tygaryEvents.length, 5);
+  for (const ev of tygaryEvents) {
+    assert.equal(ev.symbol, "tygary");
+    assert.equal(ev.market?.estimatedUsd, 435);
+    assert.equal(ev.market?.groupCount, 5);
+    assert.equal(ev.market?.groupEstimatedUsd, 2175);
+    assert.equal(ev.market?.warning, true);
+    assert.equal(ev.market?.volumeLeg, "triggered");
+    assert.equal(ev.market?.reserveLeg, "clear");
+  }
+
+  const tygaryWarnings = (feed.updates ?? []).filter((u) => u.symbol === "tygary" && u.state === "warning");
+  assert.equal(tygaryWarnings.length, 1);
+  assert.match(tygaryWarnings[0].summary, /5 releases at the same time · \$2,175 combined/);
+
+  // Re-running with identical data suppresses the grouped warning as a duplicate.
+  const rerun = await refreshFeed(feed, { ...options, now: () => new Date(now + 60_000) });
+  assert.equal(rerun.run?.newUpdates, 0);
+  assert.equal((rerun.updates ?? []).filter((u) => u.symbol === "tygary" && u.state === "warning").length, 1);
+});

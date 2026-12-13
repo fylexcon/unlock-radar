@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { getLive, getReplay } from "../lib/feed";
 import { healthySnapshot } from "../lib/cadence";
-import { isActiveWarning, relockSummary } from "../lib/state";
+import { formatSimultaneousCliffLabel, groupSimultaneousCliffs } from "../lib/ranking";
+import { relockSummary } from "../lib/state";
 import { isThinPool, STREAMFLOW, THIN_POOL_RESERVE_USD } from "../lib/watchlist";
 import { CoinGeckoBadge } from "./brand";
 import { FeedbackForm } from "./feedback-form";
@@ -21,7 +22,7 @@ const steps = [
 const questions = [
   ["What does Unlock Radar do?", "It groups verified Streamflow cliffs by token mint and watches up to 25 of the highest-value priced tokens due in the next seven days (with each token expandable to its individual escrows), plus pinned escrows and recent follow-ups. Before a cliff, it compares the size of the release with DEX liquidity and trading volume. After a cliff, it looks for the withdrawal and the first outgoing transaction from the recipient token account, and links each step to the transaction on Solscan."],
   ["What is a token unlock?", "A token unlock makes previously locked tokens available to claim. A cliff is a scheduled release at a specific time."],
-  ["What triggers a market warning?", `An upcoming verified unlock qualifies when its estimated value is at least $1,000 and reaches at least 50% of aggregate DEX reserves or one times reported 24-hour volume. Tokens with aggregate DEX reserves below ${formatUsd(THIN_POOL_RESERVE_USD)} are also labeled thin pool. These ratios describe the scale of a release, not a price forecast.`],
+  ["What triggers a market warning?", `Upcoming verified releases for the same token mint that unlock at the exact same timestamp are summed before any threshold check. A warning fires when the combined estimated value is at least $1,000 and reaches at least 50% of aggregate DEX reserves or one times reported 24-hour volume. Tokens with aggregate DEX reserves below ${formatUsd(THIN_POOL_RESERVE_USD)} are also labeled thin pool. These ratios describe the scale of a release, not a price forecast.`],
   ["Where does the data come from?", "Schedules, withdrawals and transfers come from finalized Solana mainnet data read over Helius JSON-RPC. Token price, aggregate DEX reserves and 24-hour volume come from the CoinGecko Pro on-chain API."],
   ["How often is the feed checked?", "An external scheduler triggers the worker hourly, with GitHub’s schedule as a backup. The radar shows the snapshot time and labels a snapshot older than three hours as cached."],
   ["What can a receipt prove?", "A receipt proves a withdrawal and the first same-mint debit from the recipient token account. A relock needs a matching Streamflow escrow deposit. If transaction history is incomplete, the outcome stays unknown."],
@@ -41,15 +42,19 @@ export default async function HomePage({ searchParams }: {
   const now = new Date().toISOString();
   const isLive = healthySnapshot(feed);
   const partial = feed.mode === "live" && !isLive;
-  const warnings = feed.mode === "live" ? feed.events.filter((event) => isActiveWarning(event, now)) : [];
-  const event = warnings[0];
-  const market = event?.market;
+  const warningGroups = feed.mode === "live"
+    ? groupSimultaneousCliffs(feed.events, now)
+        .filter((group) => group.activeWarning)
+        .sort((a, b) => b.combinedEstimatedUsd - a.combinedEstimatedUsd || a.key.localeCompare(b.key))
+    : [];
+  const topWarning = warningGroups[0];
+  const market = topWarning?.market;
   const proof = replay.events[0];
   const share = proof?.withdrawal && proof?.movement?.kind === "new_lock"
     ? formatPercentShare(proof.movement.amount, proof.withdrawal.amount)
     : null;
 
-  const showReplay = !isLive && !event && share !== null;
+  const showReplay = !isLive && !topWarning && share !== null;
   const elapsed = proof?.withdrawal && proof.movement
     ? formatDurationBetween(proof.withdrawal.at, proof.movement.at)
     : null;
@@ -77,16 +82,20 @@ export default async function HomePage({ searchParams }: {
             <div className="radar-disc" aria-hidden="true"><span /><span /><span /><i /><b /><div className="radar-sweep" /></div>
             <article className="hero-signal">
               <div className="signal-top">
-                <span className={event ? "signal-warning" : "signal-neutral"}>{event ? (isThinPool(market) ? "⚠ Market warning · Thin pool" : "⚠ Market warning") : isLive ? "Monitoring" : showReplay ? "Confirmed relock" : "Cached snapshot"}</span>
+                <span className={topWarning ? "signal-warning" : "signal-neutral"}>{topWarning ? (isThinPool(market) ? "⚠ Market warning · Thin pool" : "⚠ Market warning") : isLive ? "Monitoring" : showReplay ? "Confirmed relock" : "Cached snapshot"}</span>
                 <span className="signal-live"><span className={"dot " + (isLive ? "dot-emerald" : "dot-amber")} />{isLive ? "Live feed" : showReplay ? "Recorded replay" : partial ? "Partial check" : "Latest available"}</span>
               </div>
-              {event && market ? (
+              {topWarning && market ? (
                 <>
-                  <h2>{event.symbol}</h2>
-                  <p>{formatTokenAmount(event.amount)} tokens · {formatShortUtc(event.scheduledAt)}</p>
+                  <h2>{topWarning.symbol}</h2>
+                  <p>
+                    {topWarning.releaseCount > 1
+                      ? `${formatSimultaneousCliffLabel(topWarning.releaseCount, topWarning.combinedEstimatedUsd)} · ${formatShortUtc(topWarning.scheduledAt)}`
+                      : `${formatTokenAmount(topWarning.combinedAmount)} tokens · ${formatShortUtc(topWarning.scheduledAt)}`}
+                  </p>
                   <dl className="signal-metrics">
-                    <div><dt>Est. unlock value</dt><dd>{formatUsd(market.estimatedUsd)}</dd></div>
-                    <div><dt>Relative to 24h volume</dt><dd>{market.volumeUsd === null ? "Unavailable" : formatRatio(market.estimatedUsd, market.volumeUsd) ?? "Undefined"}</dd></div>
+                    <div><dt>{topWarning.releaseCount > 1 ? "Combined unlock value" : "Est. unlock value"}</dt><dd>{formatUsd(topWarning.combinedEstimatedUsd)}</dd></div>
+                    <div><dt>Relative to 24h volume</dt><dd>{market.volumeUsd === null ? "Unavailable" : formatRatio(topWarning.combinedEstimatedUsd, market.volumeUsd) ?? "Undefined"}</dd></div>
                   </dl>
                   <small>
                     {market.reserveUsd === null ? "Reserves unavailable" : `Reserves ${formatUsd(market.reserveUsd)}`} ·{" "}
@@ -116,8 +125,8 @@ export default async function HomePage({ searchParams }: {
           <dl className="landing-stats wrap">
             <div><dt>Watched escrows</dt><dd>{feed.events.length}</dd></div>
             <div>
-              <dt>Escrows with active warnings{partial ? " · Partial coverage could undercount warnings" : ""}</dt>
-              <dd>{isLive ? warnings.length : "Unavailable"}</dd>
+              <dt>Cliffs with active warnings{partial ? " · Partial coverage could undercount warnings" : ""}</dt>
+              <dd>{isLive ? warningGroups.length : "Unavailable"}</dd>
             </div>
             <div><dt>Snapshot{isLive ? "" : partial ? " · Partial" : " · Cached"}</dt><dd><a className="check-link" href="/status"><time dateTime={feed.checkedAt}>{formatShortUtc(feed.checkedAt)}</time> <span aria-hidden="true">↗</span></a></dd></div>
           </dl>

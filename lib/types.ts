@@ -16,6 +16,9 @@ export type Market = {
   reserveLeg?: MarketLegStatus;
   volumeLeg?: MarketLegStatus;
   thinPool?: boolean;
+  // Present when 2+ verified releases for the same mint share an unlock timestamp.
+  groupCount?: number;
+  groupEstimatedUsd?: number;
 };
 
 type Receipt = { signature: string; at: string; amount: string };
