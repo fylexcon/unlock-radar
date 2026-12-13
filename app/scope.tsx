@@ -72,7 +72,7 @@ export function Scope({ signals, renderedAt, label, queue = false }: { signals: 
               <button type="button" className={"blip" + (p.activeWarning ? " warn" : "")}
                 aria-pressed={active} onFocus={() => setSelected(p.key)}
                 onMouseEnter={() => setSelected(p.key)} onClick={() => setSelected(p.key)}>
-                <span className="sr-only">{p.symbol}, {formatShortUtc(p.scheduledAt)}, {p.value}{p.activeWarning && ", market warning"}</span>
+                <span className="sr-only">{p.symbol}, {formatShortUtc(p.scheduledAt)}, {p.value}{p.activeWarning && ", market warning"} </span>
                 {active && <span aria-hidden="true" className={"callout" + (p.x > 60 ? " flip" : "")}>{p.symbol}</span>}
               </button>
             </li>;
