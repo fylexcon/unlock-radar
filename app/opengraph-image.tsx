@@ -7,16 +7,16 @@ export const contentType = "image/png";
 export default function OpenGraphImage() {
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72, background: "#f7f7f2", color: "#141722", fontFamily: "sans-serif" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72, background: "#060e13", color: "#f0f7f8", fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 18, fontSize: 38, fontWeight: 700 }}>
-          <div style={{ width: 54, height: 54, borderRadius: 27, border: "5px solid #253fe4", display: "flex" }} />
+          <div style={{ width: 54, height: 54, borderRadius: 27, border: "5px solid #53f2bb", display: "flex" }} />
           Unlock Radar
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <div style={{ fontSize: 96, fontWeight: 800, letterSpacing: -4, lineHeight: 1 }}>See the unlock coming.</div>
-          <div style={{ fontSize: 34, color: "#505567" }}>Solana token unlock warnings with on-chain receipts.</div>
+          <div style={{ fontSize: 96, fontWeight: 800, letterSpacing: -4, lineHeight: 1 }}>See unlocks coming.</div>
+          <div style={{ fontSize: 34, color: "#b2c6cc" }}>Solana token unlock warnings with on-chain receipts.</div>
         </div>
-        <div style={{ display: "flex", fontSize: 26, color: "#253fe4", fontWeight: 600 }}>Market data powered by CoinGecko · Streamflow on Solana</div>
+        <div style={{ display: "flex", fontSize: 26, color: "#53f2bb", fontWeight: 600 }}>Market data powered by CoinGecko · Streamflow on Solana</div>
       </div>
     ),
     size,

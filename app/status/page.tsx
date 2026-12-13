@@ -3,6 +3,7 @@ import { cachedReason, healthySnapshot, PRICE_TOLERANCE, summarizeScheduler } fr
 import { resolveRunDecisions } from "../../lib/decisions";
 import { getLive } from "../../lib/feed";
 import { formatAge, formatDurationBetween, formatShortUtc, formatUsd, formatUtcTimestamp, shortenAddress, solscanAccountUrl } from "../format";
+import { RunPulse } from "../run-pulse";
 import { SiteFooter, SiteNav } from "../site";
 import type { DecisionFollowUpItem, RefreshTrigger, SourceHealth } from "../../lib/types";
 
@@ -50,13 +51,14 @@ export default async function StatusPage() {
   return (
     <div className="landing">
       <SiteNav />
-      <main className="doc-page wrap">
+      <main className="doc-page status-page wrap">
         <p className="eyebrow"><span className={"dot " + (live ? "dot-emerald" : "dot-amber")} /> Status</p>
         <h1>{live ? "Feed is current." : partial ? "Feed coverage is partial." : "Feed is showing a cached snapshot."}</h1>
         <p className="doc-lead">
           Snapshot time: <strong><time dateTime={feed.checkedAt}>{formatUtcTimestamp(feed.checkedAt)}</time></strong> ({formatAge(feed.checkedAt, now)}).
           {live ? " The snapshot is at most three hours old." : partial ? " Some checks are incomplete. See the source details below." : " " + cachedReason(feed, Date.parse(now))}
         </p>
+        <RunPulse history={history} />
         <div className="status-grid">
           {sources.map(([name, purpose, health]) => (
             <article key={name} className="status-card">

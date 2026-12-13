@@ -2,15 +2,18 @@ import { redirect } from "next/navigation";
 import { getLive, getReplay } from "../lib/feed";
 import { healthySnapshot, summarizeScheduler } from "../lib/cadence";
 import { resolveRunDecisions } from "../lib/decisions";
-import { formatSimultaneousCliffLabel, groupSimultaneousCliffs } from "../lib/ranking";
+import { groupSimultaneousCliffs } from "../lib/ranking";
 import { relockSummary } from "../lib/state";
-import { isThinPool, STREAMFLOW, THIN_POOL_RESERVE_USD } from "../lib/watchlist";
+import { STREAMFLOW, THIN_POOL_RESERVE_USD } from "../lib/watchlist";
+import { Scope } from "./scope";
+import { scopeSignals } from "./scope-data";
+import { RunPulse } from "./run-pulse";
 import { CoinGeckoBadge } from "./brand";
 import { FeedbackForm } from "./feedback-form";
 import { SubscribeForm } from "./subscribe-form";
 import { SiteFooter, SiteNav } from "./site";
 import { feedbackEnabled, subscribeEnabled } from "../lib/feedback";
-import { formatUsd, formatDurationBetween, formatShortUtc, formatRatio, formatTokenAmount, formatPercentShare, solscanTxUrl } from "./format";
+import { formatUsd, formatDurationBetween, formatShortUtc, formatTokenAmount, formatPercentShare, solscanTxUrl } from "./format";
 
 export const dynamic = "force-dynamic";
 
@@ -54,19 +57,14 @@ export default async function HomePage({ searchParams }: {
     : 0;
   const isLive = healthySnapshot(feed);
   const partial = feed.mode === "live" && !isLive;
-  const warningGroups = feed.mode === "live"
-    ? groupSimultaneousCliffs(feed.events, now)
-        .filter((group) => group.activeWarning)
-        .sort((a, b) => b.combinedEstimatedUsd - a.combinedEstimatedUsd || a.key.localeCompare(b.key))
-    : [];
-  const topWarning = warningGroups[0];
-  const market = topWarning?.market;
+  const groups = groupSimultaneousCliffs(feed.events, now);
+  const warningGroups = groups.filter(group => group.activeWarning);
   const proof = replay.events[0];
   const share = proof?.withdrawal && proof?.movement?.kind === "new_lock"
     ? formatPercentShare(proof.movement.amount, proof.withdrawal.amount)
     : null;
 
-  const showReplay = !isLive && !topWarning && share !== null;
+  const showReplay = !isLive && (!warningGroups.length || !partial) && share !== null;
   const elapsed = proof?.withdrawal && proof.movement
     ? formatDurationBetween(proof.withdrawal.at, proof.movement.at)
     : null;
@@ -77,88 +75,41 @@ export default async function HomePage({ searchParams }: {
       <main>
         <section className="landing-hero wrap">
           <div className="hero-copy">
-            <p className="eyebrow"><span className="dot dot-sky" /> Solana unlock monitor</p>
-            <h1>See the <em>unlock</em> coming.</h1>
-            <p className="hero-description">Compare a Solana token unlock with trading volume and liquidity. Then trace the first transfer after withdrawal.</p>
+            <p className="eyebrow"><span className="solana-mark" aria-hidden="true" /> Solana unlock monitor</p>
+            <h1>See unlocks<br /><em>coming.</em></h1>
+            <p className="hero-description">An autonomous agent flags large token unlocks against trading volume and liquidity, then traces the first transfer after withdrawal.</p>
             <div className="hero-actions">
               <a className="button button-dark" href={showReplay ? "/app?mode=replay" : "/app?mode=live"}>
                 {showReplay ? "Replay NEET" : "Open radar"} <span aria-hidden="true">→</span>
               </a>
-              <a className="text-link" href={showReplay ? "/app?mode=live" : "/app?mode=replay"}>
+              <a className="button button-ghost" href={showReplay ? "/app?mode=live" : "/app?mode=replay"}>
                 {showReplay ? "Inspect last check" : "Replay NEET"} <span aria-hidden="true">↗</span>
               </a>
             </div>
             <CoinGeckoBadge />
           </div>
-          <div className="hero-visual">
-            <div className="radar-disc" aria-hidden="true"><span /><span /><span /><i /><b /><div className="radar-sweep" /></div>
-            <article className="hero-signal">
-              <div className="signal-top">
-                <span className={topWarning ? "signal-warning" : "signal-neutral"}>{topWarning ? (isThinPool(market) ? "⚠ Market warning · Thin pool" : "⚠ Market warning") : isLive ? "Monitoring" : showReplay ? "Confirmed relock" : "Cached snapshot"}</span>
-                <span className="signal-live"><span className={"dot " + (isLive ? "dot-emerald" : "dot-amber")} />{isLive ? "Live feed" : showReplay ? "Recorded replay" : partial ? "Partial check" : "Latest available"}</span>
-              </div>
-              {topWarning && market ? (
-                <>
-                  <h2>{topWarning.symbol}</h2>
-                  <p>
-                    {topWarning.releaseCount > 1
-                      ? `${formatSimultaneousCliffLabel(topWarning.releaseCount, topWarning.combinedEstimatedUsd)} · ${formatShortUtc(topWarning.scheduledAt)}`
-                      : `${formatTokenAmount(topWarning.combinedAmount)} tokens · ${formatShortUtc(topWarning.scheduledAt)}`}
-                  </p>
-                  <dl className="signal-metrics">
-                    <div><dt>{topWarning.releaseCount > 1 ? "Combined unlock value" : "Est. unlock value"}</dt><dd>{formatUsd(topWarning.combinedEstimatedUsd)}</dd></div>
-                    <div><dt>Relative to 24h volume</dt><dd>{market.volumeUsd === null ? "Unavailable" : formatRatio(topWarning.combinedEstimatedUsd, market.volumeUsd) ?? "Undefined"}</dd></div>
-                  </dl>
-                  <small>
-                    {market.reserveUsd === null ? "Reserves unavailable" : `Reserves ${formatUsd(market.reserveUsd)}`} ·{" "}
-                    {market.volumeUsd === null ? "24h vol unavailable" : `24h vol ${formatUsd(market.volumeUsd)}`} · As of {formatShortUtc(market.at)}
-                  </small>
-                </>
-              ) : showReplay && proof.withdrawal && proof.movement ? (
-                <>
-                  <h2>{share} relocked</h2>
-                  <p>NEET · {formatShortUtc(proof.movement.at)}</p>
-                  <dl className="signal-metrics">
-                    <div><dt>Withdrawn</dt><dd>≈{formatTokenAmount(proof.withdrawal.amount.split(".")[0])}</dd></div>
-                    <div><dt>New escrow</dt><dd>≈{formatTokenAmount(proof.movement.amount.split(".")[0])}</dd></div>
-                  </dl>
-                </>
-              ) : (
-                <>
-                  <h2>{isLive ? "No active warnings" : "Awaiting a fresh check"}</h2>
-                  <p>{isLive ? "The worker continues to check watched escrows." : "Review the last available snapshot in the monitor."}</p>
-                </>
-              )}
-              <a className="text-link" href={showReplay ? "/app?mode=replay" : "/app?mode=live"}>{showReplay ? "Trace the relock" : "View feed"} <span aria-hidden="true">↗</span></a>
-            </article>
-          </div>
+          <Scope signals={scopeSignals(groups)} renderedAt={now} label={isLive ? "Live feed" : partial ? "Partial feed" : "Cached feed"} />
         </section>
         <div className="stats-band">
           <dl className="landing-stats wrap">
+            {feed.run?.ranking && <div><dt>Eligible 7-day cliffs</dt><dd>{feed.run.ranking.candidates}</dd></div>}
             <div><dt>Watched escrows</dt><dd>{feed.events.length}</dd></div>
             <div>
-              <dt>Cliffs with active warnings{partial ? " · Partial coverage could undercount warnings" : ""}</dt>
+              <dt>Active warnings · all watches{partial ? " · Partial coverage could undercount warnings" : ""}</dt>
               <dd>{isLive ? warningGroups.length : "Unavailable"}</dd>
             </div>
             <div><dt>Snapshot{isLive ? "" : partial ? " · Partial" : " · Cached"}</dt><dd><a className="check-link" href="/status"><time dateTime={feed.checkedAt}>{formatShortUtc(feed.checkedAt)}</time> <span aria-hidden="true">↗</span></a></dd></div>
           </dl>
         </div>
-        <section className="landing-section wrap" id="how">
-          <h2>From schedule to signal.</h2>
-          <ol className="process-grid">
-            {steps.map(([title, description], index) => (
-              <li key={title}><span className="process-index">{index + 1}</span><h3>{title}</h3><p>{description}</p></li>
-            ))}
-          </ol>
-        </section>
         <section className="landing-section decision-band wrap" id="decisions" aria-labelledby="decisions-heading">
           <div className="decision-band-head">
             <div>
-              <p className="eyebrow">Latest agent run</p>
-              <h2 id="decisions-heading">What the agent decided.</h2>
+              <p className="eyebrow">Latest agent run {!!feed.run?.runNumber && "#" + feed.run.runNumber}</p>
+              <h2 id="decisions-heading">What the agent decided</h2>
             </div>
-            <a className="text-link" href="/status#agent-decisions">Full per-run trail on Status <span aria-hidden="true">↗</span></a>
+            <a className="text-link" href="/status#agent-decisions">Run history <span aria-hidden="true">↗</span></a>
           </div>
+          <RunPulse history={feed.runHistory} />
           {decisions && feed.run ? (
             <div className="decision-grid">
               <article className="decision-card">
@@ -217,10 +168,19 @@ export default async function HomePage({ searchParams }: {
             </p>
           )}
         </section>
+        <section className="landing-section wrap" id="how">
+          <p className="eyebrow">How it works</p>
+          <h2>From schedule to signal</h2>
+          <ol className="process-grid">
+            {steps.map(([title, description], index) => (
+              <li key={title}><span className="process-index">0{index + 1}</span><h3>{title}</h3><p>{description}</p></li>
+            ))}
+          </ol>
+        </section>
         <section className="proof-band wrap" id="proof">
           <div>
-            <p className="eyebrow">On-chain proof</p>
-            <h2>Every confirmed move comes with a receipt.</h2>
+            <p className="eyebrow">On-chain proof · NEET</p>
+            <h2>Follow the receipts.</h2>
             <p>The recipient claimed NEET {proof?.withdrawal && formatDurationBetween(proof.scheduledAt, proof.withdrawal.at)?.slice(1)} after the scheduled unlock. {proof && relockSummary(proof)}</p>
           </div>
           <div className="proof-receipts">
@@ -253,7 +213,7 @@ export default async function HomePage({ searchParams }: {
           </section>
         )}
         <section className="landing-section data-section wrap" id="data">
-          <h2>Data sources</h2>
+          <p className="eyebrow">Infrastructure</p><h2>Data sources</h2>
           <div className="data-grid">
             <article><h3>Market context</h3><p>CoinGecko Pro provides Solana token prices, aggregate DEX reserves, and reported 24-hour volume.</p><code>GET /api/v3/onchain/networks/solana/tokens/multi/{"{addresses}"}</code><CoinGeckoBadge /></article>
             <article><h3>Chain verification</h3><p>Helius Solana mainnet JSON-RPC reads finalized Streamflow escrow accounts and SPL token transfers.</p><p className="rpc-methods"><code>getProgramAccounts</code> <code>getMultipleAccounts</code> <code>getAccountInfo</code> <code>getTokenSupply</code> <code>getSignaturesForAddress</code> <code>getTransaction</code></p><a className="text-link" href={"https://solscan.io/account/" + STREAMFLOW}>Streamflow program ↗</a></article>
