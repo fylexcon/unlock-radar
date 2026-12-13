@@ -8,8 +8,10 @@ Website: [unlockradar-app.vercel.app](https://unlockradar-app.vercel.app) · **P
 
 | Landing | Live monitor | NEET replay |
 |---|---|---|
-| [![Unlock Radar landing page with the doge-head-coin market warning](docs/images/landing.png)](https://unlockradar-app.vercel.app) | [![Live monitor with the doge-head-coin warning and CoinGecko market context](docs/images/live.png)](https://unlockradar-app.vercel.app/app?mode=live) | [![NEET replay at step 3, relock confirmed](docs/images/replay.png)](https://unlockradar-app.vercel.app/app?mode=replay) |
-| doge-head-coin warning from the Dec 10, 14:42 UTC run | $579,609 release vs $206,445 DEX reserves (2.81×) | NEET: claimed 16s after the cliff. 10h 56m later, the first outgoing transaction included a verified 20.01M NEET relock (78.05% of the claim) |
+| [![Unlock Radar landing page with the seven-day radar and the STREAM market warning](docs/images/landing.png)](https://unlockradar-app.vercel.app) | [![Live monitor with the STREAM warning and CoinGecko market context](docs/images/live.png)](https://unlockradar-app.vercel.app/app?mode=live) | [![NEET replay at step 3, relock confirmed](docs/images/replay.png)](https://unlockradar-app.vercel.app/app?mode=replay) |
+| 32 cliffs in the next 7 days, snapshot of Dec 13, 15:00 UTC | STREAM: $17,657 release, 18.3× its 24h volume | NEET: claimed 16s after the cliff. 10h 56m later, the first outgoing transaction included a verified 20.01M NEET relock (78.05% of the claim) |
+
+<p align="center"><a href="https://unlockradar-app.vercel.app"><img src="docs/images/landing-phone.png" alt="Unlock Radar landing page at phone width" width="300"></a><br><sub>Landing page at phone width</sub></p>
 
 **Why it matters:** an unlock calendar tells you when tokens become claimable. It doesn't tell you whether the tokens left escrow, or whether the recipient moved them or locked them up again. On Dec 10, a scan of the Streamflow program found **41,256** open vesting contracts, **28,433** of them with locked balances across **15,630** mints, and **1,588** mints with a release due in the next seven days ([research](research/unlock-radar-report.md#feasibility-and-coverage), [snapshot](research/data/streamflow-open.json)). On May 31, **25,642,128.23** NEET became claimable. The first outgoing transaction included a verified **20.01M NEET relock (78.05% of the claim)** and a separate transfer. Details on the [methodology page](https://unlockradar-app.vercel.app/methodology).
 
