@@ -167,6 +167,10 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .status-card h2 { margin: 0 0 6px; font-size: 19px; }
 .status-card p { margin: 0 0 10px; font-size: 14px; }
 .status-card small { color: var(--muted); }
+.run-history summary { cursor: pointer; font-weight: 600; }
+.run-history ol { list-style: none; padding: 0; }
+.run-history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 18px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.run-history time { color: var(--ink); font-variant-numeric: tabular-nums; }
 .status-line { display: flex; align-items: center; gap: 8px; color: var(--ink) !important; font-weight: 650; }
 .changelog { list-style: none; padding: 0; margin: 32px 0 0; display: grid; gap: 30px; }
 .changelog > li { padding-left: 20px; border-left: 2px solid #b9c1f5; }

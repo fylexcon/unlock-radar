@@ -1,5 +1,5 @@
 import { appendFile } from "node:fs/promises";
-import { refreshedThisHour } from "../lib/cadence";
+import { refreshTrigger, shouldSkipRefresh } from "../lib/cadence";
 import { storedFeed } from "../lib/store";
 
 async function check() {
@@ -10,7 +10,7 @@ async function check() {
     console.warn("Could not verify the previous snapshot. Refresh due.");
     return undefined;
   });
-  const skip = refreshedThisHour(previous, Date.now());
+  const skip = shouldSkipRefresh(previous, Date.now(), refreshTrigger());
   await appendFile(output, `skip=${skip}\n`);
   console.log(skip ? "Already refreshed this UTC hour." : "Refresh due.");
 }

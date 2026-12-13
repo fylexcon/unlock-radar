@@ -1,3 +1,4 @@
+import { MAX_SNAPSHOT_AGE_MS } from "./cadence";
 import type { EventStateKey, Feed, RadarEvent, RadarUpdate } from "./types";
 
 export type ReplayStep = {
@@ -56,6 +57,14 @@ function formatCompactAmount(raw: string): string {
   return trimmed ? `${grouped}.${trimmed}` : grouped;
 }
 
+export function relockSummary(event: RadarEvent): string {
+  if (event.movement?.kind !== "new_lock") return "";
+  const amount = Number(event.movement.amount);
+  const display = amount >= 1_000_000 ? `${(amount / 1_000_000).toFixed(2)}M` : event.movement.amount;
+  const share = event.withdrawal && formatShare(event.movement.amount, event.withdrawal.amount);
+  return `The first outgoing transaction included a verified ${display} ${event.symbol} relock${share ? ` (${share} of the claim)` : ""}.`;
+}
+
 export function buildReplaySteps(events: RadarEvent[]): ReplayStep[] {
   const raw: ReplayStep[] = [];
   for (const event of events) {
@@ -98,7 +107,7 @@ export function buildReplaySteps(events: RadarEvent[]): ReplayStep[] {
           label: event.movement.kind === "new_lock" ? "3. Relock Confirmed" : "3. Transfer Confirmed",
           description:
             event.movement.kind === "new_lock"
-              ? `Funded new Streamflow escrow${share ? ` (equivalent to ${share} of the claim amount)` : ""}${delta ? ` ${delta} later` : ""}.`
+              ? relockSummary(event)
               : `Same-mint debit transferred from recipient account${share ? ` (equivalent to ${share} of the claim amount)` : ""}${delta ? ` ${delta} later` : ""}.`,
           symbol: event.symbol,
           stage: "movement",
@@ -127,7 +136,7 @@ export function buildReplaySteps(events: RadarEvent[]): ReplayStep[] {
 export function isActiveWarning(
   event: RadarEvent,
   referenceIso: string,
-  maxMarketAgeMs = 3 * 60 * 60 * 1000,
+  maxMarketAgeMs = MAX_SNAPSHOT_AGE_MS,
 ): boolean {
   if (event.scheduleState !== "verified") return false;
   if (event.marketState !== "fresh") return false;
@@ -260,7 +269,7 @@ export function deriveEventUpdates(
       txSignature: event.movement.signature,
       summary:
         event.movement.kind === "new_lock"
-          ? `Recipient funded a new Streamflow escrow with ${formatCompactAmount(event.movement.amount)} ${event.symbol}${share ? ` (equivalent to ${share} of the claim amount)` : ""}${delta ? ` ${delta} later` : ""}.`
+          ? relockSummary(event)
           : `Confirmed same-mint debit of ${formatCompactAmount(event.movement.amount)} ${event.symbol}${share ? ` (equivalent to ${share} of the claim amount)` : ""}${delta ? ` ${delta} later` : ""}.`,
     });
   }

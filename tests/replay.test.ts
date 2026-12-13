@@ -1,6 +1,6 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getLive, getReplay } from "../lib/feed";
+import { getLive, getReplay, withRecordedTransfers } from "../lib/feed";
 import {
   buildReplaySteps,
   deriveEventBadge,
@@ -17,6 +17,18 @@ test("replay verifies the recorded Streamflow withdrawal and new escrow deposit"
   assert.equal(event.movement?.amount, "20014555.44972");
   assert.equal(event.movement?.kind, "new_lock");
   assert.equal(event.movement?.destination, "5UUvAsz4HK2G9TDztJs8rk1n3v8ER533wdpEtinspheC");
+  assert.deepEqual(event.movement?.additionalTransfers, [
+    { amount: "100072.777248", destination: "6QCwyRK8tomtYNipZvHVzabzFDgD8txegixeDmiRpPvD" },
+  ]);
+});
+
+test("legacy receipts gain the separate transfer only for a matching relock", async () => {
+  const { events: [event] } = await getReplay();
+  assert.ok(event.movement);
+  const legacy = { ...event, movement: { ...event.movement, additionalTransfers: undefined } };
+  assert.deepEqual(withRecordedTransfers(legacy), event);
+  legacy.movement.signature = "another-signature";
+  assert.equal(withRecordedTransfers(legacy).movement?.additionalTransfers, undefined);
 });
 
 test("receipts require the relevant stream, recipient and token account", () => {
@@ -66,12 +78,12 @@ test("Finding #8 & #9: replay uses attribution-neutral claim wording and preserv
   const steps = buildReplaySteps(replay.events);
   const movementStep = steps.find((step) => step.stage === "movement");
   assert.ok(movementStep);
-  assert.match(movementStep.description, /equivalent to 78\.05% of the claim amount/);
+  assert.equal(movementStep.description, "The first outgoing transaction included a verified 20.01M NEET relock (78.05% of the claim).");
 
   const derivedUpdates = deriveEventUpdates(event, replay.checkedAt);
   const relockUpdate = derivedUpdates.find((update) => update.state === "new_lock");
   assert.ok(relockUpdate);
-  assert.match(relockUpdate.summary, /equivalent to 78\.05% of the claim amount/);
+  assert.equal(relockUpdate.summary, movementStep.description);
 
   const step0 = projectFeedAtClock(replay, steps[0].clockMs);
   const step1 = projectFeedAtClock(replay, steps[1].clockMs);

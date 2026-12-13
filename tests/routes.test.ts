@@ -61,6 +61,20 @@ test("every internal link and route answers 200 or its intended redirect", { ski
       assert.equal(response.status, 200, `${route} returned ${response.status}`);
       if (!(response.headers.get("content-type") ?? "").includes("text/html")) continue;
       const html = await response.text();
+      if (route === "/app" || route.startsWith("/app?")) {
+        const replay = route === "/app?mode=replay";
+        const markup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
+        assert.ok(!markup.includes("Loading the latest feed"));
+        assert.ok(markup.includes("Watched Escrows") && markup.includes("Verified receipts"));
+        assert.ok(markup.includes(`class="event-symbol">${replay ? "NEET" : "doge-head-coin"}`));
+        const title = replay ? "NEET relock replay" : "Live Solana unlock monitor";
+        assert.ok(markup.includes(`<title>${title}`));
+        assert.ok(markup.includes(`property="og:title" content="${title}`));
+        assert.match(markup, /property="og:image" content="[^"]*\/opengraph-image/);
+        assert.match(markup, /name="twitter:image" content="[^"]*\/opengraph-image/);
+        assert.ok(markup.includes(`/app?mode=${replay ? "replay" : "live"}"`));
+        assert.ok(markup.includes(replay ? "78.05% of the claim" : "CoinGecko liquidity warnings"));
+      }
       anchors.set(route, new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])));
       for (const link of internalLinks(html)) if (!seen.has(link)) queue.push(link);
       // Hash links on the home page must point at real sections.

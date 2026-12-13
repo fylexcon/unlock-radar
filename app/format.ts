@@ -68,11 +68,11 @@ export function formatAge(iso: string, referenceIso: string): string {
   return `${mins}m ago`;
 }
 
-export function formatTokenAmount(raw: string): string {
+export function formatTokenAmount(raw: string, precision = 4): string {
   const [whole, frac] = raw.split(".");
   const normalizedWhole = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   if (!frac) return normalizedWhole;
-  const trimmedFrac = frac.length > 4 ? frac.slice(0, 4).replace(/0+$/, "") : frac;
+  const trimmedFrac = frac.length > precision ? frac.slice(0, precision).replace(/0+$/, "") : frac;
   return trimmedFrac ? `${normalizedWhole}.${trimmedFrac}` : normalizedWhole;
 }
 

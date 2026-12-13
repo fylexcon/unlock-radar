@@ -44,7 +44,7 @@ export default function MethodologyPage() {
           <ul>
             <li><strong>Withdrawal:</strong> a successful transaction where parsed SPL instructions and exact pre/post token balances agree that the recipient received the mint.</li>
             <li><strong>Next movement:</strong> the first later transaction that lowers the balance of the same recipient token account.</li>
-            <li><strong>Relock:</strong> that movement lands in a new Streamflow escrow created in the same transaction.</li>
+            <li><strong>Relock:</strong> that transaction includes a verified deposit into a newly created Streamflow escrow. Other transfers in the same transaction are excluded from the relock amount.</li>
             <li><strong>Transfer:</strong> any other verified same-mint debit. Unlock Radar does not label it as a sale.</li>
           </ul>
           <p>If a history page is full or a transaction cannot be fetched, the outcome is <strong>history incomplete</strong>. That is never shown as &ldquo;no movement&rdquo;.</p>
@@ -55,7 +55,7 @@ export default function MethodologyPage() {
           <ul>
             <li>Coverage is a fixed Streamflow watchlist, not all of Solana. Jupiter Lock is not tracked yet.</li>
             <li>Moves from other wallets or token accounts owned by the same person are not followed.</li>
-            <li>The worker is scheduled hourly on GitHub Actions, which can delay or skip runs. The radar always shows the time of the last check.</li>
+            <li>An external scheduler triggers GitHub Actions hourly, with GitHub’s own schedule as a backup. Runs can be delayed or missed. The radar shows the time of the last check.</li>
             <li>Market figures come from one CoinGecko snapshot per run and can lag fast markets.</li>
           </ul>
           <p className="doc-note"><strong>Not financial advice.</strong> Verify every receipt on Solscan.</p>

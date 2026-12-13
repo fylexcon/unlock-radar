@@ -1,10 +1,11 @@
 ﻿import { loadEnvConfig } from "@next/env";
+import { refreshTrigger } from "../lib/cadence";
 import { refreshFeed } from "../lib/refresh";
 import { saveFeed, storedFeed } from "../lib/store";
 
 async function main() {
   loadEnvConfig(process.cwd());
-  const current = await refreshFeed(await storedFeed());
+  const current = await refreshFeed(await storedFeed(), { trigger: refreshTrigger() });
   await saveFeed(current);
   console.log(
     JSON.stringify(
@@ -15,6 +16,7 @@ async function main() {
         run: current.run
           ? {
               runNumber: current.run.runNumber,
+              trigger: current.run.trigger,
               newUpdates: current.run.newUpdates,
               suppressedDuplicates: current.run.suppressedDuplicates,
               schedulesLoaded: current.run.schedulesLoaded,

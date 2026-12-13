@@ -1,5 +1,26 @@
-import type { Feed } from "./types";
+import type { Feed, RefreshTrigger } from "./types";
 import { WATCHLIST } from "./watchlist";
+
+export const MAX_SNAPSHOT_AGE_MS = 3 * 60 * 60 * 1000;
+
+export function snapshotMode(feed: Feed, now: number): Feed["mode"] {
+  return feed.mode === "live" && now - Date.parse(feed.checkedAt) > MAX_SNAPSHOT_AGE_MS
+    ? "cached" : feed.mode;
+}
+
+export function refreshTrigger(source = process.env.RADAR_TRIGGER): RefreshTrigger {
+  if (!source) return "manual";
+  if (source === "scheduler" || source === "github-schedule" || source === "manual") return source;
+  throw new Error("Unknown refresh trigger.");
+}
+
+export function isAutomatic(trigger?: RefreshTrigger) {
+  return trigger === "scheduler" || trigger === "github-schedule";
+}
+
+export function shouldSkipRefresh(feed: Feed | undefined, now: number, trigger: RefreshTrigger) {
+  return isAutomatic(trigger) && refreshedThisHour(feed, now);
+}
 
 // A live run can still contain fallback schedules, stale prices or incomplete history.
 export function healthySnapshot(feed: Feed): boolean {
