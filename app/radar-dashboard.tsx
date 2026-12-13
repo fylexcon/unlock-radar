@@ -1,6 +1,8 @@
 "use client";
 
 
+import { Scope } from "./scope";
+import { scopeSignals } from "./scope-data";
 import { Brand, CoinGeckoBadge } from "./brand";
 
 import "./dashboard.css";
@@ -132,8 +134,25 @@ function ReplayWalkthrough({
   onNext: () => void;
   onReset: () => void;
 }) {
+  const [playing, setPlaying] = useState(false);
   const stepRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const isFinalStep = clampedStepIndex >= replaySteps.length - 1;
+
+  useEffect(() => {
+    if (!playing || isFinalStep) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const stop = () => setPlaying(false);
+    if (reduced.matches) return stop();
+    const timer = window.setTimeout(() => {
+      onSelectStep(clampedStepIndex + 1);
+      if (clampedStepIndex + 2 === replaySteps.length) stop();
+    }, 3500);
+    reduced.addEventListener("change", stop);
+    return () => {
+      window.clearTimeout(timer);
+      reduced.removeEventListener("change", stop);
+    };
+  }, [playing, clampedStepIndex, isFinalStep, onSelectStep, replaySteps.length]);
 
   function handleStepKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let targetIndex: number | null = null;
@@ -149,6 +168,7 @@ function ReplayWalkthrough({
     if (targetIndex !== null) {
       event.preventDefault();
       if (targetIndex === index) return;
+      setPlaying(false);
       onSelectStep(targetIndex);
       stepRefs.current[targetIndex]?.focus();
     }
@@ -242,10 +262,14 @@ function ReplayWalkthrough({
         </div>
 
         <div className="replay-nav" role="group" aria-label="Replay clock controls">
+          <button type="button" className="ctrl-btn play-btn" onClick={() => {
+            if (isFinalStep) onReset();
+            setPlaying(!playing);
+          }}>{playing ? "Ⅱ Pause" : "▷ Play"}</button>
           <button
             type="button"
             className="ctrl-btn"
-            onClick={clampedStepIndex > 0 ? onPrev : undefined}
+            onClick={clampedStepIndex > 0 ? () => { setPlaying(false); onPrev(); } : undefined}
             aria-disabled={clampedStepIndex === 0}
           >
             ← Prev
@@ -261,7 +285,7 @@ function ReplayWalkthrough({
           <button
             type="button"
             className={`ctrl-btn ${isFinalStep ? "ctrl-btn-reset" : ""}`}
-            onClick={clampedStepIndex > 0 ? onReset : undefined}
+            onClick={clampedStepIndex > 0 ? () => { setPlaying(false); onReset(); } : undefined}
             aria-disabled={clampedStepIndex === 0}
           >
             Reset
@@ -295,7 +319,7 @@ function ReplayWalkthrough({
                 className={`step-pill ${
                   card.isCurrent ? "current" : card.isReached ? "reached" : "unreached"
                 } ${card.isRelock ? "step-pill-relock" : ""}`}
-                onClick={() => onSelectStep(index)}
+                onClick={() => { setPlaying(false); onSelectStep(index); }}
                 onKeyDown={(event) => handleStepKeyDown(event, index)}
               >
                 <div className="step-pill-top">
@@ -1445,10 +1469,12 @@ export function RadarDashboard({
         activeEvents[0])
       : undefined;
 
-  const warningCount = useMemo(
-    () => groupSimultaneousCliffs(activeEvents, referenceIso).filter((group) => group.activeWarning).length,
+  const cliffGroups = useMemo(
+    () => groupSimultaneousCliffs(activeEvents, referenceIso),
     [activeEvents, referenceIso],
   );
+  const warningCount = cliffGroups.filter(group => group.activeWarning).length;
+  const signals = useMemo(() => scopeSignals(cliffGroups), [cliffGroups]);
   const receiptCount = activeEvents.reduce(
     (sum, event) => sum + (event.withdrawal ? 1 : 0) + (event.movement ? 1 : 0),
     0,
@@ -1489,6 +1515,7 @@ export function RadarDashboard({
       <nav className="board-nav" aria-label="Site navigation">
         <Brand />
         <div className="board-links">
+          <CoinGeckoBadge />
           <a href="/methodology">Methodology</a>
           <a href="/status">Status</a>
           <a href="/#faq">FAQ</a>
@@ -1498,7 +1525,7 @@ export function RadarDashboard({
       <header className="board-heading">
         <div>
           <h1>{viewMode === "live" ? "Unlock monitor" : "NEET replay"}</h1>
-          <p>{viewMode === "live" ? "Solana token unlocks, market warnings, and verified receipts." : "Select Next Step to follow the withdrawal and see where the tokens went."}</p>
+          <p>{viewMode === "live" ? "Solana token unlocks, market warnings, and verified receipts." : "Follow the withdrawal from the original cliff to the next verified transfer."}</p>
         </div>
         <div className="topbar-controls">
           <div className="mode-toggle" role="group" aria-label="Feed mode">
@@ -1610,6 +1637,8 @@ export function RadarDashboard({
           </div>
         </section>
       ) : null}
+
+      {viewMode === "live" && <Scope signals={signals} renderedAt={now} label={snapshotLabel} queue />}
 
       {/* KPI Strip */}
       <section className="kpi-grid" aria-label="Feed summary">
@@ -1916,7 +1945,7 @@ export function RadarDashboard({
         </div>
 
         {activeUpdates.length > 0 ? (
-          <div className="updates-list">
+          <div className="updates-list" tabIndex={activeUpdates.length > 5 ? 0 : undefined} aria-label="Recorded updates" role="region">
             {activeUpdates.slice(0, 50).map((update) => {
               const meta = UPDATE_STATE_META[update.state];
               return (

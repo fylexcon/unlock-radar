@@ -26,7 +26,7 @@ const grid = (
   </svg>
 );
 
-export function Scope({ signals, renderedAt, label }: { signals: Signal[]; renderedAt: string; label: string }) {
+export function Scope({ signals, renderedAt, label, queue = false }: { signals: Signal[]; renderedAt: string; label: string; queue?: boolean }) {
   const [clock, setClock] = useState(Date.parse(renderedAt));
   const [selected, setSelected] = useState<string>();
   useEffect(() => {
@@ -56,7 +56,7 @@ export function Scope({ signals, renderedAt, label }: { signals: Signal[]; rende
     Date.parse(signals[entered - 1]?.scheduledAt ?? renderedAt) - 7 * DAY)), [signals, passed, entered, epoch, renderedAt]);
   const current = points.find(p => p.key === selected) ?? points.find(p => p.activeWarning) ?? points[0];
 
-  return <section className="scope" aria-label="Seven-day unlock radar">
+  return <section className={queue ? "scope with-queue" : "scope"} aria-label="Seven-day unlock radar">
     <div className="scope-screen">
       <div className="scope-caption">{label}</div>
       <div className="scope-count">{points.length} cliffs</div>
@@ -80,6 +80,20 @@ export function Scope({ signals, renderedAt, label }: { signals: Signal[]; rende
       <div className="scope-key"><i /> Scheduled <i /> Warning</div>
       <span className="scope-range">7 days</span>
     </div>
+    <div className="scope-details">
+    {queue && points.length > 0 && <>
+      <h2>Next unlocks</h2>
+      <ul className="queue">
+        {points.slice(0, 4).map(point => <li key={point.key}>
+          <button type="button" aria-pressed={point === current} onClick={() => setSelected(point.key)}>
+            <strong>{point.symbol}</strong>
+            <span className={point.activeWarning ? "warn" : ""}>{point.activeWarning ? "Warning" : "Scheduled"}</span>
+            <b>{point.value}</b>
+            <Countdown at={point.scheduledAt} now={clock} />
+          </button>
+        </li>)}
+      </ul>
+    </>}
     {current ? <div className="readout">
       <div>
         <strong>{current.symbol}</strong>
@@ -89,5 +103,6 @@ export function Scope({ signals, renderedAt, label }: { signals: Signal[]; rende
       <div><Countdown at={current.scheduledAt} now={clock} /><span>{formatShortUtc(current.scheduledAt)}</span></div>
       <small>{current.volume ?? "Unavailable"} of 24h volume · {current.reserve ?? "Unavailable"} of reserves</small>
     </div> : <div className="scope-empty">No verified cliffs in the next seven days in this snapshot.</div>}
+    </div>
   </section>;
 }
