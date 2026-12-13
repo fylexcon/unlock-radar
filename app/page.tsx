@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getLive, getReplay } from "../lib/feed";
-import { healthySnapshot } from "../lib/cadence";
+import { healthySnapshot, summarizeScheduler } from "../lib/cadence";
 import { formatSimultaneousCliffLabel, groupSimultaneousCliffs } from "../lib/ranking";
 import { relockSummary } from "../lib/state";
 import { isThinPool, STREAMFLOW, THIN_POOL_RESERVE_USD } from "../lib/watchlist";
@@ -19,17 +19,19 @@ const steps = [
   ["Flag large unlocks", "CoinGecko DEX reserves and 24-hour volume put the size of each upcoming release in context and flag thin pools."],
 ];
 
-const questions = [
-  ["What does Unlock Radar do?", "It groups verified Streamflow cliffs by token mint and watches up to 25 of the highest-value priced tokens due in the next seven days (with each token expandable to its individual escrows), plus pinned escrows and recent follow-ups. Before a cliff, it compares the size of the release with DEX liquidity and trading volume. After a cliff, it looks for the withdrawal and the first outgoing transaction from the recipient token account, and links each step to the transaction on Solscan."],
-  ["What is a token unlock?", "A token unlock makes previously locked tokens available to claim. A cliff is a scheduled release at a specific time."],
-  ["What triggers a market warning?", `Upcoming verified releases for the same token mint that unlock at the exact same timestamp are summed before any threshold check. A warning fires when the combined estimated value is at least $1,000 and reaches at least 50% of aggregate DEX reserves or one times reported 24-hour volume. Tokens with aggregate DEX reserves below ${formatUsd(THIN_POOL_RESERVE_USD)} are also labeled thin pool. These ratios describe the scale of a release, not a price forecast.`],
-  ["Where does the data come from?", "Schedules, withdrawals and transfers come from finalized Solana mainnet data read over Helius JSON-RPC. Token price, aggregate DEX reserves and 24-hour volume come from the CoinGecko Pro on-chain API."],
-  ["How often is the feed checked?", "An external scheduler triggers the worker hourly, with GitHub’s schedule as a backup. The radar shows the snapshot time and labels a snapshot older than three hours as cached."],
-  ["What can a receipt prove?", "A receipt proves a withdrawal and the first same-mint debit from the recipient token account. A relock needs a matching Streamflow escrow deposit. If transaction history is incomplete, the outcome stays unknown."],
-  ["What are the limits?", "Only verified Streamflow cliffs with a CoinGecko price can enter the ranking. Recurring installments are excluded. Jupiter Lock and other vesting programs are not tracked yet. Sales through a different wallet or token account are not detected. Missing market data is shown as unavailable, never filled in."],
-  ["Is this financial advice?", "No. Unlock Radar shows public data and simple ratios. It does not predict prices or recommend trades. Verify every receipt on Solscan before acting."],
-  ["Does it need my wallet?", "No. There is no wallet connection, no sign-in and no tracking. Email is optional: the alert signup keeps only your address with our email provider, and feedback includes an email only if you add one."],
-];
+function buildQuestions(scheduleAnswer: string): [string, string][] {
+  return [
+    ["What does Unlock Radar do?", "It groups verified Streamflow cliffs by token mint and watches up to 25 of the highest-value priced tokens due in the next seven days (with each token expandable to its individual escrows), plus pinned escrows and recent follow-ups. Before a cliff, it compares the size of the release with DEX liquidity and trading volume. After a cliff, it looks for the withdrawal and the first outgoing transaction from the recipient token account, and links each step to the transaction on Solscan."],
+    ["What is a token unlock?", "A token unlock makes previously locked tokens available to claim. A cliff is a scheduled release at a specific time."],
+    ["What triggers a market warning?", `Upcoming verified releases for the same token mint that unlock at the exact same timestamp are summed before any threshold check. A warning fires when the combined estimated value is at least $1,000 and reaches at least 50% of aggregate DEX reserves or one times reported 24-hour volume. Tokens with aggregate DEX reserves below ${formatUsd(THIN_POOL_RESERVE_USD)} are also labeled thin pool. These ratios describe the scale of a release, not a price forecast.`],
+    ["Where does the data come from?", "Schedules, withdrawals and transfers come from finalized Solana mainnet data read over Helius JSON-RPC. Token price, aggregate DEX reserves and 24-hour volume come from the CoinGecko Pro on-chain API."],
+    ["How often is the feed checked?", scheduleAnswer],
+    ["What can a receipt prove?", "A receipt proves a withdrawal and the first same-mint debit from the recipient token account. A relock needs a matching Streamflow escrow deposit. If transaction history is incomplete, the outcome stays unknown."],
+    ["What are the limits?", "Only verified Streamflow cliffs with a CoinGecko price can enter the ranking. Recurring installments are excluded. Jupiter Lock and other vesting programs are not tracked yet. Sales through a different wallet or token account are not detected. Missing market data is shown as unavailable, never filled in."],
+    ["Is this financial advice?", "No. Unlock Radar shows public data and simple ratios. It does not predict prices or recommend trades. Verify every receipt on Solscan before acting."],
+    ["Does it need my wallet?", "No. There is no wallet connection, no sign-in and no tracking. Email is optional: the alert signup keeps only your address with our email provider, and feedback includes an email only if you add one."],
+  ];
+}
 
 
 export default async function HomePage({ searchParams }: {
@@ -40,6 +42,8 @@ export default async function HomePage({ searchParams }: {
 
   const [feed, replay] = await Promise.all([getLive(), getReplay()]);
   const now = new Date().toISOString();
+  const scheduler = summarizeScheduler(feed, Date.parse(now));
+  const questions = buildQuestions(scheduler.faqAnswer);
   const isLive = healthySnapshot(feed);
   const partial = feed.mode === "live" && !isLive;
   const warningGroups = feed.mode === "live"

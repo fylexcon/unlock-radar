@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cachedReason, healthySnapshot, isAutomatic, PRICE_TOLERANCE } from "../../lib/cadence";
+import { cachedReason, healthySnapshot, PRICE_TOLERANCE, summarizeScheduler } from "../../lib/cadence";
 import { getLive } from "../../lib/feed";
 import { formatAge, formatDurationBetween, formatUtcTimestamp } from "../format";
 import { SiteFooter, SiteNav } from "../site";
@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 };
 
 const TRIGGER: Record<RefreshTrigger, string> = {
-  scheduler: "External scheduler",
-  "github-schedule": "GitHub schedule (backup)",
+  scheduler: "External scheduler (trigger=scheduler)",
+  "github-schedule": "GitHub backup cron (:07/:27/:47)",
   manual: "Manual dispatch",
 };
 
@@ -24,8 +24,8 @@ export default async function StatusPage() {
   const now = new Date().toISOString();
   const run = feed.run;
   const history = feed.runHistory ?? [];
-  const automatic = history.filter((entry) => isAutomatic(entry.trigger));
-  const [latest, previous] = automatic;
+  const scheduler = summarizeScheduler(feed, Date.parse(now));
+  const { counts, latestAutomatic: latest, previousAutomatic: previous } = scheduler;
   const live = healthySnapshot(feed);
   const partial = feed.mode === "live" && !live;
   const tolerancePct = Math.round(PRICE_TOLERANCE * 100);
@@ -53,8 +53,17 @@ export default async function StatusPage() {
             </article>
           ))}
           <article className="status-card">
-            <h2>Scheduled worker</h2>
-            <p>An external scheduler triggers the worker hourly. GitHub’s own schedule runs as a backup.</p>
+            <h2>Refresh worker</h2>
+            <p className="status-line">
+              <span className={"dot " + (scheduler.externalSchedulerActive ? "dot-emerald" : counts.githubSchedule > 0 ? "dot-sky" : "dot-amber")} />
+              {scheduler.headline}
+            </p>
+            <p>{scheduler.detail}</p>
+            <dl className="trigger-counts">
+              <div><dt>External scheduler (<code>trigger=scheduler</code>)</dt><dd>{counts.scheduler}</dd></div>
+              <div><dt>GitHub backup cron (<code>:07/:27/:47</code>)</dt><dd>{counts.githubSchedule}</dd></div>
+              <div><dt>Manual runs</dt><dd>{counts.manual}</dd></div>
+            </dl>
             <a className="text-link" href="https://github.com/fylexcon/unlock-radar/actions/workflows/radar.yml">Check run history ↗</a>
             <p className="status-line">{run?.runNumber ? `Run #${run.runNumber} · ${run.newUpdates} new, ${run.suppressedDuplicates} duplicates suppressed` : "No run summary in this snapshot"}</p>
             <p>Latest run trigger: <strong>{run?.trigger ? TRIGGER[run.trigger] : "Not recorded in this snapshot"}</strong></p>
@@ -81,16 +90,29 @@ export default async function StatusPage() {
           <p>Price coverage counts upcoming escrows published in the feed, including pinned watches. The seven-day scan counts all eligible cliffs separately. A <strong>failed</strong> run leaves the previous snapshot in place as <strong>cached</strong>.</p>
         </section>
         <section aria-labelledby="last-automatic">
-          <h2 id="last-automatic">Last automatic refresh</h2>
+          <h2 id="last-automatic">Recorded cadence by trigger</h2>
+          <p>
+            Of <strong>{counts.total}</strong> recorded runs in this snapshot:{" "}
+            <strong>{counts.scheduler}</strong> external scheduler (<code>trigger=scheduler</code>),{" "}
+            <strong>{counts.githubSchedule}</strong> GitHub backup cron (<code>:07/:27/:47</code>), and{" "}
+            <strong>{counts.manual}</strong> manual.
+          </p>
           {latest ? (
             <p>
-              <strong><time dateTime={latest.at}>{formatUtcTimestamp(latest.at)}</time></strong> ({formatAge(latest.at, now)}) · {TRIGGER[latest.trigger]} · {latest.status}
+              Latest automatic run: <strong><time dateTime={latest.at}>{formatUtcTimestamp(latest.at)}</time></strong> ({formatAge(latest.at, now)}) · {TRIGGER[latest.trigger]} · {latest.status}
               {previous && <><br />Time since the preceding automatic run: {formatDurationBetween(previous.at, latest.at)?.slice(1)}.</>}
             </p>
-          ) : <p>No automatic refresh recorded in this snapshot.</p>}
+          ) : (
+            <p>
+              No automatic runs (external scheduler or GitHub backup cron) have been recorded in this snapshot yet.
+              {counts.manual > 0 ? ` ${counts.manual} manual run${counts.manual === 1 ? " is" : "s are"} recorded.` : ""}
+            </p>
+          )}
           {history.length > 0 && (
             <details className="run-history">
-              <summary>Observed cadence · {automatic.length} automatic out of {history.length} recorded runs</summary>
+              <summary>
+                Observed runs ({history.length}) · {counts.scheduler} scheduler · {counts.githubSchedule} GitHub cron · {counts.manual} manual
+              </summary>
               <ol>
                 {history.map((entry, index) => (
                   <li key={index}>

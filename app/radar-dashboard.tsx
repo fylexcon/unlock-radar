@@ -6,7 +6,7 @@ import { Brand, CoinGeckoBadge } from "./brand";
 import "./dashboard.css";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 
-import { healthySnapshot, MAX_SNAPSHOT_AGE_MS, snapshotMode } from "../lib/cadence";
+import { healthySnapshot, MAX_SNAPSHOT_AGE_MS, snapshotMode, summarizeScheduler } from "../lib/cadence";
 import type { Feed, RadarEvent } from "../lib/feed";
 import {
   formatLiquidityLine,
@@ -1429,6 +1429,10 @@ export function RadarDashboard({
 
   const run = liveFeed.run;
   const healthy = healthySnapshot(liveFeed);
+  const scheduler = useMemo(
+    () => summarizeScheduler(liveFeed, Date.parse(now)),
+    [liveFeed, now],
+  );
   const snapshotLabel = healthy ? "Fresh snapshot" : liveFeed.mode === "live" ? "Partial snapshot" : "Cached snapshot";
   const degradedSources: { label: string; lastOkAt?: string }[] = [];
   if (run?.solana.status === "error" || run?.solana.status === "partial") {
@@ -1690,7 +1694,7 @@ export function RadarDashboard({
           <div className="telemetry-item">
             <div className="telemetry-top">
               <span className="telemetry-label">Refresh schedule</span>
-              <span className="badge badge-emerald">Hourly target</span>
+              <span className={`badge badge-${scheduler.badgeTone}`}>{scheduler.badgeLabel}</span>
             </div>
             <div className="telemetry-val mono">
               {run?.runNumber
@@ -1698,7 +1702,9 @@ export function RadarDashboard({
                 : `${activeUpdates.length} persisted states`}
             </div>
             <span className="telemetry-sub">
-              Repeated observations count once
+              {scheduler.counts.total > 0
+                ? `${scheduler.counts.scheduler} scheduler · ${scheduler.counts.githubSchedule} GitHub cron · ${scheduler.counts.manual} manual`
+                : scheduler.headline}
             </span>
           </div>
         </section></details>

@@ -1,17 +1,22 @@
 import type { Metadata } from "next";
-import { PRICE_TOLERANCE } from "../../lib/cadence";
+import { PRICE_TOLERANCE, summarizeScheduler } from "../../lib/cadence";
+import { getLive } from "../../lib/feed";
 import { MAX_ESCROWS_PER_TOKEN, MAX_RANKED_ESCROWS, STREAMFLOW, THIN_POOL_RESERVE_USD } from "../../lib/watchlist";
 import { formatUsd } from "../format";
 import { CoinGeckoBadge } from "../brand";
 import { SiteFooter, SiteNav } from "../site";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Methodology | Unlock Radar",
   description: "How Unlock Radar reads Streamflow schedules, sizes unlocks against CoinGecko market data, and verifies receipts.",
 };
 
-export default function MethodologyPage() {
+export default async function MethodologyPage() {
   const tolerancePct = Math.round(PRICE_TOLERANCE * 100);
+  const feed = await getLive();
+  const scheduler = summarizeScheduler(feed, Date.now());
   return (
     <div className="landing">
       <SiteNav />
@@ -73,7 +78,7 @@ export default function MethodologyPage() {
           <ul>
             <li>The worker keeps doge-head-coin and NEET pinned and follows ranked escrows for seven days after their cliffs. These watches appear separately when outside the ranking. Jupiter Lock is not tracked.</li>
             <li>Moves from other wallets or token accounts owned by the same person are not followed.</li>
-            <li>An external scheduler triggers GitHub Actions hourly, with GitHub’s own schedule as a backup. Runs can be delayed or missed. The radar shows the time of the last check.</li>
+            <li>{scheduler.detail} Runs can be delayed or missed. The radar shows the time of the last check, and <a className="text-link" href="/status">Status</a> reports recorded run counts by trigger.</li>
             <li>Market figures come from one CoinGecko snapshot per run and can lag fast markets.</li>
           </ul>
           <p className="doc-note"><strong>Not financial advice.</strong> Verify every receipt on Solscan.</p>

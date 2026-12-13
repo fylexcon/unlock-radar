@@ -1,7 +1,33 @@
-import type { Feed, RefreshTrigger } from "./types";
+import type { Feed, RefreshTrigger, RunRecord } from "./types";
 import { MAX_RANKED_ESCROWS, rankedEscrowLimit, RANK_LIMIT, WATCHLIST, WEEK } from "./watchlist";
 
 export const MAX_SNAPSHOT_AGE_MS = 3 * 60 * 60 * 1000;
+export const RECENT_SCHEDULER_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export type TriggerCounts = {
+  scheduler: number;
+  githubSchedule: number;
+  manual: number;
+  total: number;
+};
+
+export type SchedulerSummary = {
+  counts: TriggerCounts;
+  recentSchedulerRuns: number;
+  externalSchedulerActive: boolean;
+  latestAutomatic?: RunRecord;
+  previousAutomatic?: RunRecord;
+  latestByTrigger: {
+    scheduler?: RunRecord;
+    githubSchedule?: RunRecord;
+    manual?: RunRecord;
+  };
+  headline: string;
+  detail: string;
+  faqAnswer: string;
+  badgeLabel: string;
+  badgeTone: "emerald" | "sky" | "slate";
+};
 
 export function snapshotMode(feed: Feed, now: number): Feed["mode"] {
   return feed.mode === "live" && now - Date.parse(feed.checkedAt) > MAX_SNAPSHOT_AGE_MS
@@ -29,6 +55,141 @@ export function refreshTrigger(source = process.env.RADAR_TRIGGER): RefreshTrigg
 
 export function isAutomatic(trigger?: RefreshTrigger) {
   return trigger === "scheduler" || trigger === "github-schedule";
+}
+
+export function summarizeScheduler(feed: Feed, nowMs: number): SchedulerSummary {
+  const history = feed.runHistory ?? [];
+  const counts: TriggerCounts = { scheduler: 0, githubSchedule: 0, manual: 0, total: history.length };
+  const latestByTrigger: SchedulerSummary["latestByTrigger"] = {};
+  const automatic: RunRecord[] = [];
+  let recentSchedulerRuns = 0;
+
+  for (const entry of history) {
+    if (entry.trigger === "scheduler") {
+      counts.scheduler += 1;
+      if (!latestByTrigger.scheduler) latestByTrigger.scheduler = entry;
+      const atMs = Date.parse(entry.at);
+      if (Number.isFinite(atMs) && atMs <= nowMs + 60_000 && nowMs - atMs <= RECENT_SCHEDULER_WINDOW_MS) {
+        recentSchedulerRuns += 1;
+      }
+    } else if (entry.trigger === "github-schedule") {
+      counts.githubSchedule += 1;
+      if (!latestByTrigger.githubSchedule) latestByTrigger.githubSchedule = entry;
+    } else if (entry.trigger === "manual") {
+      counts.manual += 1;
+      if (!latestByTrigger.manual) latestByTrigger.manual = entry;
+    }
+    if (isAutomatic(entry.trigger)) automatic.push(entry);
+  }
+
+  const externalSchedulerActive = recentSchedulerRuns > 0;
+  const [latestAutomatic, previousAutomatic] = automatic;
+
+  if (externalSchedulerActive) {
+    return {
+      counts,
+      recentSchedulerRuns,
+      externalSchedulerActive: true,
+      latestAutomatic,
+      previousAutomatic,
+      latestByTrigger,
+      headline: "Runs hourly via external scheduler",
+      detail:
+        "Runs hourly via an external scheduler (workflow_dispatch with trigger=scheduler), with GitHub’s backup cron (:07/:27/:47 UTC) as fallback.",
+      faqAnswer:
+        "The worker runs hourly via an external scheduler (workflow_dispatch with trigger=scheduler), with GitHub’s backup cron (:07/:27/:47 UTC) as fallback. The radar shows the snapshot time and labels a snapshot older than three hours as cached.",
+      badgeLabel: "Hourly via scheduler",
+      badgeTone: "emerald",
+    };
+  }
+
+  if (counts.scheduler > 0) {
+    return {
+      counts,
+      recentSchedulerRuns: 0,
+      externalSchedulerActive: false,
+      latestAutomatic,
+      previousAutomatic,
+      latestByTrigger,
+      headline: "Hourly scheduling is being connected",
+      detail:
+        "No external scheduler run has been recorded in the last 24 hours; hourly scheduling is being connected. Recent refreshes come from GitHub’s backup cron (:07/:27/:47 UTC) and manual runs.",
+      faqAnswer:
+        "Hourly external scheduling is being connected (no external scheduler run in the last 24 hours). Recent refreshes come from GitHub’s backup cron (:07/:27/:47 UTC) and manual runs — check /status for recorded trigger counts. Snapshots older than three hours are labeled cached.",
+      badgeLabel: counts.githubSchedule > 0 ? "GitHub backup cron" : "Manual runs",
+      badgeTone: counts.githubSchedule > 0 ? "sky" : "slate",
+    };
+  }
+
+  if (counts.githubSchedule > 0 && counts.manual > 0) {
+    return {
+      counts,
+      recentSchedulerRuns: 0,
+      externalSchedulerActive: false,
+      latestAutomatic,
+      previousAutomatic,
+      latestByTrigger,
+      headline: "Hourly scheduling is being connected",
+      detail:
+        "Hourly external scheduling is being connected. Recorded runs so far come from GitHub’s backup cron (:07/:27/:47 UTC) and manual runs.",
+      faqAnswer:
+        "Hourly external scheduling is being connected. Recorded runs so far come from GitHub’s backup cron (:07/:27/:47 UTC) and manual runs — check /status for exact counts. The radar shows the snapshot time and labels a snapshot older than three hours as cached.",
+      badgeLabel: "GitHub cron + manual",
+      badgeTone: "sky",
+    };
+  }
+
+  if (counts.githubSchedule > 0) {
+    return {
+      counts,
+      recentSchedulerRuns: 0,
+      externalSchedulerActive: false,
+      latestAutomatic,
+      previousAutomatic,
+      latestByTrigger,
+      headline: "Hourly scheduling is being connected",
+      detail:
+        "Hourly external scheduling is being connected. Recorded runs so far come from GitHub’s backup cron (:07/:27/:47 UTC).",
+      faqAnswer:
+        "Hourly external scheduling is being connected. Recorded runs so far come from GitHub’s backup cron (:07/:27/:47 UTC), with manual runs also supported — check /status for exact counts. The radar shows the snapshot time and labels a snapshot older than three hours as cached.",
+      badgeLabel: "GitHub backup cron",
+      badgeTone: "sky",
+    };
+  }
+
+  if (counts.manual > 0) {
+    return {
+      counts,
+      recentSchedulerRuns: 0,
+      externalSchedulerActive: false,
+      latestAutomatic,
+      previousAutomatic,
+      latestByTrigger,
+      headline: "Hourly scheduling is being connected",
+      detail:
+        "Hourly external scheduling is being connected. Recorded runs so far are manual runs; GitHub’s backup cron (:07/:27/:47 UTC) is configured in the workflow.",
+      faqAnswer:
+        "Hourly external scheduling is being connected. Recorded runs so far are manual runs; GitHub’s backup cron (:07/:27/:47 UTC) is configured in the workflow — check /status for exact counts. The radar shows the snapshot time and labels a snapshot older than three hours as cached.",
+      badgeLabel: "Manual runs only",
+      badgeTone: "slate",
+    };
+  }
+
+  return {
+    counts,
+    recentSchedulerRuns: 0,
+    externalSchedulerActive: false,
+    latestAutomatic,
+    previousAutomatic,
+    latestByTrigger,
+    headline: "Hourly scheduling is being connected",
+    detail:
+      "Hourly external scheduling is being connected. No recorded runs appear in this snapshot yet; GitHub’s backup cron (:07/:27/:47 UTC) and manual runs are configured in the workflow.",
+    faqAnswer:
+      "Hourly external scheduling is being connected. GitHub’s backup cron (:07/:27/:47 UTC) and manual runs are configured in the workflow — check /status for recorded run counts. The radar shows the snapshot time and labels a snapshot older than three hours as cached.",
+    badgeLabel: "No runs recorded",
+    badgeTone: "slate",
+  };
 }
 
 export function shouldSkipRefresh(feed: Feed | undefined, now: number, trigger: RefreshTrigger) {

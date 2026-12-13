@@ -1,6 +1,6 @@
 # Keeping the monitor current
 
-Upstash QStash triggers [Refresh Unlock Radar](../.github/workflows/radar.yml) hourly. GitHub’s schedule provides backup checks at 07, 27 and 47 minutes past each UTC hour. Both use the same GitHub Actions worker and concurrency group. Runs can be delayed or missed.
+[Refresh Unlock Radar](../.github/workflows/radar.yml) supports three triggers: an external hourly scheduler (`workflow_dispatch` with `trigger=scheduler`, currently being connected), GitHub’s backup cron at 07, 27, and 47 minutes past each UTC hour (`github-schedule`), and manual dispatches (`manual`). All use the same GitHub Actions worker and concurrency group. Runs can be delayed or missed, and `/status` reports which triggers have actually run.
 
 ## External dispatch
 
@@ -16,7 +16,7 @@ For either automatic source, the [cadence check](../lib/cadence.ts) reads the pr
 
 ## Evidence
 
-The [status page](https://unlockradar-app.vercel.app/status) shows the latest trigger, the most recent automatic attempt and its outcome, and the spacing of recorded runs. The feed keeps up to 24 published summaries, newest first. An outage can leave a failed attempt with a newer timestamp than the preserved snapshot. Skipped jobs and failures before publication are visible only in [workflow history](https://github.com/fylexcon/unlock-radar/actions/workflows/radar.yml). Older snapshots have no inferred trigger history.
+The [status page](https://unlockradar-app.vercel.app/status) counts recorded runs by trigger (`scheduler`, `github-schedule`, and `manual`), claims hourly external scheduling only when recent `scheduler` runs are recorded, and shows the latest automatic attempt and run spacing. The feed keeps up to 24 published summaries, newest first. An outage can leave a failed attempt with a newer timestamp than the preserved snapshot. Skipped jobs and failures before publication are visible only in [workflow history](https://github.com/fylexcon/unlock-radar/actions/workflows/radar.yml). Older snapshots have no inferred trigger history.
 
 ## Manual recovery
 
