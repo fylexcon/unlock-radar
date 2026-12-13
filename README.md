@@ -179,7 +179,7 @@ Snapshots are written to `.radar/feed.json`, or to Supabase when `SUPABASE_URL` 
 - **Scoped coverage.** Up to 25 priced tokens (grouped by mint, expandable to their individual Streamflow cliffs) due in seven days, pinned examples and recent follow-ups. Paused, rate-modified and unsupported schedules are excluded.
 - **Streamflow only.** Jupiter Lock and other vesting programs aren't tracked yet.
 - **One token account.** Receipts follow the recipient's token account only. Moves through other wallets or token accounts aren't followed, and a transfer is never labeled a sale.
-- **Timing can vary.** External hourly scheduling (`workflow_dispatch` with `trigger=scheduler`) is the primary trigger, with GitHub’s backup cron (`:07`, `:27`, `:47` UTC) and manual dispatches as fallbacks; the status page shows which of these have actually run. Automatic triggers skip an hour that already has a healthy snapshot. The [status page](https://unlockradar-app.vercel.app/status) counts recorded runs by trigger (external scheduler, GitHub backup cron, and manual), claims hourly external scheduling only when recent scheduler runs are recorded, and marks snapshots older than three hours as cached. See the [run history](https://github.com/fylexcon/unlock-radar/actions/workflows/radar.yml) and [refresh rules](docs/refresh-trigger.md).
+- **Timing can vary.** External hourly scheduling (`workflow_dispatch` with `trigger=scheduler`) is the primary trigger, with GitHub’s backup cron (`:07`, `:27`, `:47` UTC) and manual dispatches as fallbacks; the status page shows which of these have actually run. Automatic triggers skip an hour that already has a healthy snapshot. The [status page](https://unlockradar-app.vercel.app/status) counts recorded runs by trigger (external scheduler, GitHub backup cron, and manual), claims hourly external scheduling only after three consecutive scheduler runs 45–75 minutes apart (the newest at most 90 minutes old), and otherwise shows a warming-up count, and marks snapshots older than three hours as cached. See the [run history](https://github.com/fylexcon/unlock-radar/actions/workflows/radar.yml) and [refresh rules](docs/refresh-trigger.md).
 - **One market snapshot per run.** Market figures can lag fast markets, and the historical NEET replay is never priced with current data.
 - **Not financial advice.** The ratios show the scale of a release, not where the price will go.
 
@@ -192,7 +192,7 @@ Snapshots are written to `.radar/feed.json`, or to Supabase when `SUPABASE_URL` 
 - **[GitHub Actions](https://github.com/features/actions)**: the scheduled worker ([`radar.yml`](.github/workflows/radar.yml)).
 - **[Vercel](https://vercel.com)**: hosting for the site and the form routes.
 - **[Resend](https://resend.com)**: feedback email and alert sign-ups ([`lib/feedback.ts`](lib/feedback.ts)).
-- **[Upstash](https://upstash.com)**: Redis for shared rate limits on the forms ([`lib/form-rate-limit.ts`](lib/form-rate-limit.ts)), with QStash external hourly dispatch being connected.
+- **[Upstash](https://upstash.com)**: Redis for shared rate limits on the forms ([`lib/form-rate-limit.ts`](lib/form-rate-limit.ts)), and QStash as the external hourly dispatcher (a schedule at minute 0 of every UTC hour).
 
 ## Team
 

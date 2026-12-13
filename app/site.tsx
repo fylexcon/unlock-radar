@@ -13,6 +13,7 @@ export function SiteNav() {
         <a href="/methodology">Methodology</a>
         <a href="/#faq">FAQ</a>
         <a href="/status">Status</a>
+        <a href="/ledger">Outcomes</a>
       </nav>
       <a className="button button-small" href="/app?mode=live">Open radar <span aria-hidden="true">→</span></a>
     </header>
@@ -40,6 +41,7 @@ export function SiteFooter() {
           <h2>Trust</h2>
           <a href="/methodology">Methodology</a>
           <a href="/status">Status</a>
+          <a href="/ledger">Outcomes ledger</a>
           <a href="/changelog">Changelog</a>
           <a href="/#feedback">Feedback</a>
           <a href="/#alerts">Email alerts</a>

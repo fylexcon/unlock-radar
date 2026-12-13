@@ -8,7 +8,7 @@ Unlock Radar monitors a fixed watchlist of Streamflow vesting escrows on Solana.
 
 ## How the agent works
 
-The [worker](../.github/workflows/radar.yml) supports an external hourly dispatch (`workflow_dispatch` with `trigger=scheduler`, currently being connected), GitHub’s backup cron at `:07/:27/:47` UTC, and manual runs. Automatic runs skip a UTC hour that already has a healthy snapshot. Partial checks stay eligible for retry. The [state engine](../lib/state.ts) records each event state once, so repeated observations do not duplicate alerts. The status page counts recorded runs by trigger, claims hourly external scheduling only when recent scheduler runs exist, and reports actual refresh times, sources, outcomes and suppressed duplicates. Snapshots older than three hours are labeled cached.
+The [worker](../.github/workflows/radar.yml) supports an external hourly dispatch (`workflow_dispatch` with `trigger=scheduler`, sent hourly by an Upstash QStash schedule), GitHub’s backup cron at `:07/:27/:47` UTC, and manual runs. Automatic runs skip a UTC hour that already has a healthy snapshot. Partial checks stay eligible for retry. The [state engine](../lib/state.ts) records each event state once, so repeated observations do not duplicate alerts. The status page counts recorded runs by trigger, claims hourly external scheduling only after three consecutive scheduler runs 45–75 minutes apart (the newest at most 90 minutes old), and otherwise shows a warming-up count, and reports actual refresh times, sources, outcomes and suppressed duplicates. Snapshots older than three hours are labeled cached.
 
 ## Advance warnings
 

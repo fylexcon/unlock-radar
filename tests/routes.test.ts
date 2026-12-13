@@ -18,7 +18,7 @@ const REDIRECTS: Record<string, string> = {
   "/?mode=live": "/app?mode=live",
   "/?mode=replay": "/app?mode=replay",
 };
-const SEEDS = ["/", "/app", "/app?mode=live", "/app?mode=replay", "/methodology", "/status", "/changelog",
+const SEEDS = ["/", "/app", "/app?mode=live", "/app?mode=replay", "/methodology", "/status", "/ledger", "/changelog",
   "/feed.xml", "/robots.txt", "/sitemap.xml", "/icon.svg", "/opengraph-image", "/brand/coingecko.svg"];
 
 async function waitForServer(server: ChildProcess) {
@@ -124,6 +124,12 @@ test("every internal link and route answers 200 or its intended redirect", { ski
         assert.match(markup, /name="twitter:image" content="[^"]*\/opengraph-image/);
         assert.ok(markup.includes(`/app?mode=${replay ? "replay" : "live"}"`));
         assert.ok(markup.includes(replay ? "78.05% of the claim" : "CoinGecko liquidity warnings"));
+      }
+      if (route === "/ledger") {
+        assert.ok(html.includes("What happened after each warning"));
+        assert.ok(html.includes("Powered by <strong>CoinGecko</strong>"));
+        assert.ok(html.includes('href="/feed.xml"') && html.includes('href="/status"'));
+        assert.ok(html.includes("Historical example"));
       }
       anchors.set(route, new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])));
       for (const link of internalLinks(html)) if (!seen.has(link)) queue.push(link);
