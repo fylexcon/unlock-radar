@@ -326,7 +326,7 @@ test("summarizeScheduler counts runs by trigger and claims hourly external sched
   assert.equal(activeScheduler.recentSchedulerRuns, 3);
   assert.deepEqual(activeScheduler.counts, { scheduler: 3, githubSchedule: 1, manual: 1, total: 5 });
   assert.match(activeScheduler.headline, /Runs hourly via external scheduler/);
-  assert.match(activeScheduler.detail, /last 3 scheduler runs were 45–75 minutes apart, the latest 47 min ago/);
+  assert.match(activeScheduler.detail, /3 scheduler runs in a row, each 45–75 minutes after the previous \(runs closer together count once\), the latest 47 min ago/);
   assert.equal(activeScheduler.badgeLabel, "Hourly via scheduler");
 });
 
@@ -370,7 +370,7 @@ test("14:00, 15:00 and 16:00 is hourly; a test run between them counts once", ()
   assert.equal(hourly.cadence.hourlyIntervals, 2);
   assert.equal(hourly.recentSchedulerRuns, 3);
   assert.equal(hourly.headline, "Runs hourly via external scheduler");
-  assert.match(hourly.faqAnswer, /confirmed by 3 consecutive scheduler runs 45–75 minutes apart/);
+  assert.match(hourly.faqAnswer, /confirmed by 3 scheduler runs in a row, each 45–75 minutes after the previous/);
 
   // The real feed's pattern continued: 13:58 test, 14:00, 15:00, 16:00.
   const withTest = cadenceAt("2026-12-13T16:05:00Z", [
@@ -378,6 +378,8 @@ test("14:00, 15:00 and 16:00 is hourly; a test run between them counts once", ()
   ]);
   assert.equal(withTest.cadence.state, "hourly");
   assert.equal(withTest.recentSchedulerRuns, 4);
+  assert.match(withTest.detail, /3 scheduler runs in a row, each 45–75 minutes after the previous \(runs closer together count once\)/);
+  assert.doesNotMatch(withTest.detail, /last 4/);
 
   // A test run 30 minutes after a cron run never forms an interval, and never breaks one.
   const midTest = cadenceAt("2026-12-13T16:05:00Z", [
@@ -389,6 +391,7 @@ test("14:00, 15:00 and 16:00 is hourly; a test run between them counts once", ()
     ["2026-12-13T16:20:00Z"], ["2026-12-13T16:00:00Z"], ["2026-12-13T15:00:00Z"], ["2026-12-13T14:00:00Z"],
   ]);
   assert.equal(lateTest.cadence.state, "hourly");
+  assert.match(lateTest.detail, /3 scheduler runs in a row/);
 
   // Unsorted history gives the same answer.
   const unsorted = cadenceAt("2026-12-13T16:20:00Z", [["2026-12-13T15:00:00Z"], ["2026-12-13T16:00:00Z"], ["2026-12-13T14:00:00Z"]]);
@@ -417,6 +420,7 @@ test("hourly interval bounds are inclusive at 45 and 75 minutes; 44:59 collapses
     [["2026-12-13T16:16:00Z"], ["2026-12-13T15:16:00Z"], ["2026-12-13T14:00:00Z"]]);
   assert.equal(broken.cadence.state, "warming_up");
   assert.equal(broken.cadence.hourlyIntervals, 1);
+  assert.match(broken.detail, /confirmed after three consecutive hourly runs \(45–75 minutes apart\)\. So far 2 runs in a row are hourly\./);
   // Older hourly runs followed by a gap do not count toward the current cadence.
   assert.equal(cadenceAt("2026-12-13T15:30:00Z",
     [["2026-12-13T15:20:00Z"], ["2026-12-13T12:00:00Z"], ["2026-12-13T11:00:00Z"], ["2026-12-13T10:00:00Z"]]).cadence.state, "warming_up");
@@ -428,6 +432,8 @@ test("the newest scheduler run must be at most 90 minutes old; a long silence is
   const late = cadenceAt("2026-12-13T17:31:00Z", runs);
   assert.equal(late.cadence.state, "warming_up");
   assert.match(late.detail, /the latest 91 min ago/);
+  assert.match(late.detail, /hourly status also needs the latest scheduler run to be at most 90 minutes old/);
+  assert.doesNotMatch(late.detail, /confirmed after three consecutive/);
   // Big gap: one run 5h ago, one 2 min ago -> warming up, gap reported.
   const gap = cadenceAt("2026-12-13T19:02:00Z", [["2026-12-13T19:00:00Z"], ["2026-12-13T14:00:00Z"]]);
   assert.equal(gap.cadence.state, "warming_up");

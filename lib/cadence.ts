@@ -185,9 +185,9 @@ export function summarizeScheduler(feed: Feed, nowMs: number): SchedulerSummary 
       ...base,
       headline: "Runs hourly via external scheduler",
       detail:
-        `Runs hourly via an external scheduler (workflow_dispatch with trigger=scheduler): the last ${runs} scheduler runs were 45–75 minutes apart, the latest ${ago}. ${BACKUP_CRON} is the fallback.`,
+        `Runs hourly via an external scheduler (workflow_dispatch with trigger=scheduler): ${runs} scheduler runs in a row, each 45–75 minutes after the previous (runs closer together count once), the latest ${ago}. ${BACKUP_CRON} is the fallback.`,
       faqAnswer:
-        `The worker runs hourly via an external scheduler (workflow_dispatch with trigger=scheduler), confirmed by ${runs} consecutive scheduler runs 45–75 minutes apart, with ${BACKUP_CRON} as fallback. ${CACHED_NOTE}`,
+        `The worker runs hourly via an external scheduler (workflow_dispatch with trigger=scheduler), confirmed by ${runs} scheduler runs in a row, each 45–75 minutes after the previous, with ${BACKUP_CRON} as fallback. ${CACHED_NOTE}`,
       badgeLabel: "Hourly via scheduler",
       badgeTone: "emerald",
     };
@@ -200,7 +200,10 @@ export function summarizeScheduler(feed: Feed, nowMs: number): SchedulerSummary 
       : gaps.length > 1 ? ` (gaps, newest first: ${gaps.join(", ")})` : "";
     const observed =
       `${n} scheduler run${n === 1 ? "" : "s"} recorded in the last 6h${spacing}, the latest ${ago}.`;
-    const rule = "Hourly status is confirmed after three consecutive hourly runs (45–75 minutes apart).";
+    const rule = cadence.hourlyIntervals >= SCHEDULER_HOURLY_MIN_INTERVALS
+      ? "Hourly runs were recorded, but hourly status also needs the latest scheduler run to be at most 90 minutes old."
+      : "Hourly status is confirmed after three consecutive hourly runs (45–75 minutes apart)." +
+        (cadence.hourlyIntervals === 1 ? " So far 2 runs in a row are hourly." : "");
     return {
       ...base,
       headline: "External scheduler warming up",
