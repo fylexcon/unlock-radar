@@ -303,6 +303,18 @@ test("run history starts with observed triggers only, keeps 24 attempts and time
   assert.deepEqual(feed.runHistory, [{
     at: "2026-12-10T10:00:00.000Z", trigger: "scheduler", status: "healthy",
     newUpdates: 0, suppressedDuplicates: 4,
+    decisions: {
+      candidatesFound: 0,
+      unpricedCandidates: 0,
+      cliffGroupsEvaluated: 1,
+      belowThresholdGroups: 0,
+      withinMarketLimitsGroups: 0,
+      indeterminateGroups: 0,
+      thinPoolGroups: 0,
+      warningsActive: 1,
+      warnedSymbols: [DOGE.symbol],
+      pendingFollowUps: 0,
+    },
   }]);
   for (let hour = 2; hour <= 24; hour++) {
     feed = await refreshFeed(feed, {
@@ -318,6 +330,7 @@ test("run history starts with observed triggers only, keeps 24 attempts and time
   assert.equal(failed.runHistory?.[0].at, failed.lastAttemptAt);
   assert.equal(failed.runHistory?.[0].status, "failed");
   assert.equal(failed.runHistory?.[0].trigger, "scheduler");
+  assert.equal(failed.runHistory?.[0].decisions, undefined);
   assert.equal(failed.runHistory?.at(-1)?.trigger, "github-schedule");
   assert.equal(failed.runHistory?.at(-1)?.at, "2026-12-10T11:00:00.000Z");
 });

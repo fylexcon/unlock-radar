@@ -1,5 +1,6 @@
 ﻿import { decodeCliff, discoverCliffs, readPriorWatches, type Rpc } from "./discovery";
 import { healthySnapshot, meetsPriceTolerance } from "./cadence";
+import { computeRunDecisions, summarizeRecordDecisions } from "./decisions";
 import { mergeUpdates } from "./state";
 import { observeMovement, observeWithdrawal, formatAmount, type Transaction } from "./transactions";
 import {
@@ -360,13 +361,14 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
 
   function recordRun(snapshot: Feed & { run: RunSummary }): Feed {
     const trigger = options?.trigger ?? "manual";
-    const { newUpdates, suppressedDuplicates } = snapshot.run;
+    const { newUpdates, suppressedDuplicates, decisions } = snapshot.run;
     const record: RunRecord = {
       at: nowIso,
       trigger,
       status: snapshot.mode === "cached" ? "failed" : healthySnapshot(snapshot) ? "healthy" : "partial",
       newUpdates,
       suppressedDuplicates,
+      ...(decisions ? { decisions: summarizeRecordDecisions(decisions) } : {}),
     };
     return {
       ...snapshot,
@@ -770,6 +772,7 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
   const history = previous?.updates?.filter(update =>
     watchedIds.has(update.eventId) || nowMs - Date.parse(update.recordedAt) <= 30 * 86_400_000);
   const { updates, newUpdates, suppressedDuplicates } = mergeUpdates(history, events, nowIso);
+  const decisions = computeRunDecisions(events, nowIso, ranking);
   const run: RunSummary = {
     runNumber: (previous?.run?.runNumber ?? 0) + 1,
     checkedAt: snapshotCheckedAt,
@@ -780,6 +783,7 @@ export async function refreshFeed(previous?: Feed, options?: RefreshOptions): Pr
     schedulesLoaded,
     upcomingPriced,
     followUps,
+    decisions,
     solana: solanaHealth,
     coingecko: coingeckoHealth,
   };
