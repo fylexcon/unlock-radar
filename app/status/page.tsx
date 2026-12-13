@@ -109,6 +109,7 @@ export default async function StatusPage() {
                 <time dateTime={feed.checkedAt}>{formatUtcTimestamp(feed.checkedAt)}</time>
                 {run.trigger ? ` (${TRIGGER[run.trigger]})` : ""}.
                 {resolvedDecisions?.source === "derived" ? " Derived directly from this snapshot’s recorded events and scan summary." : ""}
+                {" "}See what happened after each warning in the <a className="text-link" href="/ledger">outcomes ledger</a>.
               </p>
               <div className="decision-grid">
                 <article className="decision-card">

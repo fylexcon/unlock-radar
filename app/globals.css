@@ -320,3 +320,4 @@ body { background-image: radial-gradient(ellipse 52% 660px at 72% 310px, #0e3b35
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+.decision-band-links { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }

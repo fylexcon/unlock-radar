@@ -107,7 +107,10 @@ export default async function HomePage({ searchParams }: {
               <p className="eyebrow">Latest agent run {!!feed.run?.runNumber && "#" + feed.run.runNumber}</p>
               <h2 id="decisions-heading">What the agent decided</h2>
             </div>
-            <a className="text-link" href="/status#agent-decisions">Run history <span aria-hidden="true">↗</span></a>
+            <div className="decision-band-links">
+              <a className="text-link" href="/status#agent-decisions">Run history <span aria-hidden="true">↗</span></a>
+              <a className="text-link" href="/ledger">Outcomes ledger <span aria-hidden="true">↗</span></a>
+            </div>
           </div>
           <RunPulse history={feed.runHistory} />
           {decisions && feed.run ? (
