@@ -1,6 +1,6 @@
 import type { AgentReasoning, CheckResult, Confidence, DecisionCheck } from "../lib/reasoning";
 
-const RESULT_LABEL: Record<CheckResult, string> = { hit: "crossed", clear: "under", unknown: "no data" };
+const RESULT_LABEL: Record<CheckResult, string> = { hit: "met", clear: "not met", unknown: "no data" };
 const CONFIDENCE_BARS: Record<Confidence, number> = { high: 3, medium: 2, low: 1 };
 
 export function ConfidenceMeter({ level }: { level: Confidence }) {
