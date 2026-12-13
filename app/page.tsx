@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getLive, getReplay } from "../lib/feed";
 import { healthySnapshot, summarizeScheduler } from "../lib/cadence";
+import { resolveRunDecisions } from "../lib/decisions";
 import { formatSimultaneousCliffLabel, groupSimultaneousCliffs } from "../lib/ranking";
 import { relockSummary } from "../lib/state";
 import { isThinPool, STREAMFLOW, THIN_POOL_RESERVE_USD } from "../lib/watchlist";
@@ -44,6 +45,13 @@ export default async function HomePage({ searchParams }: {
   const now = new Date().toISOString();
   const scheduler = summarizeScheduler(feed, Date.parse(now));
   const questions = buildQuestions(scheduler.faqAnswer);
+  const resolvedDecisions = resolveRunDecisions(feed);
+  const decisions = resolvedDecisions?.decisions;
+  const totalPendingFollowUps = decisions
+    ? decisions.pendingFollowUps.awaitingClaim +
+      decisions.pendingFollowUps.awaitingMovement +
+      decisions.pendingFollowUps.retryHistory
+    : 0;
   const isLive = healthySnapshot(feed);
   const partial = feed.mode === "live" && !isLive;
   const warningGroups = feed.mode === "live"
@@ -142,6 +150,72 @@ export default async function HomePage({ searchParams }: {
               <li key={title}><span className="process-index">{index + 1}</span><h3>{title}</h3><p>{description}</p></li>
             ))}
           </ol>
+        </section>
+        <section className="landing-section decision-band wrap" id="decisions" aria-labelledby="decisions-heading">
+          <div className="decision-band-head">
+            <div>
+              <p className="eyebrow">Latest agent run</p>
+              <h2 id="decisions-heading">What the agent decided.</h2>
+            </div>
+            <a className="text-link" href="/status#agent-decisions">Full per-run trail on Status <span aria-hidden="true">↗</span></a>
+          </div>
+          {decisions && feed.run ? (
+            <div className="decision-grid">
+              <article className="decision-card">
+                <h3>Found</h3>
+                <p>
+                  {decisions.candidatesFound !== undefined
+                    ? `${decisions.candidatesFound} eligible 7-day cliffs scanned (${decisions.pricedCandidates ?? 0} priced${decisions.pricedTokens !== undefined ? ` across ${decisions.pricedTokens} tokens` : ""}). `
+                    : `${feed.run.schedulesLoaded}/${feed.run.watchlistTotal} watched schedules verified. `}
+                  Evaluated <strong>{decisions.cliffGroupsEvaluated}</strong> upcoming cliff group{decisions.cliffGroupsEvaluated === 1 ? "" : "s"}
+                  {decisions.simultaneousGroups > 0 ? ` (${decisions.simultaneousGroups} combining same-time releases)` : ""}.
+                </p>
+              </article>
+              <article className="decision-card">
+                <h3>Rejected &amp; filtered</h3>
+                <p>
+                  {decisions.unpricedCandidates !== undefined ? `${decisions.unpricedCandidates} unpriced · ` : ""}
+                  {decisions.belowThresholdGroups} below $1,000 floor ·{" "}
+                  {decisions.withinMarketLimitsGroups} within market limits
+                  {decisions.indeterminateGroups > 0 ? ` · ${decisions.indeterminateGroups} indeterminate` : ""}
+                  {decisions.thinPoolGroups > 0 ? ` · ${decisions.thinPoolGroups} in thin pools` : ""}
+                  {` · ${feed.run.suppressedDuplicates} duplicate states suppressed`}.
+                </p>
+              </article>
+              <article className="decision-card">
+                <h3>Warned about</h3>
+                {decisions.warningsActive > 0 ? (
+                  <p>
+                    <strong>{decisions.warningsActive}</strong> active cliff warning{decisions.warningsActive === 1 ? "" : "s"}:{" "}
+                    {decisions.warned
+                      .slice(0, 4)
+                      .map((item) =>
+                        `${item.symbol} (${formatUsd(item.combinedEstimatedUsd)}${item.releaseCount > 1 ? `, ${item.releaseCount} combined` : ""}${item.thinPool ? ", thin pool" : ""})`,
+                      )
+                      .join(" · ")}
+                    {decisions.warningsActive > 4 ? ` · +${decisions.warningsActive - 4} more` : ""}.
+                  </p>
+                ) : (
+                  <p>No upcoming verified cliff exceeded the warning threshold in Run #{feed.run.runNumber}.</p>
+                )}
+              </article>
+              <article className="decision-card">
+                <h3>Checking next</h3>
+                <p>
+                  <strong>{totalPendingFollowUps}</strong> pending post-cliff follow-up{totalPendingFollowUps === 1 ? "" : "s"} ({decisions.pendingFollowUps.awaitingClaim} awaiting claim, {decisions.pendingFollowUps.awaitingMovement} post-claim watch, {decisions.pendingFollowUps.retryHistory} history retries).
+                  {decisions.nextUpcomingAt && decisions.nextUpcomingSymbol
+                    ? ` Next upcoming cliff: ${decisions.nextUpcomingSymbol} at ${formatShortUtc(decisions.nextUpcomingAt)}.`
+                    : ""}
+                </p>
+              </article>
+            </div>
+          ) : (
+            <p className="decision-empty">
+              {feed.run?.runNumber === 0
+                ? "Showing bundled recorded fixtures — no live worker run is recorded in this environment yet."
+                : "The latest run failed before completing live checks, leaving the previous snapshot preserved."}
+            </p>
+          )}
         </section>
         <section className="proof-band wrap" id="proof">
           <div>

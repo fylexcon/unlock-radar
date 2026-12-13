@@ -174,7 +174,20 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .run-history summary { cursor: pointer; font-weight: 600; }
 .run-history ol { list-style: none; padding: 0; }
 .run-history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 18px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.run-history .run-history-item { display: grid; gap: 6px; }
+.run-history .run-history-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 18px; }
+.run-history .run-decision-line { margin: 0; font-size: 13px; color: var(--muted); }
 .run-history time { color: var(--ink); font-variant-numeric: tabular-nums; }
+.decision-band { border-top: 1px solid var(--line); }
+.decision-band-head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 14px 20px; }
+.decision-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+.decision-card { padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); min-width: 0; overflow-wrap: anywhere; }
+.decision-card h3 { margin: 0 0 10px; font: 660 18px/1.2 var(--display); letter-spacing: -.02em; color: var(--ink); }
+.decision-card p { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+.decision-card p:last-child { margin-bottom: 0; }
+.decision-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+.decision-list strong { color: var(--ink); }
+.decision-empty { margin-top: 16px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 14px; }
 .status-line { display: flex; align-items: center; gap: 8px; color: var(--ink) !important; font-weight: 650; }
 .changelog { list-style: none; padding: 0; margin: 32px 0 0; display: grid; gap: 30px; }
 .changelog > li { padding-left: 20px; border-left: 2px solid #b9c1f5; }
@@ -209,6 +222,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 }
 @media (max-width: 700px) {
   .feedback-section { grid-template-columns: 1fr; gap: 22px; }
+  .decision-grid { grid-template-columns: 1fr; }
   .doc-page { padding-block: 40px 24px; }
   .footer-grid { padding-block: 36px 20px; gap: 26px; }
 }
