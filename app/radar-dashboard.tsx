@@ -1780,7 +1780,8 @@ export function RadarDashboard({
                   : undefined;
               const multiReleaseCount = group.cliffGroups.filter((c) => c.releaseCount > 1).length;
               return (
-              <details className="ranked-cliff" key={group.mint} data-feed-item={rankedIndex}>
+              <div className="feed-item" key={group.mint} data-feed-item={rankedIndex}>
+              <details className="ranked-cliff">
                 <summary>
                   <span className="rank-number mono">#{group.rank}</span>
                   <span className="rank-asset">
@@ -1843,6 +1844,7 @@ export function RadarDashboard({
                   )}
                 </div>
               </details>
+              </div>
               );
             })}
           </section>
