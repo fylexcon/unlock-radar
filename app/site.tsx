@@ -1,4 +1,5 @@
 import { Brand, CoinGeckoBadge } from "./brand";
+import { Contours } from "./art";
 
 export const REPO_URL = process.env.PUBLIC_REPO_URL?.startsWith("https://github.com/")
   ? process.env.PUBLIC_REPO_URL
@@ -23,6 +24,7 @@ export function SiteNav() {
 export function SiteFooter() {
   return (
     <footer className="site-footer-full">
+      <Contours />
       <div className="wrap footer-grid">
         <div className="footer-brand">
           <Brand />

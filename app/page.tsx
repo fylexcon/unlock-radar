@@ -6,7 +6,8 @@ import { groupSimultaneousCliffs } from "../lib/ranking";
 import { relockSummary } from "../lib/state";
 import { STREAMFLOW, THIN_POOL_RESERVE_USD } from "../lib/watchlist";
 import { Scope } from "./scope";
-import { scopeSignals } from "./scope-data";
+import { DAY, scopeSignals } from "./scope-data";
+import { ReceiptArc, RunMandala, ShareDial, SignalArcs, SonarRings, SourceMap, StepGlyph, UnlockSkyline } from "./art";
 import { RunPulse } from "./run-pulse";
 import { CoinGeckoBadge } from "./brand";
 import { FeedbackForm } from "./feedback-form";
@@ -59,6 +60,15 @@ export default async function HomePage({ searchParams }: {
   const partial = feed.mode === "live" && !isLive;
   const groups = groupSimultaneousCliffs(feed.events, now);
   const warningGroups = groups.filter(group => group.activeWarning);
+  const signals = scopeSignals(groups);
+  const nowMs = Date.parse(now);
+  const inRadarWindow = (at: string) => {
+    const left = Date.parse(at) - nowMs;
+    return left > 0 && left <= 7 * DAY;
+  };
+  const radarCliffs = signals.filter(signal => inRadarWindow(signal.scheduledAt)).length;
+  const warningsInWindow = warningGroups.filter(group => inRadarWindow(group.scheduledAt)).length;
+  const warningsLater = warningGroups.length - warningsInWindow;
   const proof = replay.events[0];
   const share = proof?.withdrawal && proof?.movement?.kind === "new_lock"
     ? formatPercentShare(proof.movement.amount, proof.withdrawal.amount)
@@ -88,21 +98,45 @@ export default async function HomePage({ searchParams }: {
             </div>
             <CoinGeckoBadge />
           </div>
-          <Scope signals={scopeSignals(groups)} renderedAt={now} label={isLive ? "Live feed" : partial ? "Partial feed" : "Cached feed"} />
+          <Scope signals={signals} renderedAt={now} label={isLive ? "Live feed" : partial ? "Partial feed" : "Cached feed"} />
         </section>
         <div className="stats-band">
+          <div className="skyline-wrap wrap">
+            <UnlockSkyline points={signals} renderedAt={now} />
+            <div className="skyline-axis" aria-hidden="true"><span>Now</span><span>+7 days</span></div>
+          </div>
           <dl className="landing-stats wrap">
             {feed.run?.ranking && <div><dt>Eligible 7-day cliffs</dt><dd>{feed.run.ranking.candidates}</dd></div>}
             <div><dt>Watched escrows</dt><dd>{feed.events.length}</dd></div>
             <div>
               <dt>All active warnings{partial ? " · Partial coverage could undercount warnings" : ""}</dt>
               <dd>{isLive ? warningGroups.length : "Unavailable"}</dd>
+              {isLive && warningGroups.length > 0 && (
+                <dd className="stat-note">{warningsInWindow} on the 7-day radar{warningsLater > 0 ? ` · ${warningsLater} later` : ""}</dd>
+              )}
             </div>
             <div><dt>Snapshot{isLive ? "" : partial ? " · Partial" : " · Cached"}</dt><dd><a className="check-link" href="/status"><time dateTime={feed.checkedAt}>{formatShortUtc(feed.checkedAt)}</time> <span aria-hidden="true">↗</span></a></dd></div>
           </dl>
         </div>
         <section className="landing-section decision-band wrap" id="decisions" aria-labelledby="decisions-heading">
           <div className="decision-band-head">
+            {decisions && (
+              <figure className="run-art">
+                <RunMandala mix={{
+                  warned: decisions.warningsActive,
+                  within: decisions.withinMarketLimitsGroups,
+                  below: decisions.belowThresholdGroups,
+                  indeterminate: decisions.indeterminateGroups,
+                  total: decisions.cliffGroupsEvaluated,
+                }} />
+                <figcaption>
+                  <span><i className="seed-key warn" />{decisions.warningsActive} warned</span>
+                  <span><i className="seed-key ok" />{decisions.withinMarketLimitsGroups} within limits</span>
+                  <span><i className="seed-key low" />{decisions.belowThresholdGroups} below floor</span>
+                  {decisions.indeterminateGroups > 0 && <span><i className="seed-key unknown" />{decisions.indeterminateGroups} indeterminate</span>}
+                </figcaption>
+              </figure>
+            )}
             <div>
               <p className="eyebrow">Latest agent run {!!feed.run?.runNumber && "#" + feed.run.runNumber}</p>
               <h2 id="decisions-heading">What the agent decided</h2>
@@ -112,7 +146,7 @@ export default async function HomePage({ searchParams }: {
               <a className="text-link" href="/ledger">Outcomes ledger <span aria-hidden="true">↗</span></a>
             </div>
           </div>
-          <RunPulse history={feed.runHistory} />
+          <RunPulse history={feed.runHistory} cadence={scheduler.cadence} />
           {decisions && feed.run ? (
             <div className="decision-grid">
               <article className="decision-card">
@@ -123,6 +157,9 @@ export default async function HomePage({ searchParams }: {
                     : `${feed.run.schedulesLoaded}/${feed.run.watchlistTotal} watched schedules verified. `}
                   Evaluated <strong>{decisions.cliffGroupsEvaluated}</strong> upcoming cliff group{decisions.cliffGroupsEvaluated === 1 ? "" : "s"}
                   {decisions.simultaneousGroups > 0 ? ` (${decisions.simultaneousGroups} combining same-time releases)` : ""}.
+                  {radarCliffs !== decisions.cliffGroupsEvaluated
+                    ? ` ${radarCliffs} of them are still ahead within seven days and plotted on the radar now.`
+                    : ""}
                 </p>
               </article>
               <article className="decision-card">
@@ -176,7 +213,7 @@ export default async function HomePage({ searchParams }: {
           <h2>From schedule to signal</h2>
           <ol className="process-grid">
             {steps.map(([title, description], index) => (
-              <li key={title}><span className="process-index">0{index + 1}</span><h3>{title}</h3><p>{description}</p></li>
+              <li key={title}><StepGlyph index={index} /><span className="process-index">0{index + 1}</span><h3>{title}</h3><p>{description}</p></li>
             ))}
           </ol>
         </section>
@@ -184,6 +221,7 @@ export default async function HomePage({ searchParams }: {
           <div>
             <p className="eyebrow">On-chain proof · NEET</p>
             <h2>Follow the receipts.</h2>
+            {share && <ReceiptArc share={parseFloat(share) / 100} />}
             <p>The recipient claimed NEET {proof?.withdrawal && formatDurationBetween(proof.scheduledAt, proof.withdrawal.at)?.slice(1)} after the scheduled unlock. {proof && relockSummary(proof)}</p>
           </div>
           <div className="proof-receipts">
@@ -205,8 +243,10 @@ export default async function HomePage({ searchParams }: {
             </div>
             <figure className="relock-figure">
               <figcaption>Share of the withdrawal sent to a new escrow</figcaption>
-              <strong>{share}</strong>
-              <div className="relock-scale" aria-hidden="true"><span style={{ width: share }} /></div>
+              <div className="dial-wrap">
+                <ShareDial share={parseFloat(share) / 100} />
+                <strong>{share}</strong>
+              </div>
               <div className="relock-legend"><span>Relocked</span><span>Outside this deposit</span></div>
               <dl>
                 <div><dt>Time after withdrawal</dt><dd>{elapsed}</dd></div>
@@ -217,17 +257,19 @@ export default async function HomePage({ searchParams }: {
         )}
         <section className="landing-section data-section wrap" id="data">
           <p className="eyebrow">Infrastructure</p><h2>Data sources</h2>
+          <SourceMap />
           <div className="data-grid">
             <article><h3>Market context</h3><p>CoinGecko Pro provides Solana token prices, aggregate DEX reserves, and reported 24-hour volume.</p><code>GET /api/v3/onchain/networks/solana/tokens/multi/{"{addresses}"}</code><CoinGeckoBadge /></article>
             <article><h3>Chain verification</h3><p>Helius Solana mainnet JSON-RPC reads finalized Streamflow escrow accounts and SPL token transfers.</p><p className="rpc-methods"><code>getProgramAccounts</code> <code>getMultipleAccounts</code> <code>getAccountInfo</code> <code>getTokenSupply</code> <code>getSignaturesForAddress</code> <code>getTransaction</code></p><a className="text-link" href={"https://solscan.io/account/" + STREAMFLOW}>Streamflow program ↗</a></article>
           </div>
         </section>
         <section className="landing-section faq-section wrap" id="faq">
-          <h2>FAQs</h2>
+          <div className="faq-art"><h2>FAQs</h2><SonarRings /></div>
           <div>{questions.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div>
         </section>
         <section className="landing-section feedback-section wrap" id="alerts">
           <div>
+            <SignalArcs />
             <h2>Get unlock alerts.</h2>
             <p><a className="text-link" href="/feed.xml">Subscribe via RSS ↗</a> for market warnings and verified movements. No account needed.</p>
             <p>Or join the list for future email alerts and product updates.</p>
