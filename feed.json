@@ -1,7 +1,7 @@
 {
   "mode": "live",
-  "checkedAt": "2026-12-23T07:00:47.562Z",
-  "lastAttemptAt": "2026-12-23T07:00:47.562Z",
+  "checkedAt": "2026-12-23T08:00:25.083Z",
+  "lastAttemptAt": "2026-12-23T08:00:25.083Z",
   "events": [
     {
       "id": "2RUpo1YVDcnXfyQoFC431at428zmDnUdgGXCrsnHDAKp:2026-12-25T05:00:00.000Z",
@@ -11,11 +11,11 @@
       "scheduledAt": "2026-12-25T05:00:00.000Z",
       "amount": "99999999.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 1,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.14880877,
         "reserveUsd": 15524.441146538788,
         "volumeUsd": 0,
@@ -37,11 +37,11 @@
       "scheduledAt": "2026-12-25T00:00:00.000Z",
       "amount": "79601990.049751",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 2,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.008060401484,
         "reserveUsd": 20.267440997332127,
         "volumeUsd": 0,
@@ -63,15 +63,15 @@
       "scheduledAt": "2026-12-25T09:50:00.000Z",
       "amount": "501160.999999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 3,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 1.1473971487,
-        "reserveUsd": 202523.5381928251,
-        "volumeUsd": 6575.9169768411,
-        "estimatedUsd": 575030.7024396396,
+        "at": "2026-12-23T08:00:25.083Z",
+        "priceUsd": 1.1490734917,
+        "reserveUsd": 202589.4268222705,
+        "volumeUsd": 6581.6623442995,
+        "estimatedUsd": 575870.8201738626,
         "warning": true,
         "warningStatus": "triggered",
         "reserveLeg": "triggered",
@@ -89,15 +89,15 @@
       "scheduledAt": "2026-12-28T00:41:49.000Z",
       "amount": "65785093.26373",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 4,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 0.001724134502,
-        "reserveUsd": 166736.65712772787,
-        "volumeUsd": 7343871.5794369,
-        "estimatedUsd": 113422.34901328466,
+        "at": "2026-12-23T08:00:25.083Z",
+        "priceUsd": 0.00179745252,
+        "reserveUsd": 169801.48937619798,
+        "volumeUsd": 7081621.7057444,
+        "estimatedUsd": 118245.5816653265,
         "warning": true,
         "warningStatus": "triggered",
         "reserveLeg": "triggered",
@@ -115,14 +115,14 @@
       "scheduledAt": "2026-12-27T16:00:00.000Z",
       "amount": "1500",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 5,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 58.6649475956,
-        "reserveUsd": 4157323043.1659765,
-        "volumeUsd": 1865903028.51659,
+        "reserveUsd": 4158333918.43351,
+        "volumeUsd": 1861347548.88796,
         "estimatedUsd": 87997.4213934,
         "warning": false,
         "warningStatus": "clear",
@@ -141,15 +141,15 @@
       "scheduledAt": "2026-12-28T06:00:00.000Z",
       "amount": "49645456.695429",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 6,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 0.001421925729,
-        "reserveUsd": 112656.53122733036,
-        "volumeUsd": 111222.302142586,
-        "estimatedUsd": 70592.1522031858,
+        "at": "2026-12-23T08:00:25.083Z",
+        "priceUsd": 0.001498393318,
+        "reserveUsd": 114399.1872506162,
+        "volumeUsd": 110404.338890742,
+        "estimatedUsd": 74388.42058148918,
         "warning": true,
         "warningStatus": "triggered",
         "reserveLeg": "triggered",
@@ -167,22 +167,22 @@
       "scheduledAt": "2026-12-29T21:00:00.000Z",
       "amount": "100000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 7,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 0.0001647475664,
-        "reserveUsd": 15565.195202921192,
-        "volumeUsd": 9182.0416999125,
-        "estimatedUsd": 16474.75664,
+        "at": "2026-12-23T08:00:25.083Z",
+        "priceUsd": 0.000163169289,
+        "reserveUsd": 15524.762812395442,
+        "volumeUsd": 9382.4655885914,
+        "estimatedUsd": 16316.928899999999,
         "warning": true,
         "warningStatus": "triggered",
         "reserveLeg": "triggered",
         "volumeLeg": "triggered",
         "thinPool": false,
         "groupCount": 3,
-        "groupEstimatedUsd": 32949.51328
+        "groupEstimatedUsd": 32633.857799999998
       },
       "marketState": "fresh",
       "evidenceState": "awaiting"
@@ -195,22 +195,22 @@
       "scheduledAt": "2026-12-29T21:00:00.000Z",
       "amount": "50000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 7,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 0.0001647475664,
-        "reserveUsd": 15565.195202921192,
-        "volumeUsd": 9182.0416999125,
-        "estimatedUsd": 8237.37832,
+        "at": "2026-12-23T08:00:25.083Z",
+        "priceUsd": 0.000163169289,
+        "reserveUsd": 15524.762812395442,
+        "volumeUsd": 9382.4655885914,
+        "estimatedUsd": 8158.4644499999995,
         "warning": true,
         "warningStatus": "triggered",
         "reserveLeg": "triggered",
         "volumeLeg": "triggered",
         "thinPool": false,
         "groupCount": 3,
-        "groupEstimatedUsd": 32949.51328
+        "groupEstimatedUsd": 32633.857799999998
       },
       "marketState": "fresh",
       "evidenceState": "awaiting"
@@ -223,22 +223,22 @@
       "scheduledAt": "2026-12-29T21:00:00.000Z",
       "amount": "50000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 7,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 0.0001647475664,
-        "reserveUsd": 15565.195202921192,
-        "volumeUsd": 9182.0416999125,
-        "estimatedUsd": 8237.37832,
+        "at": "2026-12-23T08:00:25.083Z",
+        "priceUsd": 0.000163169289,
+        "reserveUsd": 15524.762812395442,
+        "volumeUsd": 9382.4655885914,
+        "estimatedUsd": 8158.4644499999995,
         "warning": true,
         "warningStatus": "triggered",
         "reserveLeg": "triggered",
         "volumeLeg": "triggered",
         "thinPool": false,
         "groupCount": 3,
-        "groupEstimatedUsd": 32949.51328
+        "groupEstimatedUsd": 32633.857799999998
       },
       "marketState": "fresh",
       "evidenceState": "awaiting"
@@ -251,15 +251,15 @@
       "scheduledAt": "2026-12-29T23:00:00.000Z",
       "amount": "4299999.999999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 8,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 0.00555889964,
-        "reserveUsd": 23574.84284576175,
-        "volumeUsd": 29292.1514412829,
-        "estimatedUsd": 23903.268451999997,
+        "at": "2026-12-23T08:00:25.083Z",
+        "priceUsd": 0.005367410615,
+        "reserveUsd": 23420.82346336862,
+        "volumeUsd": 66915.0181648186,
+        "estimatedUsd": 23079.865644499994,
         "warning": true,
         "warningStatus": "triggered",
         "reserveLeg": "triggered",
@@ -277,11 +277,11 @@
       "scheduledAt": "2026-12-25T05:00:00.000Z",
       "amount": "750000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 9,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.00002974360836,
         "reserveUsd": 5635.0741567175455,
         "volumeUsd": 46.1974511265,
@@ -303,11 +303,11 @@
       "scheduledAt": "2026-12-29T20:00:00.000Z",
       "amount": "650000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 10,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.00003399283605,
         "reserveUsd": 8536.94574976004,
         "volumeUsd": 0,
@@ -329,15 +329,15 @@
       "scheduledAt": "2026-12-29T17:00:00.000Z",
       "amount": "15210.14",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 11,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 0.9982998735,
-        "reserveUsd": 295070751.338189,
-        "volumeUsd": 648499019.355294,
-        "estimatedUsd": 15184.28083791729,
+        "at": "2026-12-23T08:00:25.083Z",
+        "priceUsd": 0.9984433938,
+        "reserveUsd": 296754885.94371754,
+        "volumeUsd": 641246462.843945,
+        "estimatedUsd": 15186.463801773132,
         "warning": false,
         "warningStatus": "clear",
         "reserveLeg": "clear",
@@ -355,15 +355,15 @@
       "scheduledAt": "2026-12-25T02:26:00.000Z",
       "amount": "9.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 11,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 0.9982998735,
-        "reserveUsd": 295070751.338189,
-        "volumeUsd": 648499019.355294,
-        "estimatedUsd": 9.982997736700128,
+        "at": "2026-12-23T08:00:25.083Z",
+        "priceUsd": 0.9984433938,
+        "reserveUsd": 296754885.94371754,
+        "volumeUsd": 641246462.843945,
+        "estimatedUsd": 9.984432939556607,
         "warning": false,
         "warningStatus": "clear",
         "reserveLeg": "clear",
@@ -381,14 +381,14 @@
       "scheduledAt": "2026-12-25T06:00:00.000Z",
       "amount": "2999.9999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 12,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 4.1071980732,
-        "reserveUsd": 2136.8335276423554,
-        "volumeUsd": 221.23514553741,
+        "reserveUsd": 2135.515606648182,
+        "volumeUsd": 220.21484226851,
         "estimatedUsd": 12321.593808880192,
         "warning": true,
         "warningStatus": "triggered",
@@ -407,11 +407,11 @@
       "scheduledAt": "2026-12-30T05:00:00.000Z",
       "amount": "499999999.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 13,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.00002355685212,
         "reserveUsd": 5758.571622184343,
         "volumeUsd": 0,
@@ -433,11 +433,11 @@
       "scheduledAt": "2026-12-24T05:00:00.000Z",
       "amount": "99999999.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 14,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0000428497908,
         "reserveUsd": 6589.026206275502,
         "volumeUsd": 116.1946663904,
@@ -461,11 +461,11 @@
       "scheduledAt": "2026-12-24T05:00:00.000Z",
       "amount": "99999999.999989",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 14,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0000428497908,
         "reserveUsd": 6589.026206275502,
         "volumeUsd": 116.1946663904,
@@ -489,11 +489,11 @@
       "scheduledAt": "2026-12-28T23:00:00.000Z",
       "amount": "37000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 15,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001206153059,
         "reserveUsd": 6.727890507173081e-11,
         "volumeUsd": 0,
@@ -515,11 +515,11 @@
       "scheduledAt": "2026-12-25T06:07:00.000Z",
       "amount": "29999999.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 15,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001206153059,
         "reserveUsd": 6.727890507173081e-11,
         "volumeUsd": 0,
@@ -541,11 +541,11 @@
       "scheduledAt": "2026-12-30T05:00:00.000Z",
       "amount": "99999999.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 16,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.00003450247493,
         "reserveUsd": 1577.943043125881,
         "volumeUsd": 0,
@@ -569,11 +569,11 @@
       "scheduledAt": "2026-12-30T05:00:00.000Z",
       "amount": "82999999.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 16,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.00003450247493,
         "reserveUsd": 1577.943043125881,
         "volumeUsd": 0,
@@ -597,22 +597,22 @@
       "scheduledAt": "2026-12-26T23:00:00.000Z",
       "amount": "500000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 17,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 0.00001060861927,
-        "reserveUsd": 3280.4920038612363,
-        "volumeUsd": 102977.303334443,
-        "estimatedUsd": 5304.309635,
+        "at": "2026-12-23T08:00:25.083Z",
+        "priceUsd": 0.00001134007636,
+        "reserveUsd": 3363.8599068207723,
+        "volumeUsd": 109740.167782736,
+        "estimatedUsd": 5670.03818,
         "warning": true,
         "warningStatus": "triggered",
         "reserveLeg": "triggered",
         "volumeLeg": "clear",
         "thinPool": true,
         "groupCount": 4,
-        "groupEstimatedUsd": 5834.7405985
+        "groupEstimatedUsd": 6237.041998
       },
       "marketState": "fresh",
       "evidenceState": "awaiting"
@@ -625,22 +625,22 @@
       "scheduledAt": "2026-12-26T23:00:00.000Z",
       "amount": "20000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 17,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 0.00001060861927,
-        "reserveUsd": 3280.4920038612363,
-        "volumeUsd": 102977.303334443,
-        "estimatedUsd": 212.1723854,
+        "at": "2026-12-23T08:00:25.083Z",
+        "priceUsd": 0.00001134007636,
+        "reserveUsd": 3363.8599068207723,
+        "volumeUsd": 109740.167782736,
+        "estimatedUsd": 226.8015272,
         "warning": true,
         "warningStatus": "triggered",
         "reserveLeg": "triggered",
         "volumeLeg": "clear",
         "thinPool": true,
         "groupCount": 4,
-        "groupEstimatedUsd": 5834.7405985
+        "groupEstimatedUsd": 6237.041998
       },
       "marketState": "fresh",
       "evidenceState": "awaiting"
@@ -653,22 +653,22 @@
       "scheduledAt": "2026-12-26T23:00:00.000Z",
       "amount": "20000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 17,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 0.00001060861927,
-        "reserveUsd": 3280.4920038612363,
-        "volumeUsd": 102977.303334443,
-        "estimatedUsd": 212.1723854,
+        "at": "2026-12-23T08:00:25.083Z",
+        "priceUsd": 0.00001134007636,
+        "reserveUsd": 3363.8599068207723,
+        "volumeUsd": 109740.167782736,
+        "estimatedUsd": 226.8015272,
         "warning": true,
         "warningStatus": "triggered",
         "reserveLeg": "triggered",
         "volumeLeg": "clear",
         "thinPool": true,
         "groupCount": 4,
-        "groupEstimatedUsd": 5834.7405985
+        "groupEstimatedUsd": 6237.041998
       },
       "marketState": "fresh",
       "evidenceState": "awaiting"
@@ -681,22 +681,22 @@
       "scheduledAt": "2026-12-26T23:00:00.000Z",
       "amount": "10000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 17,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 0.00001060861927,
-        "reserveUsd": 3280.4920038612363,
-        "volumeUsd": 102977.303334443,
-        "estimatedUsd": 106.0861927,
+        "at": "2026-12-23T08:00:25.083Z",
+        "priceUsd": 0.00001134007636,
+        "reserveUsd": 3363.8599068207723,
+        "volumeUsd": 109740.167782736,
+        "estimatedUsd": 113.4007636,
         "warning": true,
         "warningStatus": "triggered",
         "reserveLeg": "triggered",
         "volumeLeg": "clear",
         "thinPool": true,
         "groupCount": 4,
-        "groupEstimatedUsd": 5834.7405985
+        "groupEstimatedUsd": 6237.041998
       },
       "marketState": "fresh",
       "evidenceState": "awaiting"
@@ -709,22 +709,22 @@
       "scheduledAt": "2026-12-27T19:00:00.000Z",
       "amount": "1041354.166669",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 18,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 0.002517008483,
-        "reserveUsd": 15612549.779159885,
-        "volumeUsd": 19721093.6103863,
-        "estimatedUsd": 2621.097271313269,
+        "at": "2026-12-23T08:00:25.083Z",
+        "priceUsd": 0.002575814138,
+        "reserveUsd": 15694900.083079977,
+        "volumeUsd": 19878073.2060763,
+        "estimatedUsd": 2682.3347851712188,
         "warning": false,
         "warningStatus": "clear",
         "reserveLeg": "clear",
         "volumeLeg": "clear",
         "thinPool": false,
         "groupCount": 2,
-        "groupEstimatedUsd": 5241.932354237019
+        "groupEstimatedUsd": 5364.401256363719
       },
       "marketState": "fresh",
       "evidenceState": "awaiting"
@@ -737,22 +737,22 @@
       "scheduledAt": "2026-12-27T19:00:00.000Z",
       "amount": "1041250",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 18,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 0.002517008483,
-        "reserveUsd": 15612549.779159885,
-        "volumeUsd": 19721093.6103863,
-        "estimatedUsd": 2620.83508292375,
+        "at": "2026-12-23T08:00:25.083Z",
+        "priceUsd": 0.002575814138,
+        "reserveUsd": 15694900.083079977,
+        "volumeUsd": 19878073.2060763,
+        "estimatedUsd": 2682.0664711925,
         "warning": false,
         "warningStatus": "clear",
         "reserveLeg": "clear",
         "volumeLeg": "clear",
         "thinPool": false,
         "groupCount": 2,
-        "groupEstimatedUsd": 5241.932354237019
+        "groupEstimatedUsd": 5364.401256363719
       },
       "marketState": "fresh",
       "evidenceState": "awaiting"
@@ -765,11 +765,11 @@
       "scheduledAt": "2026-12-25T07:00:00.000Z",
       "amount": "32918721.630721",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 19,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001453755429,
         "reserveUsd": 1737.5614659181338,
         "volumeUsd": 0,
@@ -791,11 +791,11 @@
       "scheduledAt": "2026-12-23T23:00:00.000Z",
       "amount": "65955934.550768",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "rank": 20,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.00007138485195,
         "reserveUsd": 2043.0412879517464,
         "volumeUsd": 0,
@@ -810,32 +810,6 @@
       "evidenceState": "awaiting"
     },
     {
-      "id": "8nuLMk2J6SWvjV81JtvJQqQK7wPjsyEgbRE4v4Dhmsbk:2026-12-23T08:00:00.000Z",
-      "symbol": "cheddar",
-      "mint": "DM2uMTjVbHiu6UGeaq4eR3msA3XxG4rfa48quYP2pump",
-      "escrow": "8nuLMk2J6SWvjV81JtvJQqQK7wPjsyEgbRE4v4Dhmsbk",
-      "scheduledAt": "2026-12-23T08:00:00.000Z",
-      "amount": "405786065.97733",
-      "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
-      "scheduleState": "verified",
-      "rank": 21,
-      "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 0.000009374542575,
-        "reserveUsd": 7.944935381756229,
-        "volumeUsd": 13464.5646577975,
-        "estimatedUsd": 3804.0587518462394,
-        "warning": true,
-        "warningStatus": "triggered",
-        "reserveLeg": "triggered",
-        "volumeLeg": "clear",
-        "thinPool": true
-      },
-      "marketState": "fresh",
-      "evidenceState": "awaiting"
-    },
-    {
       "id": "AAAFK7ASKkZanMtyfAWcY2K2HDDjvhDF9NX3Ymavvonw:2026-12-25T05:00:00.000Z",
       "symbol": "Mistery",
       "mint": "F3z9u1wD7zgTBjLPX1u9xqVkMbgW7BMKRHfAsRYuNWTF",
@@ -843,11 +817,11 @@
       "scheduledAt": "2026-12-25T05:00:00.000Z",
       "amount": "2099830.082999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 22,
+      "rank": 21,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001817912531,
         "reserveUsd": 1328.7746793896372,
         "volumeUsd": 0,
@@ -871,11 +845,11 @@
       "scheduledAt": "2026-12-25T05:00:00.000Z",
       "amount": "1899999.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 22,
+      "rank": 21,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001817912531,
         "reserveUsd": 1328.7746793896372,
         "volumeUsd": 0,
@@ -899,11 +873,11 @@
       "scheduledAt": "2026-12-25T05:00:00.000Z",
       "amount": "1833962.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 22,
+      "rank": 21,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001817912531,
         "reserveUsd": 1328.7746793896372,
         "volumeUsd": 0,
@@ -927,11 +901,11 @@
       "scheduledAt": "2026-12-25T05:00:00.000Z",
       "amount": "1815957.631999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 22,
+      "rank": 21,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001817912531,
         "reserveUsd": 1328.7746793896372,
         "volumeUsd": 0,
@@ -955,11 +929,11 @@
       "scheduledAt": "2026-12-25T05:00:00.000Z",
       "amount": "1588963.742299",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 22,
+      "rank": 21,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001817912531,
         "reserveUsd": 1328.7746793896372,
         "volumeUsd": 0,
@@ -983,11 +957,11 @@
       "scheduledAt": "2026-12-24T13:00:00.000Z",
       "amount": "1465236.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 22,
+      "rank": 21,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001817912531,
         "reserveUsd": 1328.7746793896372,
         "volumeUsd": 0,
@@ -1011,11 +985,11 @@
       "scheduledAt": "2026-12-24T13:00:00.000Z",
       "amount": "1432856.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 22,
+      "rank": 21,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001817912531,
         "reserveUsd": 1328.7746793896372,
         "volumeUsd": 0,
@@ -1039,11 +1013,11 @@
       "scheduledAt": "2026-12-25T05:00:00.000Z",
       "amount": "1417369.264799",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 22,
+      "rank": 21,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001817912531,
         "reserveUsd": 1328.7746793896372,
         "volumeUsd": 0,
@@ -1067,11 +1041,11 @@
       "scheduledAt": "2026-12-24T13:00:00.000Z",
       "amount": "1245361.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 22,
+      "rank": 21,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001817912531,
         "reserveUsd": 1328.7746793896372,
         "volumeUsd": 0,
@@ -1095,11 +1069,11 @@
       "scheduledAt": "2026-12-25T05:00:00.000Z",
       "amount": "1185298.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 22,
+      "rank": 21,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001817912531,
         "reserveUsd": 1328.7746793896372,
         "volumeUsd": 0,
@@ -1123,11 +1097,11 @@
       "scheduledAt": "2026-12-25T05:00:00.000Z",
       "amount": "1165892.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 22,
+      "rank": 21,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001817912531,
         "reserveUsd": 1328.7746793896372,
         "volumeUsd": 0,
@@ -1151,11 +1125,11 @@
       "scheduledAt": "2026-12-24T13:00:00.000Z",
       "amount": "1014234.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 22,
+      "rank": 21,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001817912531,
         "reserveUsd": 1328.7746793896372,
         "volumeUsd": 0,
@@ -1179,11 +1153,11 @@
       "scheduledAt": "2026-12-25T05:00:00.000Z",
       "amount": "999999.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 22,
+      "rank": 21,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001817912531,
         "reserveUsd": 1328.7746793896372,
         "volumeUsd": 0,
@@ -1207,11 +1181,11 @@
       "scheduledAt": "2026-12-25T05:00:00.000Z",
       "amount": "954848.105999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 22,
+      "rank": 21,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001817912531,
         "reserveUsd": 1328.7746793896372,
         "volumeUsd": 0,
@@ -1235,11 +1209,11 @@
       "scheduledAt": "2026-12-25T05:00:00.000Z",
       "amount": "12453.365779",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 22,
+      "rank": 21,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.0001817912531,
         "reserveUsd": 1328.7746793896372,
         "volumeUsd": 0,
@@ -1263,15 +1237,15 @@
       "scheduledAt": "2026-12-25T06:30:00.000Z",
       "amount": "36036615.878605",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 23,
+      "rank": 22,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 0.0001001715352,
-        "reserveUsd": 12967.895772856244,
-        "volumeUsd": 25918.3226153502,
-        "estimatedUsd": 3609.8431359725596,
+        "at": "2026-12-23T08:00:25.083Z",
+        "priceUsd": 0.00009760016866,
+        "reserveUsd": 12832.303572540084,
+        "volumeUsd": 24463.6646496299,
+        "estimatedUsd": 3517.179787687482,
         "warning": false,
         "warningStatus": "clear",
         "reserveLeg": "clear",
@@ -1289,15 +1263,15 @@
       "scheduledAt": "2026-12-29T16:00:00.000Z",
       "amount": "100000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 24,
+      "rank": 23,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
-        "priceUsd": 0.00002826766082,
-        "reserveUsd": 6427.701504286147,
-        "volumeUsd": 280.683626354,
-        "estimatedUsd": 2826.766082,
+        "at": "2026-12-23T08:00:25.083Z",
+        "priceUsd": 0.00002893963473,
+        "reserveUsd": 6487.389704386987,
+        "volumeUsd": 280.7334401349,
+        "estimatedUsd": 2893.9634730000002,
         "warning": true,
         "warningStatus": "triggered",
         "reserveLeg": "clear",
@@ -1315,11 +1289,11 @@
       "scheduledAt": "2026-12-24T20:00:00.000Z",
       "amount": "500000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
-      "rank": 25,
+      "rank": 24,
       "market": {
-        "at": "2026-12-23T07:00:47.562Z",
+        "at": "2026-12-23T08:00:25.083Z",
         "priceUsd": 0.000005144671315,
         "reserveUsd": 2336.9089544674302,
         "volumeUsd": 0,
@@ -1341,7 +1315,7 @@
       "scheduledAt": "2026-05-31T07:00:00.000Z",
       "amount": "25642128.226968",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1360,6 +1334,25 @@
       "evidenceState": "checked"
     },
     {
+      "id": "8nuLMk2J6SWvjV81JtvJQqQK7wPjsyEgbRE4v4Dhmsbk:2026-12-23T08:00:00.000Z",
+      "symbol": "cheddar",
+      "mint": "DM2uMTjVbHiu6UGeaq4eR3msA3XxG4rfa48quYP2pump",
+      "escrow": "8nuLMk2J6SWvjV81JtvJQqQK7wPjsyEgbRE4v4Dhmsbk",
+      "scheduledAt": "2026-12-23T08:00:00.000Z",
+      "amount": "405786065.97733",
+      "scheduleSource": "solana_rpc",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
+      "scheduleState": "verified",
+      "marketState": "missing",
+      "withdrawal": {
+        "signature": "3Q3bMcUGfSiMKMMKRpK4V5Bk132UDNCnhz29bwuXp7JtTQ7BqV1napwuw1ab6GGY71TXtFqnkajNESuAAG3b9ZJ",
+        "at": "2026-12-23T08:00:01.000Z",
+        "amount": "405786065.97733",
+        "tokenAccount": "6W617hts7novof8pSua68NpM26YZHLwQcs1M8MLyB1tC"
+      },
+      "evidenceState": "checked"
+    },
+    {
       "id": "5QP7acrTb6gGcrA7akw1DTezPt8x4YqVLJjtLNUaaXo8:2026-12-23T05:00:00.000Z",
       "symbol": "BIS",
       "mint": "62ko9prPCoRFPYGpe7gTRop7fZGQspEn8YbJAYgdpump",
@@ -1367,7 +1360,7 @@
       "scheduledAt": "2026-12-23T05:00:00.000Z",
       "amount": "100000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1386,7 +1379,7 @@
       "scheduledAt": "2026-12-22T23:00:00.000Z",
       "amount": "124516138",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1405,7 +1398,7 @@
       "scheduledAt": "2026-12-22T22:28:00.000Z",
       "amount": "3000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1418,7 +1411,7 @@
       "scheduledAt": "2026-12-22T16:00:00.000Z",
       "amount": "17260.27",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1431,7 +1424,7 @@
       "scheduledAt": "2026-12-22T16:00:00.000Z",
       "amount": "8054.79",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1444,7 +1437,7 @@
       "scheduledAt": "2026-12-22T16:00:00.000Z",
       "amount": "8054.79",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1457,7 +1450,7 @@
       "scheduledAt": "2026-12-22T16:00:00.000Z",
       "amount": "6904.11",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1470,7 +1463,7 @@
       "scheduledAt": "2026-12-22T16:00:00.000Z",
       "amount": "4813.28",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1483,7 +1476,7 @@
       "scheduledAt": "2026-12-22T16:00:00.000Z",
       "amount": "1917.81",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1496,7 +1489,7 @@
       "scheduledAt": "2026-12-22T16:00:00.000Z",
       "amount": "1917.81",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1509,7 +1502,7 @@
       "scheduledAt": "2026-12-22T16:00:00.000Z",
       "amount": "1917.81",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1522,7 +1515,7 @@
       "scheduledAt": "2026-12-22T16:00:00.000Z",
       "amount": "1171.78",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1535,7 +1528,7 @@
       "scheduledAt": "2026-12-22T16:00:00.000Z",
       "amount": "383.56",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1548,7 +1541,7 @@
       "scheduledAt": "2026-12-22T16:00:00.000Z",
       "amount": "193.7",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1567,7 +1560,7 @@
       "scheduledAt": "2026-12-22T16:00:00.000Z",
       "amount": "143.84",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1580,7 +1573,7 @@
       "scheduledAt": "2026-12-22T16:00:00.000Z",
       "amount": "499999999.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1599,7 +1592,7 @@
       "scheduledAt": "2026-12-22T12:00:00.000Z",
       "amount": "17999999.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1618,7 +1611,7 @@
       "scheduledAt": "2026-12-22T12:00:00.000Z",
       "amount": "16999999.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1644,7 +1637,7 @@
       "scheduledAt": "2026-12-21T23:00:00.000Z",
       "amount": "5999999.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1663,7 +1656,7 @@
       "scheduledAt": "2026-12-20T23:00:00.000Z",
       "amount": "1.345722731",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1682,7 +1675,7 @@
       "scheduledAt": "2026-12-23T20:00:00.000Z",
       "amount": "500000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "market": {
         "at": "2026-12-20T07:00:32.617Z",
@@ -1707,7 +1700,7 @@
       "scheduledAt": "2026-12-19T23:00:00.000Z",
       "amount": "19289657.7",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1726,7 +1719,7 @@
       "scheduledAt": "2026-12-19T23:00:00.000Z",
       "amount": "5362.068562",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1745,7 +1738,7 @@
       "scheduledAt": "2026-12-19T19:45:00.000Z",
       "amount": "45000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1758,7 +1751,7 @@
       "scheduledAt": "2026-12-19T19:45:00.000Z",
       "amount": "5000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1771,7 +1764,7 @@
       "scheduledAt": "2026-12-18T16:36:00.000Z",
       "amount": "10.099998",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1797,7 +1790,7 @@
       "scheduledAt": "2026-12-18T14:00:00.000Z",
       "amount": "1000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1810,7 +1803,7 @@
       "scheduledAt": "2026-12-17T20:35:00.000Z",
       "amount": "30000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1823,7 +1816,7 @@
       "scheduledAt": "2026-12-17T19:45:00.000Z",
       "amount": "10.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1842,7 +1835,7 @@
       "scheduledAt": "2026-12-17T20:00:00.000Z",
       "amount": "497512437.798722",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1855,7 +1848,7 @@
       "scheduledAt": "2026-12-17T16:59:00.000Z",
       "amount": "49999999.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1874,7 +1867,7 @@
       "scheduledAt": "2026-12-17T16:00:00.000Z",
       "amount": "9999999.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1893,7 +1886,7 @@
       "scheduledAt": "2026-12-17T15:38:00.000Z",
       "amount": "10.199998",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1912,7 +1905,7 @@
       "scheduledAt": "2026-12-17T13:00:00.000Z",
       "amount": "2000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1925,7 +1918,7 @@
       "scheduledAt": "2026-12-17T12:00:00.000Z",
       "amount": "9999999.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1951,7 +1944,7 @@
       "scheduledAt": "2026-12-17T09:35:00.000Z",
       "amount": "18000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1964,7 +1957,7 @@
       "scheduledAt": "2026-12-17T09:30:00.000Z",
       "amount": "14000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "evidenceState": "awaiting"
@@ -1977,7 +1970,7 @@
       "scheduledAt": "2026-12-17T07:14:00.000Z",
       "amount": "10.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -1996,7 +1989,7 @@
       "scheduledAt": "2026-12-17T05:00:00.000Z",
       "amount": "440000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -2015,7 +2008,7 @@
       "scheduledAt": "2026-12-16T23:00:00.000Z",
       "amount": "20000000",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -2041,7 +2034,7 @@
       "scheduledAt": "2026-12-16T23:00:00.000Z",
       "amount": "169999.999999",
       "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
+      "scheduleVerifiedAt": "2026-12-23T08:00:25.083Z",
       "scheduleState": "verified",
       "marketState": "missing",
       "withdrawal": {
@@ -2051,32 +2044,6 @@
         "tokenAccount": "B6YmnihtSvq8c6FfLdDXgYRFW2u1q438HVgq56HqWMT7"
       },
       "evidenceState": "unavailable"
-    },
-    {
-      "id": "9eZTmiDeWLsYW2Dw6TeQJdNom1qRWRQzp1pGEDMqt7fZ:2026-12-16T08:00:00.000Z",
-      "symbol": "OpenGuy",
-      "mint": "FT1npYwBuiM6f3HL2ZuGurUPGBgbfjP6c2Eo5LMupump",
-      "escrow": "9eZTmiDeWLsYW2Dw6TeQJdNom1qRWRQzp1pGEDMqt7fZ",
-      "scheduledAt": "2026-12-16T08:00:00.000Z",
-      "amount": "534166116.31315",
-      "scheduleSource": "solana_rpc",
-      "scheduleVerifiedAt": "2026-12-23T07:00:47.562Z",
-      "scheduleState": "verified",
-      "marketState": "missing",
-      "withdrawal": {
-        "signature": "57cLVgupTPJPSxhn7vrekeW4iZ72zm4iVyAvwXrZLyo9PS6VKxGvrEf6VdYr4UBKq6BJeaXPWe8t1C2noFzBF2Xa",
-        "at": "2026-12-16T08:00:02.000Z",
-        "amount": "534166116.31315",
-        "tokenAccount": "Ekggn61soB4XyEmmyJfbd2naM8fz7jh7L5ddam9N8Vau"
-      },
-      "movement": {
-        "signature": "4ACMNZnMSFVwV2b5gnLrFLxLTxCQCYzmmGZjQ2Pdv9YNwpa2yyqRsxNd8D94rZ8q6jJFBk5DcekYgHrDSQEppafU",
-        "at": "2026-12-16T09:23:10.000Z",
-        "amount": "534166116.31315",
-        "kind": "transfer",
-        "destination": "4tWZagmGjfpVwbZRSY12e8TqTNL8MvMjD1XhbK5tC2oq"
-      },
-      "evidenceState": "checked"
     }
   ],
   "updates": [
@@ -2297,12 +2264,22 @@
       "recordedAt": "2026-12-17T14:00:29.728Z"
     },
     {
+      "id": "8nuLMk2J6SWvjV81JtvJQqQK7wPjsyEgbRE4v4Dhmsbk:2026-12-23T08:00:00.000Z:withdrawn",
+      "eventId": "8nuLMk2J6SWvjV81JtvJQqQK7wPjsyEgbRE4v4Dhmsbk:2026-12-23T08:00:00.000Z",
+      "symbol": "cheddar",
+      "state": "withdrawn",
+      "at": "2026-12-23T08:00:01.000Z",
+      "txSignature": "3Q3bMcUGfSiMKMMKRpK4V5Bk132UDNCnhz29bwuXp7JtTQ7BqV1napwuw1ab6GGY71TXtFqnkajNESuAAG3b9ZJ",
+      "summary": "Confirmed Streamflow withdrawal of 405,786,065.97 cheddar (+1s after cliff).",
+      "recordedAt": "2026-12-23T08:00:25.083Z"
+    },
+    {
       "id": "73Ntu8tJShay2UD4bJvVaLRHBoovxYnokxy7eR6gtLzJ:2026-12-30T05:00:00.000Z:warning",
       "eventId": "73Ntu8tJShay2UD4bJvVaLRHBoovxYnokxy7eR6gtLzJ:2026-12-30T05:00:00.000Z",
       "symbol": "SAF",
       "state": "warning",
       "at": "2026-12-23T05:00:49.663Z",
-      "summary": "Advance warning recorded. Estimated unlock value $11,778 as of 23 Dec 2026, 07:00:47 UTC (reserves $5,759, 24h vol $0.00).",
+      "summary": "Advance warning recorded. Estimated unlock value $11,778 as of 23 Dec 2026, 08:00:25 UTC (reserves $5,759, 24h vol $0.00).",
       "recordedAt": "2026-12-23T05:00:49.663Z"
     },
     {
@@ -2311,7 +2288,7 @@
       "symbol": "MULTI",
       "state": "warning",
       "at": "2026-12-23T05:00:49.663Z",
-      "summary": "Advance warning recorded. 2 releases at the same time · $6,314 combined as of 23 Dec 2026, 07:00:47 UTC (reserves $1,578, 24h vol $0.00). Thin pool.",
+      "summary": "Advance warning recorded. 2 releases at the same time · $6,314 combined as of 23 Dec 2026, 08:00:25 UTC (reserves $1,578, 24h vol $0.00). Thin pool.",
       "recordedAt": "2026-12-23T05:00:49.663Z"
     },
     {
@@ -2330,7 +2307,7 @@
       "symbol": "SHIBMAS",
       "state": "warning",
       "at": "2026-12-23T04:00:36.764Z",
-      "summary": "Advance warning recorded. 4 releases at the same time · $5,835 combined as of 23 Dec 2026, 07:00:47 UTC (reserves $3,280, 24h vol $102,977). Thin pool.",
+      "summary": "Advance warning recorded. 4 releases at the same time · $6,237 combined as of 23 Dec 2026, 08:00:25 UTC (reserves $3,364, 24h vol $109,740). Thin pool.",
       "recordedAt": "2026-12-23T04:00:36.764Z"
     },
     {
@@ -2339,7 +2316,7 @@
       "symbol": "VICPAY",
       "state": "warning",
       "at": "2026-12-22T23:00:34.635Z",
-      "summary": "Advance warning recorded. Estimated unlock value $23,903 as of 23 Dec 2026, 07:00:47 UTC (reserves $23,575, 24h vol $29,292).",
+      "summary": "Advance warning recorded. Estimated unlock value $23,080 as of 23 Dec 2026, 08:00:25 UTC (reserves $23,421, 24h vol $66,915).",
       "recordedAt": "2026-12-22T23:00:34.635Z"
     },
     {
@@ -2376,7 +2353,7 @@
       "symbol": "UAV",
       "state": "warning",
       "at": "2026-12-22T21:00:27.070Z",
-      "summary": "Advance warning recorded. 3 releases at the same time · $32,950 combined as of 23 Dec 2026, 07:00:47 UTC (reserves $15,565, 24h vol $9,182).",
+      "summary": "Advance warning recorded. 3 releases at the same time · $32,634 combined as of 23 Dec 2026, 08:00:25 UTC (reserves $15,525, 24h vol $9,382).",
       "recordedAt": "2026-12-22T21:00:27.070Z"
     },
     {
@@ -2385,7 +2362,7 @@
       "symbol": "billie",
       "state": "warning",
       "at": "2026-12-22T20:00:34.278Z",
-      "summary": "Advance warning recorded. Estimated unlock value $22,095 as of 23 Dec 2026, 07:00:47 UTC (reserves $8,537, 24h vol $0.00).",
+      "summary": "Advance warning recorded. Estimated unlock value $22,095 as of 23 Dec 2026, 08:00:25 UTC (reserves $8,537, 24h vol $0.00).",
       "recordedAt": "2026-12-22T20:00:34.278Z"
     },
     {
@@ -2404,7 +2381,7 @@
       "symbol": "cheddar",
       "state": "warning",
       "at": "2026-12-22T18:00:33.251Z",
-      "summary": "Advance warning recorded. Estimated unlock value $3,804 as of 23 Dec 2026, 07:00:47 UTC (reserves $7.94, 24h vol $13,465). Thin pool.",
+      "summary": "Advance warning recorded. No current market quote.",
       "recordedAt": "2026-12-22T18:00:33.251Z"
     },
     {
@@ -2423,7 +2400,7 @@
       "symbol": "DREAD",
       "state": "warning",
       "at": "2026-12-22T16:00:58.184Z",
-      "summary": "Advance warning recorded. Estimated unlock value $2,827 as of 23 Dec 2026, 07:00:47 UTC (reserves $6,428, 24h vol $280.68).",
+      "summary": "Advance warning recorded. Estimated unlock value $2,894 as of 23 Dec 2026, 08:00:25 UTC (reserves $6,487, 24h vol $280.73).",
       "recordedAt": "2026-12-22T16:00:58.184Z"
     },
     {
@@ -2606,7 +2583,7 @@
       "symbol": "BOUNCE",
       "state": "warning",
       "at": "2026-12-21T23:00:37.202Z",
-      "summary": "Advance warning recorded. Estimated unlock value $4,463 as of 23 Dec 2026, 07:00:47 UTC (reserves $6.728e-11, 24h vol $0.00). Thin pool.",
+      "summary": "Advance warning recorded. Estimated unlock value $4,463 as of 23 Dec 2026, 08:00:25 UTC (reserves $6.728e-11, 24h vol $0.00). Thin pool.",
       "recordedAt": "2026-12-21T23:00:37.202Z"
     },
     {
@@ -2671,7 +2648,7 @@
       "symbol": "FLOAT",
       "state": "warning",
       "at": "2026-12-21T06:00:38.956Z",
-      "summary": "Advance warning recorded. Estimated unlock value $70,592 as of 23 Dec 2026, 07:00:47 UTC (reserves $112,657, 24h vol $111,222).",
+      "summary": "Advance warning recorded. Estimated unlock value $74,388 as of 23 Dec 2026, 08:00:25 UTC (reserves $114,399, 24h vol $110,404).",
       "recordedAt": "2026-12-21T06:00:38.956Z"
     },
     {
@@ -2698,7 +2675,7 @@
       "symbol": "SOLC",
       "state": "warning",
       "at": "2026-12-21T03:00:32.524Z",
-      "summary": "Advance warning recorded. Estimated unlock value $113,422 as of 23 Dec 2026, 07:00:47 UTC (reserves $166,737, 24h vol $7.34M).",
+      "summary": "Advance warning recorded. Estimated unlock value $118,246 as of 23 Dec 2026, 08:00:25 UTC (reserves $169,801, 24h vol $7.08M).",
       "recordedAt": "2026-12-21T03:00:32.524Z"
     },
     {
@@ -2929,7 +2906,7 @@
       "symbol": "BOUNCE",
       "state": "warning",
       "at": "2026-12-18T07:00:26.219Z",
-      "summary": "Advance warning recorded. Estimated unlock value $3,618 as of 23 Dec 2026, 07:00:47 UTC (reserves $6.728e-11, 24h vol $0.00). Thin pool.",
+      "summary": "Advance warning recorded. Estimated unlock value $3,618 as of 23 Dec 2026, 08:00:25 UTC (reserves $6.728e-11, 24h vol $0.00). Thin pool.",
       "recordedAt": "2026-12-18T07:00:26.219Z"
     },
     {
@@ -2938,7 +2915,7 @@
       "symbol": "Quentin",
       "state": "warning",
       "at": "2026-12-18T07:00:26.219Z",
-      "summary": "Advance warning recorded. Estimated unlock value $4,786 as of 23 Dec 2026, 07:00:47 UTC (reserves $1,738, 24h vol $0.00). Thin pool.",
+      "summary": "Advance warning recorded. Estimated unlock value $4,786 as of 23 Dec 2026, 08:00:25 UTC (reserves $1,738, 24h vol $0.00). Thin pool.",
       "recordedAt": "2026-12-18T07:00:26.219Z"
     },
     {
@@ -2947,7 +2924,7 @@
       "symbol": "CA",
       "state": "warning",
       "at": "2026-12-18T06:00:36.857Z",
-      "summary": "Advance warning recorded. Estimated unlock value $12,322 as of 23 Dec 2026, 07:00:47 UTC (reserves $2,137, 24h vol $221.24). Thin pool.",
+      "summary": "Advance warning recorded. Estimated unlock value $12,322 as of 23 Dec 2026, 08:00:25 UTC (reserves $2,136, 24h vol $220.21). Thin pool.",
       "recordedAt": "2026-12-18T06:00:36.857Z"
     },
     {
@@ -2965,7 +2942,7 @@
       "symbol": "RESTORE",
       "state": "warning",
       "at": "2026-12-18T05:01:05.010Z",
-      "summary": "Advance warning recorded. Estimated unlock value $14.88M as of 23 Dec 2026, 07:00:47 UTC (reserves $15,524, 24h vol $0.00).",
+      "summary": "Advance warning recorded. Estimated unlock value $14.88M as of 23 Dec 2026, 08:00:25 UTC (reserves $15,524, 24h vol $0.00).",
       "recordedAt": "2026-12-18T05:01:05.010Z"
     },
     {
@@ -2983,7 +2960,7 @@
       "symbol": "BABY ZCAT",
       "state": "warning",
       "at": "2026-12-18T05:01:05.010Z",
-      "summary": "Advance warning recorded. Estimated unlock value $22,308 as of 23 Dec 2026, 07:00:47 UTC (reserves $5,635, 24h vol $46.20).",
+      "summary": "Advance warning recorded. Estimated unlock value $22,308 as of 23 Dec 2026, 08:00:25 UTC (reserves $5,635, 24h vol $46.20).",
       "recordedAt": "2026-12-18T05:01:05.010Z"
     },
     {
@@ -2992,7 +2969,7 @@
       "symbol": "Mistery",
       "state": "warning",
       "at": "2026-12-18T05:01:05.010Z",
-      "summary": "Advance warning recorded. 11 releases at the same time · $2,722 combined as of 23 Dec 2026, 07:00:47 UTC (reserves $1,329, 24h vol $0.00). Thin pool.",
+      "summary": "Advance warning recorded. 11 releases at the same time · $2,722 combined as of 23 Dec 2026, 08:00:25 UTC (reserves $1,329, 24h vol $0.00). Thin pool.",
       "recordedAt": "2026-12-18T05:01:05.010Z"
     },
     {
@@ -3019,7 +2996,7 @@
       "symbol": "HODLER",
       "state": "warning",
       "at": "2026-12-18T00:00:24.147Z",
-      "summary": "Advance warning recorded. Estimated unlock value $641,624 as of 23 Dec 2026, 07:00:47 UTC (reserves $20.27, 24h vol $0.00). Thin pool.",
+      "summary": "Advance warning recorded. Estimated unlock value $641,624 as of 23 Dec 2026, 08:00:25 UTC (reserves $20.27, 24h vol $0.00). Thin pool.",
       "recordedAt": "2026-12-18T00:00:24.147Z"
     },
     {
@@ -3111,7 +3088,7 @@
       "symbol": "CHRISTMAS",
       "state": "warning",
       "at": "2026-12-17T20:00:24.912Z",
-      "summary": "Advance warning recorded. Estimated unlock value $2,572 as of 23 Dec 2026, 07:00:47 UTC (reserves $2,337, 24h vol $0.00). Thin pool.",
+      "summary": "Advance warning recorded. Estimated unlock value $2,572 as of 23 Dec 2026, 08:00:25 UTC (reserves $2,337, 24h vol $0.00). Thin pool.",
       "recordedAt": "2026-12-17T20:00:24.912Z"
     },
     {
@@ -3166,7 +3143,7 @@
       "symbol": "STYRA",
       "state": "warning",
       "at": "2026-12-17T19:00:27.526Z",
-      "summary": "Advance warning recorded. Estimated unlock value $4,708 as of 23 Dec 2026, 07:00:47 UTC (reserves $2,043, 24h vol $0.00). Thin pool.",
+      "summary": "Advance warning recorded. Estimated unlock value $4,708 as of 23 Dec 2026, 08:00:25 UTC (reserves $2,043, 24h vol $0.00). Thin pool.",
       "recordedAt": "2026-12-17T19:00:27.526Z"
     },
     {
@@ -3352,7 +3329,7 @@
       "symbol": "$CRUSTY",
       "state": "warning",
       "at": "2026-12-17T05:00:29.674Z",
-      "summary": "Advance warning recorded. 2 releases at the same time · $8,570 combined as of 23 Dec 2026, 07:00:47 UTC (reserves $6,589, 24h vol $116.19).",
+      "summary": "Advance warning recorded. 2 releases at the same time · $8,570 combined as of 23 Dec 2026, 08:00:25 UTC (reserves $6,589, 24h vol $116.19).",
       "recordedAt": "2026-12-17T05:00:29.674Z"
     },
     {
@@ -4168,7 +4145,7 @@
       "symbol": "doge-head-coin",
       "state": "warning",
       "at": "2026-12-10T09:03:14.960Z",
-      "summary": "Advance warning recorded. Estimated unlock value $575,031 as of 23 Dec 2026, 07:00:47 UTC (reserves $202,524, 24h vol $6,576).",
+      "summary": "Advance warning recorded. Estimated unlock value $575,871 as of 23 Dec 2026, 08:00:25 UTC (reserves $202,589, 24h vol $6,582).",
       "recordedAt": "2026-12-10T09:03:14.960Z"
     },
     {
@@ -4202,23 +4179,23 @@
     }
   ],
   "run": {
-    "runNumber": 253,
-    "checkedAt": "2026-12-23T07:00:47.562Z",
-    "newUpdates": 0,
-    "suppressedDuplicates": 99,
-    "watchlistTotal": 92,
+    "runNumber": 254,
+    "checkedAt": "2026-12-23T08:00:25.083Z",
+    "newUpdates": 1,
+    "suppressedDuplicates": 96,
+    "watchlistTotal": 91,
     "ranking": {
-      "candidates": 864,
-      "priced": 415,
-      "pricedTokens": 321,
-      "complete": true,
-      "ranked": 25,
-      "rankedEscrows": 49,
+      "candidates": 49,
+      "priced": 48,
+      "pricedTokens": 24,
+      "complete": false,
+      "ranked": 24,
+      "rankedEscrows": 48,
       "omittedEscrows": 0,
-      "marketCalls": 25
+      "marketCalls": 1
     },
-    "schedulesLoaded": 92,
-    "upcomingPriced": 49,
+    "schedulesLoaded": 91,
+    "upcomingPriced": 48,
     "followUps": {
       "total": 42,
       "awaiting": 20,
@@ -4226,22 +4203,22 @@
       "error": "Solana getTransaction returned an RPC error."
     },
     "decisions": {
-      "candidatesFound": 864,
-      "pricedCandidates": 415,
-      "pricedTokens": 321,
-      "cliffGroupsEvaluated": 28,
+      "candidatesFound": 49,
+      "pricedCandidates": 48,
+      "pricedTokens": 24,
+      "cliffGroupsEvaluated": 27,
       "simultaneousGroups": 7,
-      "unpricedCandidates": 449,
+      "unpricedCandidates": 1,
       "unpricedWatches": 1,
-      "belowRankCutoffTokens": 296,
+      "belowRankCutoffTokens": 0,
       "belowThresholdGroups": 2,
       "withinMarketLimitsGroups": 4,
       "indeterminateGroups": 0,
-      "thinPoolGroups": 12,
+      "thinPoolGroups": 11,
       "thinPoolBelowThresholdGroups": 1,
       "canceledSchedules": 0,
       "omittedEscrows": 0,
-      "warningsActive": 22,
+      "warningsActive": 21,
       "warned": [
         {
           "symbol": "RESTORE",
@@ -4266,45 +4243,45 @@
           "mint": "DCHLn5uLCDjPcmyxqeV3EFA1hAT518RR3u7gQe8iUiYQ",
           "scheduledAt": "2026-12-25T09:50:00.000Z",
           "releaseCount": 1,
-          "combinedEstimatedUsd": 575030.7024396396,
+          "combinedEstimatedUsd": 575870.8201738626,
           "thinPool": false,
-          "reason": "doge-head-coin releases $575,031 at 25 Dec · 09:50 UTC. That is 87.4× its 24h volume and 2.84× its DEX reserves, so the agent raises a market warning."
+          "reason": "doge-head-coin releases $575,871 at 25 Dec · 09:50 UTC. That is 87.5× its 24h volume and 2.84× its DEX reserves, so the agent raises a market warning."
         },
         {
           "symbol": "SOLC",
           "mint": "9Dhqtqn6CbMobNBcEZVDD6MUNJjsxdx4RNrtKWAUSoLC",
           "scheduledAt": "2026-12-28T00:41:49.000Z",
           "releaseCount": 1,
-          "combinedEstimatedUsd": 113422.34901328466,
+          "combinedEstimatedUsd": 118245.5816653265,
           "thinPool": false,
-          "reason": "SOLC releases $113,422 at 28 Dec · 00:41 UTC. That is 0.68× its DEX reserves, so the agent raises a market warning."
+          "reason": "SOLC releases $118,246 at 28 Dec · 00:41 UTC. That is 0.70× its DEX reserves, so the agent raises a market warning."
         },
         {
           "symbol": "FLOAT",
           "mint": "Bv1a7cEj5aRnJQhMw4kRQqAFesMSd5LwcDnUzq52BMmr",
           "scheduledAt": "2026-12-28T06:00:00.000Z",
           "releaseCount": 1,
-          "combinedEstimatedUsd": 70592.1522031858,
+          "combinedEstimatedUsd": 74388.42058148918,
           "thinPool": false,
-          "reason": "FLOAT releases $70,592 at 28 Dec · 06:00 UTC. That is 0.63× its DEX reserves, so the agent raises a market warning."
+          "reason": "FLOAT releases $74,388 at 28 Dec · 06:00 UTC. That is 0.65× its DEX reserves, so the agent raises a market warning."
         },
         {
           "symbol": "UAV",
           "mint": "95kvFsVDJ5Lr4GH9Uau4dUgstft6gwnVagpKwYt2pump",
           "scheduledAt": "2026-12-29T21:00:00.000Z",
           "releaseCount": 3,
-          "combinedEstimatedUsd": 32949.51328,
+          "combinedEstimatedUsd": 32633.857799999998,
           "thinPool": false,
-          "reason": "UAV releases $32,950 across 3 same-time releases at 29 Dec · 21:00 UTC. That is 3.59× its 24h volume and 2.12× its DEX reserves, so the agent raises a market warning."
+          "reason": "UAV releases $32,634 across 3 same-time releases at 29 Dec · 21:00 UTC. That is 3.48× its 24h volume and 2.10× its DEX reserves, so the agent raises a market warning."
         },
         {
           "symbol": "VICPAY",
           "mint": "HTJKotaFtAmc66UuWHqxnr6Z3tdMWWEn5mP6X69SLKYB",
           "scheduledAt": "2026-12-29T23:00:00.000Z",
           "releaseCount": 1,
-          "combinedEstimatedUsd": 23903.268451999997,
+          "combinedEstimatedUsd": 23079.865644499994,
           "thinPool": false,
-          "reason": "VICPAY releases $23,903 at 29 Dec · 23:00 UTC. That is 1.01× its DEX reserves, so the agent raises a market warning."
+          "reason": "VICPAY releases $23,080 at 29 Dec · 23:00 UTC. That is 0.99× its DEX reserves, so the agent raises a market warning."
         },
         {
           "symbol": "BABY ZCAT",
@@ -4331,16 +4308,22 @@
           "releaseCount": 1,
           "combinedEstimatedUsd": 12321.593808880192,
           "thinPool": true,
-          "reason": "CA releases $12,322 at 25 Dec · 06:00 UTC. That is 55.7× its 24h volume and 5.77× its DEX reserves, so the agent raises a market warning. The pool is thin, with under $5,000 in DEX reserves."
+          "reason": "CA releases $12,322 at 25 Dec · 06:00 UTC. That is 56.0× its 24h volume and 5.77× its DEX reserves, so the agent raises a market warning. The pool is thin, with under $5,000 in DEX reserves."
         }
       ],
-      "nextUpcomingAt": "2026-12-23T08:00:00.000Z",
-      "nextUpcomingSymbol": "cheddar",
+      "nextUpcomingAt": "2026-12-23T20:00:00.000Z",
+      "nextUpcomingSymbol": "millymas",
       "pendingFollowUps": {
         "awaitingClaim": 20,
-        "awaitingMovement": 11,
+        "awaitingMovement": 12,
         "retryHistory": 5,
         "items": [
+          {
+            "symbol": "cheddar",
+            "escrow": "8nuLMk2J6SWvjV81JtvJQqQK7wPjsyEgbRE4v4Dhmsbk",
+            "scheduledAt": "2026-12-23T08:00:00.000Z",
+            "stage": "awaiting_movement"
+          },
           {
             "symbol": "BIS",
             "escrow": "5QP7acrTb6gGcrA7akw1DTezPt8x4YqVLJjtLNUaaXo8",
@@ -4382,29 +4365,136 @@
             "escrow": "5V5Sc2KmRvLmfofaCiHnzMFUVgUFuTHkAhfc89b27vWk",
             "scheduledAt": "2026-12-22T16:00:00.000Z",
             "stage": "awaiting_movement"
-          },
-          {
-            "symbol": "USDC",
-            "escrow": "8dEsYnrfZL6WJRqhisrMuXzqsioE24RWtYr6azYyYzZ3",
-            "scheduledAt": "2026-12-22T16:00:00.000Z",
-            "stage": "awaiting_claim"
           }
         ]
       }
     },
     "solana": {
-      "status": "ok",
-      "lastOkAt": "2026-12-23T07:00:47.562Z",
-      "lastCheckedAt": "2026-12-23T07:00:47.562Z"
+      "status": "partial",
+      "lastOkAt": "2026-12-23T08:00:25.083Z",
+      "lastCheckedAt": "2026-12-23T08:00:25.083Z",
+      "error": "Solana getProgramAccounts returned an RPC error."
     },
     "coingecko": {
       "status": "ok",
-      "lastOkAt": "2026-12-23T07:00:47.562Z",
-      "lastCheckedAt": "2026-12-23T07:00:47.562Z"
+      "lastOkAt": "2026-12-23T08:00:25.083Z",
+      "lastCheckedAt": "2026-12-23T08:00:25.083Z"
     },
     "trigger": "scheduler"
   },
   "runHistory": [
+    {
+      "at": "2026-12-23T08:00:25.083Z",
+      "trigger": "scheduler",
+      "status": "partial",
+      "newUpdates": 1,
+      "suppressedDuplicates": 96,
+      "decisions": {
+        "candidatesFound": 49,
+        "unpricedCandidates": 1,
+        "cliffGroupsEvaluated": 27,
+        "belowThresholdGroups": 2,
+        "withinMarketLimitsGroups": 4,
+        "indeterminateGroups": 0,
+        "thinPoolGroups": 11,
+        "warningsActive": 21,
+        "warnedSymbols": [
+          "RESTORE",
+          "HODLER",
+          "doge-head-coin",
+          "SOLC",
+          "FLOAT",
+          "UAV",
+          "VICPAY",
+          "BABY ZCAT"
+        ],
+        "warnedReasons": [
+          "RESTORE releases $14.88M at 25 Dec · 05:00 UTC. That is 959× its DEX reserves, so the agent raises a market warning.",
+          "HODLER releases $641,624 at 25 Dec · 00:00 UTC. That is 31,658× its DEX reserves, so the agent raises a market warning. The pool is thin, with under $5,000 in DEX reserves.",
+          "doge-head-coin releases $575,871 at 25 Dec · 09:50 UTC. That is 87.5× its 24h volume and 2.84× its DEX reserves, so the agent raises a market warning.",
+          "SOLC releases $118,246 at 28 Dec · 00:41 UTC. That is 0.70× its DEX reserves, so the agent raises a market warning.",
+          "FLOAT releases $74,388 at 28 Dec · 06:00 UTC. That is 0.65× its DEX reserves, so the agent raises a market warning.",
+          "UAV releases $32,634 across 3 same-time releases at 29 Dec · 21:00 UTC. That is 3.48× its 24h volume and 2.10× its DEX reserves, so the agent raises a market warning.",
+          "VICPAY releases $23,080 at 29 Dec · 23:00 UTC. That is 0.99× its DEX reserves, so the agent raises a market warning.",
+          "BABY ZCAT releases $22,308 at 25 Dec · 05:00 UTC. That is 483× its 24h volume and 3.96× its DEX reserves, so the agent raises a market warning."
+        ],
+        "pendingFollowUps": 37,
+        "lines": [
+          {
+            "key": "BtyNHQdnCSiD11kezMdq4kUQjqneBx2XFjv1qB32ijXT:1798498800000",
+            "symbol": "BOUNCE",
+            "verdict": "alert",
+            "pressure": 132664653609981.58
+          },
+          {
+            "key": "BtyNHQdnCSiD11kezMdq4kUQjqneBx2XFjv1qB32ijXT:1798178820000",
+            "symbol": "BOUNCE",
+            "verdict": "alert",
+            "pressure": 107565935359440.94
+          },
+          {
+            "key": "8ctbRatrLwS6m35mNajbDimiaM4x7bmfGTprBmZnpump:1798156800000",
+            "symbol": "HODLER",
+            "verdict": "alert",
+            "pressure": 63315.74
+          },
+          {
+            "key": "RESTyT5VesKpPQqBTDQsSYKWpstDJF1PrxjRcBxQoMZ:1798174800000",
+            "symbol": "RESTORE",
+            "verdict": "alert",
+            "pressure": 1917.09
+          },
+          {
+            "key": "GfSnoWLdQNnrzQWPpgw5bgunGojAekhGSD3KwRQTNu9v:1798174800000",
+            "symbol": "BABY ZCAT",
+            "verdict": "alert",
+            "pressure": 482.88
+          },
+          {
+            "key": "DCHLn5uLCDjPcmyxqeV3EFA1hAT518RR3u7gQe8iUiYQ:1798192200000",
+            "symbol": "doge-head-coin",
+            "verdict": "alert",
+            "pressure": 87.5
+          },
+          {
+            "key": "CLn6y4vGYQeGXWuwf3QUdq77vytto5dwwpnDZZajpump:1798088400000",
+            "symbol": "$CRUSTY",
+            "verdict": "alert",
+            "pressure": 73.76
+          },
+          {
+            "key": "DRb8V9MRvsvkNHJn52ToE1NDUnhCihbfCh3mYeCSsVKL:1798178400000",
+            "symbol": "CA",
+            "verdict": "alert",
+            "pressure": 55.95
+          },
+          {
+            "key": "QaHANxvNq5Tfkq1EHAQ6cUd15xw7kukBQgkJHjMpump:1798560000000",
+            "symbol": "DREAD",
+            "verdict": "alert",
+            "pressure": 10.31
+          },
+          {
+            "key": "2CUzSZWnSLwuUQea73M7GFDcsmrzKHZaRfuutk9Cpump:1798606800000",
+            "symbol": "MULTI",
+            "verdict": "alert",
+            "pressure": 8
+          },
+          {
+            "key": "9uNefL6BciwknzLCkJ8BbXyf6CEuhrYeF7biyngHpump:1798182000000",
+            "symbol": "Quentin",
+            "verdict": "alert",
+            "pressure": 5.51
+          },
+          {
+            "key": "2qr9W18YzHnub5zuiAx3TsNw8BJfTuUnaYRG1Cc6pump:1798574400000",
+            "symbol": "billie",
+            "verdict": "alert",
+            "pressure": 5.18
+          }
+        ]
+      }
+    },
     {
       "at": "2026-12-23T07:00:47.562Z",
       "trigger": "scheduler",
@@ -6953,118 +7043,6 @@
             "symbol": "$CRUSTY",
             "verdict": "alert",
             "pressure": 53.74
-          },
-          {
-            "key": "DCHLn5uLCDjPcmyxqeV3EFA1hAT518RR3u7gQe8iUiYQ:1798192200000",
-            "symbol": "doge-head-coin",
-            "verdict": "alert",
-            "pressure": 7.55
-          },
-          {
-            "key": "9uNefL6BciwknzLCkJ8BbXyf6CEuhrYeF7biyngHpump:1798182000000",
-            "symbol": "Quentin",
-            "verdict": "alert",
-            "pressure": 5.51
-          },
-          {
-            "key": "HHSnURXUGRjXeyrW3bE3vfSD1kqRQwDfqA9ULVQPpump:1798066800000",
-            "symbol": "STYRA",
-            "verdict": "alert",
-            "pressure": 4.61
-          },
-          {
-            "key": "F3z9u1wD7zgTBjLPX1u9xqVkMbgW7BMKRHfAsRYuNWTF:1798174800000",
-            "symbol": "Mistery",
-            "verdict": "alert",
-            "pressure": 4.1
-          }
-        ]
-      }
-    },
-    {
-      "at": "2026-12-22T08:00:48.721Z",
-      "trigger": "scheduler",
-      "status": "healthy",
-      "newUpdates": 0,
-      "suppressedDuplicates": 85,
-      "decisions": {
-        "candidatesFound": 812,
-        "unpricedCandidates": 418,
-        "cliffGroupsEvaluated": 31,
-        "belowThresholdGroups": 4,
-        "withinMarketLimitsGroups": 7,
-        "indeterminateGroups": 0,
-        "thinPoolGroups": 15,
-        "warningsActive": 20,
-        "warnedSymbols": [
-          "RESTORE",
-          "HODLER",
-          "doge-head-coin",
-          "FLOAT",
-          "BABY ZCAT",
-          "CA",
-          "$CRUSTY",
-          "Quentin"
-        ],
-        "warnedReasons": [
-          "RESTORE releases $14.88M at 25 Dec · 05:00 UTC. That is 959× its DEX reserves, so the agent raises a market warning.",
-          "HODLER releases $641,624 at 25 Dec · 00:00 UTC. That is 31,658× its DEX reserves, so the agent raises a market warning. The pool is thin, with under $5,000 in DEX reserves.",
-          "doge-head-coin releases $531,556 at 25 Dec · 09:50 UTC. That is 7.55× its 24h volume and 2.74× its DEX reserves, so the agent raises a market warning.",
-          "FLOAT releases $75,745 at 28 Dec · 06:00 UTC. That is 0.67× its DEX reserves, so the agent raises a market warning.",
-          "BABY ZCAT releases $18,597 at 25 Dec · 05:00 UTC. That is 469× its 24h volume and 3.92× its DEX reserves, so the agent raises a market warning. The pool is thin, with under $5,000 in DEX reserves.",
-          "CA releases $12,645 at 25 Dec · 06:00 UTC. That is 118× its 24h volume and 15.8× its DEX reserves, so the agent raises a market warning. The pool is thin, with under $5,000 in DEX reserves.",
-          "$CRUSTY releases $8,026 across 2 same-time releases at 24 Dec · 05:00 UTC. That is 53.1× its 24h volume and 1.25× its DEX reserves, so the agent raises a market warning.",
-          "Quentin releases $4,786 at 25 Dec · 07:00 UTC. That is 2.75× its DEX reserves, so the agent raises a market warning. The pool is thin, with under $5,000 in DEX reserves."
-        ],
-        "pendingFollowUps": 22,
-        "lines": [
-          {
-            "key": "BtyNHQdnCSiD11kezMdq4kUQjqneBx2XFjv1qB32ijXT:1798498800000",
-            "symbol": "BOUNCE",
-            "verdict": "alert",
-            "pressure": 132664653609981.58
-          },
-          {
-            "key": "BtyNHQdnCSiD11kezMdq4kUQjqneBx2XFjv1qB32ijXT:1798178820000",
-            "symbol": "BOUNCE",
-            "verdict": "alert",
-            "pressure": 107565935359440.94
-          },
-          {
-            "key": "8ctbRatrLwS6m35mNajbDimiaM4x7bmfGTprBmZnpump:1798156800000",
-            "symbol": "HODLER",
-            "verdict": "alert",
-            "pressure": 63315.74
-          },
-          {
-            "key": "RESTyT5VesKpPQqBTDQsSYKWpstDJF1PrxjRcBxQoMZ:1798174800000",
-            "symbol": "RESTORE",
-            "verdict": "alert",
-            "pressure": 1917.09
-          },
-          {
-            "key": "GfSnoWLdQNnrzQWPpgw5bgunGojAekhGSD3KwRQTNu9v:1798174800000",
-            "symbol": "BABY ZCAT",
-            "verdict": "alert",
-            "pressure": 469.16
-          },
-          {
-            "key": "62ko9prPCoRFPYGpe7gTRop7fZGQspEn8YbJAYgdpump:1798002000000",
-            "symbol": "BIS",
-            "verdict": "alert",
-            "pressure": 400.41
-          },
-          {
-            "key": "DRb8V9MRvsvkNHJn52ToE1NDUnhCihbfCh3mYeCSsVKL:1798178400000",
-            "symbol": "CA",
-            "verdict": "alert",
-            "pressure": 118.06
-          },
-          {
-            "key": "CLn6y4vGYQeGXWuwf3QUdq77vytto5dwwpnDZZajpump:1798088400000",
-            "symbol": "$CRUSTY",
-            "verdict": "alert",
-            "pressure": 53.1
           },
           {
             "key": "DCHLn5uLCDjPcmyxqeV3EFA1hAT518RR3u7gQe8iUiYQ:1798192200000",
